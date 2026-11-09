@@ -25,6 +25,23 @@ export default ts.config(
     },
   },
   {
+    // Architecture rule: data access only through the repository layer.
+    files: ['src/**/*.ts', 'src/**/*.svelte'],
+    ignores: ['src/lib/repository/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the repository layer (src/lib/repository).' },
+        { name: 'XMLHttpRequest', message: 'Use the repository layer (src/lib/repository).' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'fetch', message: 'Use the repository layer.' },
+        { object: 'globalThis', property: 'fetch', message: 'Use the repository layer.' },
+      ],
+    },
+  },
+  {
     files: ['*.config.ts', '*.config.js'],
     languageOptions: {
       globals: { ...globals.node },
