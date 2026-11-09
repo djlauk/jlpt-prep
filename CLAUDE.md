@@ -57,6 +57,7 @@ Tests, typecheck, and lint must pass before every commit.
 ## Working method
 
 - **Plan first.** Present a plan per milestone and wait for approval. Then work in small, reviewable steps, one commit per step.
+- **Feature branches only.** Never commit to `master`/`main`. Create a branch before the first commit (e.g. `m1-scaffold`, one per milestone or task). Merging is up to the user.
 - **Ask when unclear.** Do not guess. Record assumptions in the milestone document under "Assumptions".
 - Implement only the current milestone's scope. No "helpful" extras, no refactoring outside scope.
 - Ship tests with the code (Go unit tests; Vitest for frontend; Playwright from milestone 6).
