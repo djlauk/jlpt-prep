@@ -31,6 +31,7 @@ A runnable, empty scaffold for all later milestones: Go server with config resol
 - **Repository layer:** interface (only info/health for now) with REST implementation and feature detection "backend present?". No `fetch` calls in components.
 - **Base components** (only what the scaffold needs): button, layout frame with navigation, theme and language switchers. More components arrive with the milestones that need them.
 - Start page shows info from `/api/info` and is responsive.
+- Favicon (SVG, local) so the browser gets no 404.
 - Accessibility: visible focus, semantic HTML, page `lang` attribute follows the UI language.
 
 ### Documentation
@@ -53,7 +54,7 @@ A runnable, empty scaffold for all later milestones: Go server with config resol
 - [x] Data directory is created. Tests use temporary directories.
 - [ ] Light/dark works through CSS variables. Choice survives a reload.
 - [ ] Language switch `en`/`de` works. Missing keys fall back to English (Vitest).
-- [ ] Klee One loads locally. The browser network tab shows **no** external requests.
+- [ ] Klee One loads locally. The browser network tab shows **no** external requests. No 404s (favicon present).
 - [x] Frontend access to the backend goes only through the repository layer.
 - [x] `go vet`, `go test ./...`, `npm run check`, `npm run lint`, `npm run test` pass.
 - [x] `CLAUDE.md` lists the commands that actually work. README and `docs/developers.md` match the current state.

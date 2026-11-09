@@ -76,6 +76,7 @@ internal/server/       HTTP server, REST API, static frontend
 internal/webui/        go:embed of the frontend build (dist/ is generated)
 web/                   frontend (Svelte 5, TypeScript, Vite)
   go.mod               marker: keeps web/ (node_modules has .go files) out of ./...
+  public/              copied as-is into the build (favicon.svg)
   src/main.ts          bootstrap: repository, settings, mount
   src/App.svelte       app root: settings, theme, language
   src/pages/           pages (Home)
