@@ -1,0 +1,23 @@
+{
+  "app.title": "JLPT Trainer",
+  "app.skipToContent": "Skip to content",
+  "nav.label": "Main",
+  "nav.home": "Home",
+  "theme.label": "Theme",
+  "theme.system": "System",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "language.label": "Language",
+  "language.en": "English",
+  "language.de": "Deutsch",
+  "home.title": "Ready when you are",
+  "home.intro": "Short daily sessions, steady progress. Practice questions arrive soon.",
+  "home.info.heading": "About this app",
+  "home.info.version": "Version",
+  "home.info.dataDir": "Data folder",
+  "home.info.mode": "Mode",
+  "home.info.mode.server": "Local server",
+  "home.loading": "Loading…",
+  "home.backend.missing": "The local server isn't running. Start it and reload this page.",
+  "home.backend.error": "Couldn't load app info: {message}"
+}
