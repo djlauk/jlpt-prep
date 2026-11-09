@@ -1,6 +1,6 @@
 # Milestone 1: Scaffold
 
-**Status:** in progress
+**Status:** done
 
 Prerequisite: none. Read `CLAUDE.md` and `docs/SPEC.md` (sections 4, 5, 6, 13, 14) first.
 
@@ -52,9 +52,9 @@ A runnable, empty scaffold for all later milestones: Go server with config resol
 - [x] The server is **not** reachable from the network (binding to `127.0.0.1` only, shown by a test or a documented check).
 - [x] Config order CLI > env > file > default is covered by Go unit tests. Startup output names the source per value.
 - [x] Data directory is created. Tests use temporary directories.
-- [ ] Light/dark works through CSS variables. Choice survives a reload.
-- [ ] Language switch `en`/`de` works. Missing keys fall back to English (Vitest).
-- [ ] Klee One loads locally. The browser network tab shows **no** external requests. No 404s (favicon present).
+- [x] Light/dark works through CSS variables. Choice survives a reload.
+- [x] Language switch `en`/`de` works. Missing keys fall back to English (Vitest).
+- [x] Klee One loads locally. The browser network tab shows **no** external requests. No 404s (favicon present).
 - [x] Frontend access to the backend goes only through the repository layer.
 - [x] `go vet`, `go test ./...`, `npm run check`, `npm run lint`, `npm run test` pass.
 - [x] `CLAUDE.md` lists the commands that actually work. README and `docs/developers.md` match the current state.
