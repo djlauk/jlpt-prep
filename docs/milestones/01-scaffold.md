@@ -1,6 +1,6 @@
 # Milestone 1: Scaffold
 
-**Status:** open
+**Status:** in progress
 
 Prerequisite: none. Read `CLAUDE.md` and `docs/SPEC.md` (sections 4, 5, 6, 13, 14) first.
 
@@ -61,7 +61,17 @@ A runnable, empty scaffold for all later milestones: Go server with config resol
 
 ## Assumptions
 
-(To be filled by the agent during the work.)
+Agreed in the plan:
+
+- Go module `github.com/djlauk/jlpt-prep`. Layout: `cmd/jlpt/`, `internal/{config,datadir,server}/`, `web/`.
+- Default port `4747`. Env vars `JLPT_DATA_DIR`, `JLPT_PORT`.
+- `config.yaml` keys: `data_dir`, `port`. Unknown keys are an error. Library `gopkg.in/yaml.v3`.
+- Relative paths from CLI/env resolve against the working directory; from `config.yaml` and the default against the binary's folder. Empty env values count as unset.
+- `go run` puts the binary in a temp folder, so dev uses `--data ./data` explicitly.
+- `web/dist/` is gitignored. A fresh checkout needs `npm --prefix web run build` before `go build`/`go vet`/`go test`.
+- User preferences (theme, language) go through `getSettings()`/`saveSettings()` in the repository layer, backed by `localStorage` for now. Replaced by a settings API later.
+- No router in M1. An own hash router comes with the first second page.
+- Klee One WOFF2 converted once from the official TTFs (fontworks-fonts/Klee), complete, not subset.
 
 ## To agree on in the plan
 

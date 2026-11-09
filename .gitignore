@@ -1,0 +1,25 @@
+# Build output
+/jlpt
+/jlpt.exe
+/dist/
+web/dist/
+*.test
+coverage.out
+
+# Startup config next to a locally built binary
+/config.yaml
+
+# Frontend
+node_modules/
+web/coverage/
+
+# Personal data in the data directory
+data/progress/
+data/backups/
+data/settings.yaml
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
