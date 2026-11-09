@@ -47,31 +47,39 @@ A runnable, empty scaffold for all later milestones: Go server with config resol
 
 ## Acceptance criteria
 
-- [ ] `go build ./cmd/jlpt` produces a binary that starts without other files, serves the embedded frontend, and is reachable in the browser on `127.0.0.1`.
-- [ ] The server is **not** reachable from the network (binding to `127.0.0.1` only, shown by a test or a documented check).
-- [ ] Config order CLI > env > file > default is covered by Go unit tests. Startup output names the source per value.
-- [ ] Data directory is created. Tests use temporary directories.
+- [x] `go build ./cmd/jlpt` produces a binary that starts without other files, serves the embedded frontend, and is reachable in the browser on `127.0.0.1`.
+- [x] The server is **not** reachable from the network (binding to `127.0.0.1` only, shown by a test or a documented check).
+- [x] Config order CLI > env > file > default is covered by Go unit tests. Startup output names the source per value.
+- [x] Data directory is created. Tests use temporary directories.
 - [ ] Light/dark works through CSS variables. Choice survives a reload.
 - [ ] Language switch `en`/`de` works. Missing keys fall back to English (Vitest).
 - [ ] Klee One loads locally. The browser network tab shows **no** external requests.
-- [ ] Frontend access to the backend goes only through the repository layer.
-- [ ] `go vet`, `go test ./...`, `npm run check`, `npm run lint`, `npm run test` pass.
-- [ ] `CLAUDE.md` lists the commands that actually work. README and `docs/developers.md` match the current state.
-- [ ] A dev start (backend + Vite) is described in `docs/developers.md` for Windows/PowerShell and works.
+- [x] Frontend access to the backend goes only through the repository layer.
+- [x] `go vet`, `go test ./...`, `npm run check`, `npm run lint`, `npm run test` pass.
+- [x] `CLAUDE.md` lists the commands that actually work. README and `docs/developers.md` match the current state.
+- [x] A dev start (backend + Vite) is described in `docs/developers.md` for Windows/PowerShell and works.
 
 ## Assumptions
 
 Agreed in the plan:
 
-- Go module `github.com/djlauk/jlpt-prep`. Layout: `cmd/jlpt/`, `internal/{config,datadir,server}/`, `web/`.
+- Go module `github.com/djlauk/jlpt-prep`. Layout: `cmd/jlpt/`, `internal/{config,datadir,server,webui}/`, `web/`.
 - Default port `4747`. Env vars `JLPT_DATA_DIR`, `JLPT_PORT`.
 - `config.yaml` keys: `data_dir`, `port`. Unknown keys are an error. Library `gopkg.in/yaml.v3`.
 - Relative paths from CLI/env resolve against the working directory; from `config.yaml` and the default against the binary's folder. Empty env values count as unset.
 - `go run` puts the binary in a temp folder, so dev uses `--data ./data` explicitly.
-- `web/dist/` is gitignored. A fresh checkout needs `npm --prefix web run build` before `go build`/`go vet`/`go test`.
+- Frontend build goes to `internal/webui/dist/` (gitignored, embedded by `internal/webui`). Changed from the agreed `web/dist/`: `web/node_modules` contains `.go` files, so `web/` got a marker `go.mod` that keeps it out of `./...`, and the embedding package cannot live there. A fresh checkout needs `npm --prefix web run build` before `go build`/`go vet`/`go test`.
 - User preferences (theme, language) go through `getSettings()`/`saveSettings()` in the repository layer, backed by `localStorage` for now. Replaced by a settings API later.
+- Backend detection is `Repository.detectBackend()`, so settings apply before mount without waiting for it.
 - No router in M1. An own hash router comes with the first second page.
 - Klee One WOFF2 converted once from the official TTFs (fontworks-fonts/Klee), complete, not subset.
+
+Found during the work:
+
+- TypeScript pinned to 6.0.x: `typescript-eslint` and `svelte-check` do not support 7.x yet.
+- Static files get explicit MIME types; the Windows registry can report wrong ones for `.js`.
+- ESLint forbids `fetch` outside `src/lib/repository` to enforce the repository rule.
+- `npm audit` reports moderate advisories in dev-only tooling (deepmerge via vite-plugin-svelte, minimatch via ESLint). Not shipped in the app; no fix available without downgrades.
 
 ## To agree on in the plan
 

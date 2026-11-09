@@ -34,10 +34,13 @@ Go backend (REST, local only) + Svelte 5 frontend. Questions are **data** (YAML)
 
 ## Commands
 
-Milestone 1 fills in the commands that actually work and keeps them current:
+All run from the repository root and work in PowerShell. Details: `docs/developers.md`.
 
-- Backend: `go run ./cmd/jlpt`, `go build ./cmd/jlpt`, `go vet ./...`, `go test ./...`
+- Setup (once): `npm --prefix web install`
 - Frontend: `npm --prefix web run dev | build | check | lint | test`
+- **Build the frontend before any Go command.** Go embeds `internal/webui/dist/` (created by `npm --prefix web run build`, not committed).
+- Backend: `go vet ./...`, `go test ./...`, `go build ./cmd/jlpt`
+- Dev server: `go run ./cmd/jlpt --data ./data` plus `npm --prefix web run dev` (open `http://127.0.0.1:5173/`).
 
 Tests, typecheck, and lint must pass before every commit.
 
