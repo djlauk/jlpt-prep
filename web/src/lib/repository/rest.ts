@@ -16,6 +16,10 @@ export class RestRepository implements Repository {
     this.#settings = settings;
   }
 
+  detectBackend(): Promise<boolean> {
+    return detectBackend(this.#fetch);
+  }
+
   async getInfo(): Promise<AppInfo> {
     const body = await this.#getJSON('info');
     if (!isAppInfo(body)) throw new RepositoryError('unexpected response from api/info');

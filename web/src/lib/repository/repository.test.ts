@@ -123,11 +123,13 @@ describe('settings (browser storage stand-in)', () => {
   });
 });
 
-describe('createRepository', () => {
-  it('reports whether the backend is available', async () => {
-    const up = await createRepository(() => Promise.resolve(jsonResponse({ status: 'ok' })));
-    expect(up.backendAvailable).toBe(true);
-    const down = await createRepository(() => Promise.reject(new TypeError('offline')));
-    expect(down.backendAvailable).toBe(false);
+describe('RestRepository.detectBackend', () => {
+  it('uses feature detection on api/health', async () => {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse({ status: 'ok' })));
+    const repo = createRepository(fetchFn);
+    await expect(repo.detectBackend()).resolves.toBe(true);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/health');
+    const down = createRepository(() => Promise.reject(new TypeError('offline')));
+    await expect(down.detectBackend()).resolves.toBe(false);
   });
 });

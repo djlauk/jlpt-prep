@@ -21,6 +21,8 @@ export interface Settings {
  * Implementations: RestRepository now, IndexedDB-backed later (static mode).
  */
 export interface Repository {
+  /** Feature detection: is a backend running? Never throws. */
+  detectBackend(): Promise<boolean>;
   getInfo(): Promise<AppInfo>;
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<void>;

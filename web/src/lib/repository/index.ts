@@ -1,27 +1,17 @@
-import { detectBackend, RestRepository, type FetchFn } from './rest';
+import { RestRepository, type FetchFn } from './rest';
 import { browserStorage, LocalSettingsStore } from './settings-store';
 import type { Repository } from './types';
 
 export { getRepository, setRepository } from './context';
 export * from './types';
 
-export interface RepositorySetup {
-  repository: Repository;
-  /** Feature detection result: is the local server running? */
-  backendAvailable: boolean;
-}
-
 /**
- * Creates the repository for this environment. Static mode (no backend,
- * IndexedDB) arrives with the PWA milestone; until then the REST repository
- * is used and backendAvailable tells the UI whether it can reach the server.
+ * Creates the repository for this environment. Static mode (IndexedDB, no
+ * backend) arrives with the PWA milestone; until then it is always REST.
+ * Use repository.detectBackend() to learn whether the server is running.
  */
-export async function createRepository(
+export function createRepository(
   fetchFn: FetchFn = (input, init) => globalThis.fetch(input, init),
-): Promise<RepositorySetup> {
-  const backendAvailable = await detectBackend(fetchFn);
-  return {
-    repository: new RestRepository(fetchFn, new LocalSettingsStore(browserStorage())),
-    backendAvailable,
-  };
+): Repository {
+  return new RestRepository(fetchFn, new LocalSettingsStore(browserStorage()));
 }

@@ -19,5 +19,6 @@
   "home.info.mode.server": "Lokaler Server",
   "home.loading": "Wird geladen…",
   "home.backend.missing": "Der lokale Server läuft nicht. Starte ihn und lade die Seite neu.",
-  "home.backend.error": "App-Infos konnten nicht geladen werden: {message}"
+  "home.backend.error": "App-Infos konnten nicht geladen werden: {message}",
+  "home.retry": "Erneut versuchen"
 }

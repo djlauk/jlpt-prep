@@ -3,8 +3,19 @@ import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import App from './App.svelte';
+import { i18n } from './lib/i18n/i18n.svelte';
+import { createRepository } from './lib/repository';
+import { applyTheme } from './lib/theme/theme';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('#app not found');
 
-export default mount(App, { target });
+const repository = createRepository();
+const initialSettings = await repository.getSettings();
+
+// Apply before mounting to avoid a flash of the wrong theme or language.
+applyTheme(initialSettings.theme);
+i18n.locale = initialSettings.language;
+document.documentElement.lang = initialSettings.language;
+
+export default mount(App, { target, props: { repository, initialSettings } });
