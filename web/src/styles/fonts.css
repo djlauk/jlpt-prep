@@ -1,0 +1,16 @@
+/* Klee One, complete font (not subset), SIL Open Font License: assets/fonts/OFL.txt */
+@font-face {
+  font-family: 'Klee One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/KleeOne-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Klee One';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/KleeOne-SemiBold.woff2') format('woff2');
+}

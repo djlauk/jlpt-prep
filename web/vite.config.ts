@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       include: ['src/**/*.test.ts'],
+      // Let tests read token CSS as text (?raw); other CSS stays stubbed.
+      css: { include: [/tokens\.css/] },
     },
   };
 });

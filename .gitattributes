@@ -4,3 +4,11 @@
 # Windows scripts need CRLF.
 *.bat text eol=crlf
 *.cmd text eol=crlf
+
+# Binary assets.
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.mp3 binary
+*.ogg binary
