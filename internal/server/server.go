@@ -6,10 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
+	"path"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -31,7 +34,9 @@ type Info struct {
 
 // Options configure a Server.
 type Options struct {
-	Info   Info
+	Info Info
+	// Static is the built frontend. nil serves no frontend (API only).
+	Static fs.FS
 	Logger *slog.Logger // nil discards
 }
 
@@ -52,6 +57,9 @@ func New(opts Options) *Server {
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
 	s.mux.HandleFunc("/api/", s.handleAPINotFound)
+	if opts.Static != nil {
+		s.mux.Handle("/", staticHandler(opts.Static))
+	}
 	return s
 }
 
@@ -133,5 +141,40 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		next.ServeHTTP(rec, r)
 		s.log.Debug("request", "method", r.Method, "path", r.URL.Path,
 			"status", rec.status, "duration", time.Since(start).Round(time.Microsecond))
+	})
+}
+
+// contentTypes fixes MIME types for frontend files. The OS table is not used
+// for these: on Windows it comes from the registry and can be wrong (for
+// example text/plain for .js, which breaks module scripts).
+var contentTypes = map[string]string{
+	".html":  "text/html; charset=utf-8",
+	".js":    "text/javascript; charset=utf-8",
+	".css":   "text/css; charset=utf-8",
+	".json":  "application/json",
+	".svg":   "image/svg+xml",
+	".png":   "image/png",
+	".ico":   "image/x-icon",
+	".webp":  "image/webp",
+	".woff2": "font/woff2",
+	".txt":   "text/plain; charset=utf-8",
+}
+
+// staticHandler serves the built frontend. The frontend uses hash routing,
+// so there is no fallback to index.html for unknown paths. Vite puts
+// content-hashed files under assets/, which may be cached forever;
+// everything else must be revalidated so updates show up.
+func staticHandler(static fs.FS) http.Handler {
+	files := http.FileServerFS(static)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ct, ok := contentTypes[path.Ext(r.URL.Path)]; ok {
+			w.Header().Set("Content-Type", ct)
+		}
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		files.ServeHTTP(w, r)
 	})
 }

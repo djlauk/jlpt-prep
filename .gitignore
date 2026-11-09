@@ -2,7 +2,7 @@
 /jlpt
 /jlpt.exe
 /dist/
-web/dist/
+internal/webui/dist/
 *.test
 coverage.out
 

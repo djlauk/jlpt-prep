@@ -23,7 +23,8 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
     },
     build: {
-      outDir: 'dist',
+      // Embedded into the Go binary by internal/webui.
+      outDir: '../internal/webui/dist',
       emptyOutDir: true,
     },
     test: {

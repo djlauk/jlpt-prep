@@ -15,6 +15,7 @@ import (
 	"github.com/djlauk/jlpt-prep/internal/config"
 	"github.com/djlauk/jlpt-prep/internal/datadir"
 	"github.com/djlauk/jlpt-prep/internal/server"
+	"github.com/djlauk/jlpt-prep/internal/webui"
 )
 
 // version is set at build time: -ldflags "-X main.version=1.2.3".
@@ -75,6 +76,7 @@ func run() int {
 
 	srv := server.New(server.Options{
 		Info:   server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
+		Static: webui.FS(),
 		Logger: log,
 	})
 
