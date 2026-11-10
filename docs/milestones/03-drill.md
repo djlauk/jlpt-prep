@@ -34,6 +34,7 @@ Targeted practice by question type in short sprints (about 5 min) with full keyb
 - [ ] Abort behavior and open-question warning as in the SPEC.
 - [ ] A corrupt JSONL line blocks nothing and is reported.
 - [ ] Listening options are not shuffled by default.
+- [ ] Sample media play and display correctly in the browser: `sample-listening-01.mp3` (silent placeholder) and `sample-map.svg`. Carried over from milestone 2, which had no question display.
 
 ## Assumptions
 

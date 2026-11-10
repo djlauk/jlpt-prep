@@ -30,6 +30,7 @@ Maintain questions, groups, sets, and media in the web app, and exchange materia
 - [ ] Export followed by import into an empty data directory yields identical questions and media.
 - [ ] Import with collisions and with faulty entries behaves as described in the SPEC and never overwrites silently.
 - [ ] Malicious file names and ZIP paths (`..`, absolute paths) are rejected (tests).
+- [ ] Write endpoints (and `POST /api/reload`) reject cross-site requests from other websites open in the browser. Deferred from milestone 2.
 - [ ] Orphaned media are listed correctly.
 
 ## Assumptions
