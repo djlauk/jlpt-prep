@@ -1,0 +1,103 @@
+# Build and dev tasks. Run with `go tool task <name>` (Task is pinned in go.mod).
+# Task runs commands in its own POSIX shell, so this file works the same in
+# PowerShell, Git Bash, macOS, and Linux. Overview: `go tool task --list`.
+version: '3'
+
+output: prefixed
+
+vars:
+  BIN: jlpt{{exeExt}}
+
+tasks:
+  default:
+    desc: List all tasks
+    silent: true
+    cmds:
+      - go tool task --list
+
+  setup:
+    desc: Install frontend dependencies
+    cmds:
+      - task: web:install
+
+  web:install:
+    internal: true
+    run: once
+    sources:
+      - web/package.json
+      - web/package-lock.json
+    generates:
+      - web/node_modules/.package-lock.json
+    cmds:
+      - npm --prefix web install
+
+  web:build:
+    desc: Build the frontend into internal/webui/dist (skipped if unchanged)
+    run: once
+    deps: [web:install]
+    sources:
+      - web/src/**/*
+      - web/public/**/*
+      - web/index.html
+      - web/package.json
+      - web/package-lock.json
+      - web/vite.config.ts
+      - web/svelte.config.js
+      - web/tsconfig.json
+    generates:
+      - internal/webui/dist/index.html
+    cmds:
+      - npm --prefix web run build
+
+  build:
+    desc: Build the binary (frontend first). Version with VERSION=1.2.3
+    deps: [web:build]
+    cmds:
+      - go build {{if .VERSION}}-ldflags "-X main.version={{.VERSION}}"{{end}} -o {{.BIN}} ./cmd/jlpt
+
+  run:
+    desc: Build and start the binary. Arguments after --, e.g. -- --port 4800
+    deps: [build]
+    cmds:
+      - ./{{.BIN}} {{.CLI_ARGS}}
+
+  dev:
+    desc: Backend (./data) and Vite in parallel; open http://127.0.0.1:5173/
+    deps: [dev:api, dev:web]
+
+  dev:api:
+    internal: true
+    deps: [web:build] # go:embed needs internal/webui/dist
+    cmds:
+      - go run ./cmd/jlpt --data ./data
+
+  dev:web:
+    internal: true
+    deps: [web:install]
+    cmds:
+      - npm --prefix web run dev
+
+  check:
+    desc: All checks that must pass before a commit
+    deps: [check:go, check:web]
+
+  check:go:
+    desc: Go vet and tests
+    deps: [web:build]
+    cmds:
+      - go vet ./...
+      - go test ./...
+
+  check:web:
+    desc: Frontend typecheck, lint, and tests
+    deps: [web:install]
+    cmds:
+      - npm --prefix web run check
+      - npm --prefix web run lint
+      - npm --prefix web run test
+
+  newid:
+    desc: Print new question IDs, e.g. go tool task newid -- -n 10
+    deps: [web:build]
+    cmds:
+      - go run ./cmd/jlpt newid {{.CLI_ARGS}}

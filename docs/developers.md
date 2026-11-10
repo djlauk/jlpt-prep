@@ -13,18 +13,35 @@ For working with Claude Code, use this placeholder snippet:
 
 All commands run from the repository root and work in PowerShell.
 
-## Setup
+## Tasks
 
-```powershell
-npm --prefix web install
-npm --prefix web run build
-```
+Builds and checks run through [Task](https://taskfile.dev). It is pinned in `go.mod` as a Go tool, so there's nothing to install: `go tool task <name>`. Tasks are defined in `Taskfile.yml`; Task runs them in its own POSIX shell, so they behave the same on Windows, macOS, and Linux.
 
-Go embeds the frontend build (`internal/webui/dist/`). It is not committed, so **build the frontend before any Go command** (`go build`, `go vet`, `go test`). Without it Go fails with `pattern dist: no matching files found`.
+| Task | Does |
+|---|---|
+| `go tool task setup` | Install frontend dependencies (`npm --prefix web install`). |
+| `go tool task build` | Build the frontend, then the binary `jlpt` (`jlpt.exe` on Windows). |
+| `go tool task build VERSION=0.1.0` | Same, with a version string. |
+| `go tool task run` | Build and start the binary. Arguments after `--`: `go tool task run -- --port 4800`. |
+| `go tool task dev` | Backend and Vite in parallel (see [Dev start](#dev-start)). |
+| `go tool task check` | All checks: Go vet and tests, typecheck, lint, frontend tests. |
+| `go tool task check:go` / `check:web` | One half of the checks. |
+| `go tool task web:build` | Frontend build only. |
+| `go tool task newid -- -n 10` | Print new question IDs. |
+| `go tool task --list` | List all tasks. |
 
-## Commands
+- Go embeds the frontend build (`internal/webui/dist/`, not committed). Every task that runs Go builds the frontend first. Without it Go fails with `pattern dist: no matching files found`.
+- `npm install` and the frontend build are skipped when their inputs are unchanged. Task keeps checksums in `.task/` (gitignored). Force a run with `--force`.
+- Output of parallel tasks is prefixed with the task name, e.g. `[dev:api]`, `[check:web]`.
+- Update Task: `go get -tool github.com/go-task/task/v3/cmd/task@latest`.
 
-| Task | Command |
+`go tool task check` must pass before every commit.
+
+### Plain commands
+
+What the tasks run, if you need a single step:
+
+| Step | Command |
 |---|---|
 | Frontend build | `npm --prefix web run build` |
 | Typecheck (svelte-check) | `npm --prefix web run check` |
@@ -36,25 +53,21 @@ Go embeds the frontend build (`internal/webui/dist/`). It is not committed, so *
 | Binary with version | `go build -ldflags "-X main.version=0.1.0" ./cmd/jlpt` |
 | New question IDs | `go run ./cmd/jlpt newid -n 10` |
 
-Tests, typecheck, and lint must pass before every commit.
+Build the frontend before any Go command.
 
 ## Dev start
 
-Two terminals:
-
 ```powershell
-# Terminal 1: backend on 127.0.0.1:4747
-go run ./cmd/jlpt --data ./data
-
-# Terminal 2: Vite with hot reload on 127.0.0.1:5173
-npm --prefix web run dev
+go tool task dev
 ```
 
-Open `http://127.0.0.1:5173/`. Vite proxies `/api` to the backend. Other backend port: start both with `$env:JLPT_PORT = "4800"` set.
+Starts the backend on `127.0.0.1:4747` (`go run ./cmd/jlpt --data ./data`) and Vite with hot reload on `127.0.0.1:5173` in parallel. Open `http://127.0.0.1:5173/`. Vite proxies `/api` to the backend. `Ctrl+C` stops both. Other backend port: set `$env:JLPT_PORT = "4800"` first; both pick it up.
 
-`go run` builds the binary in a temp folder, so the default data directory and `config.yaml` (both next to the binary) don't apply. Pass `--data` explicitly. `./data` is the repository's sample data directory; `progress/`, `backups/`, and `settings.yaml` in it are gitignored.
+Go changes need a restart; frontend changes reload live.
 
-The Go server also works without `go run` and Vite: `npm --prefix web run build`, then `go build ./cmd/jlpt` and `.\jlpt.exe`.
+`go run` builds the binary in a temp folder, so the default data directory and `config.yaml` (both next to the binary) don't apply; `task dev` therefore passes `--data ./data`. `./data` is the repository's sample data directory; `progress/`, `backups/`, and `settings.yaml` in it are gitignored.
+
+The Go server also works without Vite: `go tool task run` serves the embedded frontend on `http://127.0.0.1:4747/`.
 
 ## Configuration
 
@@ -218,6 +231,7 @@ Klee One (Regular, SemiBold) is shipped in full as WOFF2, converted once from th
 ## Dependencies
 
 - Go: `gopkg.in/yaml.v3`.
+- Go tool (dev only, not in the binary): Task (`github.com/go-task/task/v3`). Its own dependencies appear as indirect entries in `go.mod`.
 - Frontend (dev only): Svelte, Vite, `@sveltejs/vite-plugin-svelte`, TypeScript, svelte-check, Vitest, ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-svelte`, `globals`).
 - TypeScript is pinned to 6.0.x: `typescript-eslint` and `svelte-check` don't support 7.x yet.
 

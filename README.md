@@ -9,18 +9,17 @@ Status: milestone 3 (drill/sprint with event logging) done. Statistics and exams
 Requirements: Go and Node.js. In PowerShell, from the repository root:
 
 ```powershell
-npm --prefix web install
-npm --prefix web run build
-go build ./cmd/jlpt
-.\jlpt.exe
+go tool task run
 ```
 
-Then open `http://127.0.0.1:4747/`.
+This installs the frontend dependencies, builds everything, and starts the app. Then open `http://127.0.0.1:4747/`. Later starts: `.\jlpt.exe`.
+
+Developing? `go tool task dev` runs backend and frontend with live reload. All tasks: [developer guide](docs/developers.md#tasks).
 
 ## Documentation
 
 - [User guide](docs/users.md): start, data folder, settings, question sets, sprint, keyboard
-- [Developer guide](docs/developers.md): structure, commands, dev start, conventions
+- [Developer guide](docs/developers.md): tasks, structure, dev start, conventions
 - [Question format](docs/question-format.md): how to write question sets
 - [Specification](docs/SPEC.md): decisions and their reasons
 - [Milestones](docs/milestones/)

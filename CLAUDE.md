@@ -34,15 +34,16 @@ Go backend (REST, local only) + Svelte 5 frontend. Questions are **data** (YAML)
 
 ## Commands
 
-All run from the repository root and work in PowerShell. Details: `docs/developers.md`.
+All run from the repository root and work in PowerShell. Task runner: Task, pinned in `go.mod`, tasks in `Taskfile.yml`. Details: `docs/developers.md`.
 
-- Setup (once): `npm --prefix web install`
-- Frontend: `npm --prefix web run dev | build | check | lint | test`
-- **Build the frontend before any Go command.** Go embeds `internal/webui/dist/` (created by `npm --prefix web run build`, not committed).
-- Backend: `go vet ./...`, `go test ./...`, `go build ./cmd/jlpt`
-- Dev server: `go run ./cmd/jlpt --data ./data` plus `npm --prefix web run dev` (open `http://127.0.0.1:5173/`).
+- All checks (pre-commit gate): `go tool task check`
+- Build binary: `go tool task build`
+- Dev (backend + Vite in parallel): `go tool task dev` (open `http://127.0.0.1:5173/`)
+- Overview: `go tool task --list`
 
-Tests, typecheck, and lint must pass before every commit.
+Tasks build the frontend first where Go needs it (Go embeds `internal/webui/dist/`, not committed). Plain commands, if needed: `npm --prefix web run build | check | lint | test`, then `go vet ./...`, `go test ./...`.
+
+`go tool task check` must pass before every commit.
 
 ## Architecture rules
 

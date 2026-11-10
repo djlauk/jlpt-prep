@@ -5,6 +5,7 @@
 internal/webui/dist/
 *.test
 coverage.out
+.task/
 
 # Startup config next to a locally built binary
 /config.yaml
