@@ -2,6 +2,7 @@
   import Button from '../lib/components/Button.svelte';
   import { i18n } from '../lib/i18n/i18n.svelte';
   import { getRepository, type AppInfo } from '../lib/repository';
+  import { routeHref } from '../lib/router/router.svelte';
 
   const repository = getRepository();
 
@@ -12,6 +13,7 @@
     | { kind: 'ready'; info: AppInfo };
 
   let current = $state<State>({ kind: 'loading' });
+  let problemCount = $state(0);
 
   async function load() {
     current = { kind: 'loading' };
@@ -21,6 +23,11 @@
     }
     try {
       current = { kind: 'ready', info: await repository.getInfo() };
+      // The notice is a hint only; the library page shows load errors itself.
+      problemCount = await repository.listSets().then(
+        (lib) => lib.problems.length,
+        () => 0,
+      );
     } catch (err) {
       current = { kind: 'error', message: err instanceof Error ? err.message : String(err) };
     }
@@ -35,6 +42,12 @@
   <h1>{i18n.t('home.title')}</h1>
   <p>{i18n.t('home.intro')}</p>
 </section>
+
+{#if problemCount > 0}
+  <p class="notice" role="alert">
+    {i18n.t('home.problems')} <a href={routeHref('library')}>{i18n.t('home.problems.link')}</a>
+  </p>
+{/if}
 
 <section class="card" aria-labelledby="info-heading" aria-busy={current.kind === 'loading'}>
   <h2 id="info-heading">{i18n.t('home.info.heading')}</h2>
@@ -67,6 +80,15 @@
 
   .hero p {
     color: var(--color-text-muted);
+  }
+
+  .notice {
+    margin-top: var(--space-6);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--color-danger);
+    border-left-width: calc(var(--border-width) * 4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
   }
 
   .card {

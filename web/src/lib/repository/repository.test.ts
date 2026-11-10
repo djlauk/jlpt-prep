@@ -133,3 +133,71 @@ describe('RestRepository.detectBackend', () => {
     await expect(down.detectBackend()).resolves.toBe(false);
   });
 });
+
+const library = {
+  sets: [
+    {
+      id: 'week3.yaml',
+      title: 'Week 3',
+      level: 'N4',
+      defaultLanguage: 'de',
+      questionCount: 3,
+      groupCount: 1,
+      sections: { grammar: 2, listening: 1 },
+    },
+  ],
+  problems: [{ file: 'broken.yaml', line: 4, message: 'unknown field "anwser" in question' }],
+  loadedAt: '2026-11-10T06:00:00Z',
+};
+
+describe('RestRepository sets', () => {
+  it('lists sets with problems', async () => {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(library)));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await expect(repo.listSets()).resolves.toEqual(library);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/sets');
+    expect(fetchFn.mock.calls[0]?.[1]?.method).toBe('GET');
+  });
+
+  it('reloads with POST', async () => {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(library)));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await expect(repo.reload()).resolves.toEqual(library);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/reload');
+    expect(fetchFn.mock.calls[0]?.[1]?.method).toBe('POST');
+  });
+
+  it('rejects malformed libraries', async () => {
+    for (const bad of [
+      {},
+      { ...library, sets: [{ id: 1 }] },
+      { ...library, problems: [{ file: 'x', line: '4', message: 'm' }] },
+      { ...library, loadedAt: undefined },
+    ]) {
+      const repo = new RestRepository(() => Promise.resolve(jsonResponse(bad)), new LocalSettingsStore(null));
+      await expect(repo.listSets()).rejects.toBeInstanceOf(RepositoryError);
+    }
+  });
+
+  it('gets one set with an encoded id', async () => {
+    const set = { id: 'week 3.yaml', questions: [], groups: [] };
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(set)));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await expect(repo.getSet('week 3.yaml')).resolves.toEqual(set);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/sets/week%203.yaml');
+  });
+
+  it('reports a missing set with status 404', async () => {
+    const repo = new RestRepository(
+      () => Promise.resolve(jsonResponse({ error: 'set not found' }, 404)),
+      new LocalSettingsStore(null),
+    );
+    await expect(repo.getSet('nope.yaml')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('builds relative, encoded media URLs', () => {
+    const repo = new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(null));
+    expect(repo.mediaUrl('a.mp3')).toBe('api/media/a.mp3');
+    expect(repo.mediaUrl('../x.png')).toBe('api/media/..%2Fx.png');
+  });
+});

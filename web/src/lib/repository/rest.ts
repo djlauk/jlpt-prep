@@ -1,5 +1,12 @@
 import { LocalSettingsStore } from './settings-store';
-import { RepositoryError, type AppInfo, type Repository, type Settings } from './types';
+import {
+  RepositoryError,
+  type AppInfo,
+  type Library,
+  type QuestionSet,
+  type Repository,
+  type Settings,
+} from './types';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -21,7 +28,7 @@ export class RestRepository implements Repository {
   }
 
   async getInfo(): Promise<AppInfo> {
-    const body = await this.#getJSON('info');
+    const body = await this.#json('info');
     if (!isAppInfo(body)) throw new RepositoryError('unexpected response from api/info');
     return body;
   }
@@ -36,10 +43,32 @@ export class RestRepository implements Repository {
     return Promise.resolve();
   }
 
-  async #getJSON(path: string): Promise<unknown> {
+  async listSets(): Promise<Library> {
+    return asLibrary(await this.#json('sets'), 'sets');
+  }
+
+  async reload(): Promise<Library> {
+    return asLibrary(await this.#json('reload', 'POST'), 'reload');
+  }
+
+  async getSet(id: string): Promise<QuestionSet> {
+    const path = 'sets/' + encodeURIComponent(id);
+    const body = await this.#json(path);
+    // The server validated the content; only the outer shape is checked here.
+    if (!isObject(body) || typeof body['id'] !== 'string' || !Array.isArray(body['questions']) || !Array.isArray(body['groups'])) {
+      throw new RepositoryError(`unexpected response from api/${path}`);
+    }
+    return body as unknown as QuestionSet;
+  }
+
+  mediaUrl(file: string): string {
+    return API + 'media/' + encodeURIComponent(file);
+  }
+
+  async #json(path: string, method: 'GET' | 'POST' = 'GET'): Promise<unknown> {
     let res: Response;
     try {
-      res = await this.#fetch(API + path, { headers: { Accept: 'application/json' } });
+      res = await this.#fetch(API + path, { method, headers: { Accept: 'application/json' } });
     } catch (err) {
       throw new RepositoryError(`network error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -52,14 +81,31 @@ export class RestRepository implements Repository {
   }
 }
 
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 function isAppInfo(v: unknown): v is AppInfo {
-  if (typeof v !== 'object' || v === null) return false;
-  const o = v as Record<string, unknown>;
   return (
-    typeof o['version'] === 'string' &&
-    typeof o['dataDir'] === 'string' &&
-    (o['mode'] === 'server' || o['mode'] === 'static')
+    isObject(v) &&
+    typeof v['version'] === 'string' &&
+    typeof v['dataDir'] === 'string' &&
+    (v['mode'] === 'server' || v['mode'] === 'static')
   );
+}
+
+function asLibrary(v: unknown, path: string): Library {
+  const ok =
+    isObject(v) &&
+    typeof v['loadedAt'] === 'string' &&
+    Array.isArray(v['sets']) &&
+    v['sets'].every((s) => isObject(s) && typeof s['id'] === 'string' && typeof s['questionCount'] === 'number') &&
+    Array.isArray(v['problems']) &&
+    v['problems'].every(
+      (p) => isObject(p) && typeof p['file'] === 'string' && typeof p['line'] === 'number' && typeof p['message'] === 'string',
+    );
+  if (!ok) throw new RepositoryError(`unexpected response from api/${path}`);
+  return v as unknown as Library;
 }
 
 /**
@@ -73,7 +119,7 @@ export async function detectBackend(fetchFn: FetchFn, timeoutMs = 2000): Promise
     const res = await fetchFn(API + 'health', { signal: ctrl.signal });
     if (!res.ok) return false;
     const body: unknown = await res.json();
-    return typeof body === 'object' && body !== null && (body as Record<string, unknown>)['status'] === 'ok';
+    return isObject(body) && body['status'] === 'ok';
   } catch {
     return false;
   } finally {

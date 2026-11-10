@@ -5,6 +5,7 @@ import './styles/base.css';
 import App from './App.svelte';
 import { i18n } from './lib/i18n/i18n.svelte';
 import { createRepository } from './lib/repository';
+import { router } from './lib/router/router.svelte';
 import { applyTheme } from './lib/theme/theme';
 
 const target = document.getElementById('app');
@@ -17,5 +18,6 @@ const initialSettings = await repository.getSettings();
 applyTheme(initialSettings.theme);
 i18n.locale = initialSettings.language;
 document.documentElement.lang = initialSettings.language;
+router.start(); // for the app's lifetime
 
 export default mount(App, { target, props: { repository, initialSettings } });

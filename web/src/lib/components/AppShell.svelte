@@ -1,14 +1,22 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { i18n } from '../i18n/i18n.svelte';
+  import { i18n, type MessageKey } from '../i18n/i18n.svelte';
+  import { routeHref, type Route } from '../router/router.svelte';
 
   interface Props {
+    /** Current page, marked in the navigation. */
+    route: Route;
     /** Controls shown in the header (theme, language). */
     actions: Snippet;
     children: Snippet;
   }
 
-  let { actions, children }: Props = $props();
+  let { route, actions, children }: Props = $props();
+
+  const nav: { route: Route; label: MessageKey }[] = [
+    { route: 'home', label: 'nav.home' },
+    { route: 'library', label: 'nav.library' },
+  ];
 </script>
 
 <a class="skip-link" href="#main">{i18n.t('app.skipToContent')}</a>
@@ -18,7 +26,11 @@
     <a class="brand" href="#/">{i18n.t('app.title')}</a>
     <nav aria-label={i18n.t('nav.label')}>
       <ul>
-        <li><a href="#/" aria-current="page">{i18n.t('nav.home')}</a></li>
+        {#each nav as item (item.route)}
+          <li>
+            <a href={routeHref(item.route)} aria-current={item.route === route ? 'page' : undefined}>{i18n.t(item.label)}</a>
+          </li>
+        {/each}
       </ul>
     </nav>
     <div class="actions">

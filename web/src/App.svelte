@@ -5,7 +5,9 @@
   import { i18n } from './lib/i18n/i18n.svelte';
   import { setRepository, type Repository, type Settings } from './lib/repository';
   import { applyTheme } from './lib/theme/theme';
+  import { router } from './lib/router/router.svelte';
   import Home from './pages/Home.svelte';
+  import Library from './pages/Library.svelte';
 
   interface Props {
     repository: Repository;
@@ -36,10 +38,14 @@
   }
 </script>
 
-<AppShell>
+<AppShell route={router.route}>
   {#snippet actions()}
     <ThemeSwitcher value={settings.theme} onchange={(theme) => update({ theme })} />
     <LanguageSwitcher value={settings.language} onchange={(language) => update({ language })} />
   {/snippet}
-  <Home />
+  {#if router.route === 'library'}
+    <Library />
+  {:else}
+    <Home />
+  {/if}
 </AppShell>
