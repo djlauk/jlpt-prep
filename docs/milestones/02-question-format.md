@@ -27,10 +27,10 @@ Load, validate, and provide (read-only) questions and groups from YAML sets. Err
 ## Acceptance criteria (sketch)
 
 - [x] `docs/question-format.md` approved by the user.
-- [ ] Sample set loads without errors. A deliberately broken test set yields correct errors with file, line, reason, and valid questions still load.
+- [x] Sample set loads without errors. A deliberately broken test set yields correct errors with file, line, reason, and valid questions still load.
 - [ ] Errors are visible in the UI.
-- [ ] Duplicate IDs, missing media, unknown language codes, and invalid option counts are detected.
-- [ ] Furigana parser tested. Path traversal for media tested.
+- [x] Duplicate IDs, missing media, unknown language codes, and invalid option counts are detected.
+- [x] Furigana parser tested. Path traversal for media tested.
 
 ## Assumptions
 
@@ -47,3 +47,9 @@ Load, validate, and provide (read-only) questions and groups from YAML sets. Err
 - SPEC sections 6 and 7 updated: draft markers removed, decisions recorded. (D10)
 - Both `.yaml` and `.yml` files are loaded. The set ID is the full file name including extension, so `a.yaml` and `a.yml` stay distinct.
 - `reference` is a plain string, not a language map.
+- Validator messages are English (they quote YAML field names). The UI marks them `lang="en"`.
+- The load-error page is `#/library` ("Question sets"), reached via a minimal hash router. The start page shows a hint linking there when problems exist.
+- A group dropped as a duplicate takes its questions with it; their IDs still count as "first seen".
+- Problems not tied to a file use `sets/` or `media/` as file name (folder unreadable).
+- Set files over 10 MB are skipped with an error.
+- Placeholder audio is a silent 2-second MP3, written byte by byte (no audio tools available). The listening map is an SVG.

@@ -2,7 +2,7 @@
 
 Local web app for JLPT preparation. N4 first; the architecture supports N5 to N1. Runs on your own computer, fully offline.
 
-Status: milestone 1 (scaffold) done. Practice features follow in later milestones.
+Status: milestone 2 (question format, validation, loading) in review. Practice features follow in later milestones.
 
 ## Quick start
 
@@ -19,8 +19,9 @@ Then open `http://127.0.0.1:4747/`.
 
 ## Documentation
 
-- [User guide](docs/users.md): start, data folder, settings
+- [User guide](docs/users.md): start, data folder, settings, question sets
 - [Developer guide](docs/developers.md): structure, commands, dev start, conventions
+- [Question format](docs/question-format.md): how to write question sets
 - [Specification](docs/SPEC.md): decisions and their reasons
 - [Milestones](docs/milestones/)
 
