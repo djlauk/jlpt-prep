@@ -1,0 +1,28 @@
+schema: 1
+title: Mixed set with some errors
+level: N4
+default_language: de
+section: vocabulary
+questions:
+  - id: mixed-ok
+    prompt: x
+    options: [a, b, c, d]
+    answer: 4
+  - id: valid-q1
+    prompt: duplicate of a-valid.yaml
+    options: [a, b, c]
+    answer: 1
+  - id: mixed-bad-options
+    prompt: x
+    options: [a, b, c, d, e]
+    answer: 1
+  - id: mixed-bad-lang
+    prompt: x
+    options: [a, b, c]
+    answer: 1
+    explanation: { jp: "x" }
+  - id: mixed-missing-media
+    prompt: x
+    options: [a, b, c]
+    answer: 1
+    image: { file: missing.png }

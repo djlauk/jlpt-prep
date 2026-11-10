@@ -1,0 +1,18 @@
+schema: 1
+title: Valid set
+level: N4
+default_language: en
+section: grammar
+questions:
+  - id: valid-q1
+    prompt: "雨[あめ]が＿＿＿。"
+    options: ["ふる", "ふって", "ふった", "ふれば"]
+    answer: 1
+groups:
+  - id: valid-g1
+    section: listening
+    audio: { file: ok.mp3 }
+    questions:
+      - id: valid-q2
+        options: ["A", "B", "C"]
+        answer: 2
