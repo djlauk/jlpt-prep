@@ -13,6 +13,7 @@ import (
 	"syscall"
 
 	"github.com/djlauk/jlpt-prep/internal/config"
+	"github.com/djlauk/jlpt-prep/internal/content"
 	"github.com/djlauk/jlpt-prep/internal/datadir"
 	"github.com/djlauk/jlpt-prep/internal/server"
 	"github.com/djlauk/jlpt-prep/internal/webui"
@@ -77,10 +78,20 @@ func run() int {
 		return 1
 	}
 
+	mediaDir := filepath.Join(cfg.DataDir, datadir.Media)
+	store := content.NewStore(filepath.Join(cfg.DataDir, datadir.Sets), mediaDir)
+	lib := store.Library()
+	log.Info("sets loaded", "sets", len(lib.Sets), "problems", len(lib.Problems))
+	for _, p := range lib.Problems {
+		log.Warn("set problem", "problem", p.String())
+	}
+
 	srv := server.New(server.Options{
-		Info:   server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
-		Static: webui.FS(),
-		Logger: log,
+		Info:     server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
+		Static:   webui.FS(),
+		Content:  store,
+		MediaDir: mediaDir,
+		Logger:   log,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
