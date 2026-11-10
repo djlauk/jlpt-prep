@@ -2,7 +2,7 @@
 
 Local web app for JLPT preparation. N4 first; the architecture supports N5 to N1. Runs on your own computer, fully offline.
 
-Status: milestone 2 (question format, validation, loading) in review. Practice features follow in later milestones.
+Status: milestone 2 (question format, validation, loading) done. Practice features follow in later milestones.
 
 ## Quick start
 

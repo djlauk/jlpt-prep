@@ -1,6 +1,6 @@
 # Milestone 2: Question format, validation, loading
 
-**Status:** in progress
+**Status:** done
 
 Prerequisite: milestone 1 done. Read `docs/SPEC.md` sections 6, 7, 8.
 
@@ -28,7 +28,7 @@ Load, validate, and provide (read-only) questions and groups from YAML sets. Err
 
 - [x] `docs/question-format.md` approved by the user.
 - [x] Sample set loads without errors. A deliberately broken test set yields correct errors with file, line, reason, and valid questions still load.
-- [ ] Errors are visible in the UI.
+- [x] Errors are visible in the UI.
 - [x] Duplicate IDs, missing media, unknown language codes, and invalid option counts are detected.
 - [x] Furigana parser tested. Path traversal for media tested.
 
