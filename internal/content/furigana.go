@@ -8,7 +8,7 @@ import (
 
 // CheckFurigana checks the furigana notation 漢字[かんじ] for well-formedness.
 // Rendering happens in the frontend's central parser
-// (web/src/lib/furigana); this check only gives errors a line number.
+// (web/src/lib/furigana/parse.ts); this check only gives errors a line number.
 // Both follow the rules in docs/question-format.md.
 func CheckFurigana(s string) error {
 	rs := []rune(s)
