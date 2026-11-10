@@ -79,6 +79,7 @@ internal/config/       config resolution (CLI > env > file > default)
 internal/content/      set parser, validator, loader, IDs (format: question-format.md)
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
+internal/events/       progress/events.jsonl: append, read, validation
 internal/server/       HTTP server, REST API, static frontend
 internal/webui/        go:embed of the frontend build (dist/ is generated)
 web/                   frontend (Svelte 5, TypeScript, Vite)
@@ -86,10 +87,13 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   public/              copied as-is into the build (favicon.svg)
   src/main.ts          bootstrap: repository, settings, mount
   src/App.svelte       app root: settings, theme, language
-  src/pages/           pages (Home, Library)
-  src/lib/components/  base components (Button, Select, AppShell, switchers)
+  src/pages/           pages (Home, Sprint, Library)
+  src/pages/sprint/    sprint phases (setup, run, result) and their state
+  src/lib/components/  base components (Button, Select, Dialog, AudioPlayer, Kbd, AppShell, switchers)
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/router/      hash router (#/, #/library)
+  src/lib/router/      hash router (#/, #/sprint, #/library)
+  src/lib/session/     session logic: selection, shuffling, answers, events (pure, Vitest)
+  src/lib/sprint/      question views (choice, ordering, material, reveal), key bindings
   src/lib/i18n/        UI texts (locales/*.json) and lookup with English fallback
   src/lib/repository/  data access interface + REST implementation
   src/lib/theme/       theme preference (system/light/dark)
@@ -112,6 +116,8 @@ docs/                  SPEC, milestones, guides
   - `GET /api/sets/{id}`: one full set. `id` is the file name.
   - `POST /api/reload`: reads all sets again; same response as `GET /api/sets`.
   - `GET /api/media/{name}`: one file from `media/`. Range requests supported.
+  - `GET /api/events`: `{events, problems}`. Valid events in file order; `problems` lists skipped lines (`file`, `line`, `message`).
+  - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
 - Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
 - The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
 - Logging: `log/slog` text format to stderr.
@@ -128,14 +134,62 @@ docs/                  SPEC, milestones, guides
 - Furigana: `web/src/lib/furigana/parse.ts` is the one parser for rendering. `internal/content/furigana.go` checks the same rules on load, for line-numbered errors. Keep both in sync.
 - IDs: `content.NewID` (UUIDv4, base62, 22 characters), exposed as `jlpt newid`.
 
+### Events
+
+`progress/events.jsonl`: one JSON object per line, one line per question per session. Written by `events.Log`.
+
+```json
+{"v":1,"ts":"2026-11-10T09:12:03.123Z","session":"5Fq3…","mode":"sprint","feedback":"immediate",
+ "question":"7TW69YlowVgZao0ezJuC9v","group":null,"set":"sample-n4.yaml","section":"vocabulary",
+ "format":"choice","result":"wrong","ms":8421,"chosen":[3],"order":[2,4,1,3]}
+```
+
+| Field | Meaning |
+|---|---|
+| `v` | Schema version, `1`. |
+| `ts` | ISO 8601. Time of the last answer change; for `unanswered` the session end. |
+| `session` | Random ID per session (same shape as question IDs). |
+| `mode` | `sprint` (later: mini exam, full exam). |
+| `feedback` | `immediate` or `end`. |
+| `question`, `group` | IDs. `group` is `null` for single questions. |
+| `set`, `section`, `format` | Copied from the question, so orphaned events stay evaluable. |
+| `result` | `correct`, `wrong`, `unknown`, `unanswered`. |
+| `ms` | Time on screen until the last answer change, summed over visits. For `unanswered`: total time on screen. |
+| `chosen` | 1-based indices into the original `options` (one entry) or `tokens` (the built order). `null` for `unknown` and `unanswered`. |
+| `order` | Display order, 1-based indices into the original `options` or `tokens`. |
+
+- **Append-only.** `Append` validates the whole batch, then writes it in one call with `fsync`. If the file doesn't end in `\n` (crash mid-write), it writes one first. The file is never rewritten.
+- **Read** skips blank lines silently and reports corrupt ones (invalid JSON, unknown fields, failed validation) with line number. A UTF-8 BOM and CRLF line ends are tolerated.
+- The server does not check answers against questions: questions may change or disappear later.
+- **Writing:** one batch per session at its end (`Session.conclude`). Discarding an aborted session writes nothing.
+- **Seen** (for selection) = any event with a result other than `unanswered`.
+
 ### Frontend
 
 - Svelte 5 runes only. TypeScript `strict`.
 - **Data access only through the repository** (`src/lib/repository`). Components get it with `getRepository()` from context. ESLint forbids `fetch` everywhere else.
 - `Repository.detectBackend()` is the feature detection for server mode.
-- Pages: hash routing via `src/lib/router` (`#/`, `#/library`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav.
-- Text with furigana: always render with `<Furigana text={...} />`, never `{@html}`.
-- User settings (theme, language) go through `getSettings()`/`saveSettings()`. They are kept in `localStorage` until the settings API exists; only `RestRepository` changes then.
+- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/library`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav.
+- Text with furigana: always render with `<Furigana text={...} />`, never `{@html}`. Without `show` it follows the global toggle (`furiganaPreference`, synced from settings in `App.svelte`).
+- User settings (theme, language, furigana, sprint count) go through `getSettings()`/`saveSettings()`. They are kept in `localStorage` until the settings API exists; only `RestRepository` changes then. The setup page saves the last used question count as the new default.
+
+### Sessions
+
+- **Selection** (`session/select.ts`), in the frontend so static mode needs no second implementation. A unit is a group or a single question. Its seen count is the minimum over its questions. Units are drawn at random from the lowest seen count upward until the question count is reached; groups stay whole and may exceed it. No stored round state.
+- **`Session`** (`session/session.svelte.ts`): items, answers, navigation, timing, events. Pages call its methods; they hold no answer logic. Option and token positions passed in are display positions (1-based); stored answers use original indices.
+- **Display order:** options are shuffled when `shuffle` is true (false for listening by default). Ordering tokens are reshuffled until they don't form a correct order (up to 50 tries).
+- **Immediate feedback:** an answer counts once confirmed (`locked`). **Feedback at end:** a given answer counts and can change until finish.
+- **Sprint state** (`pages/sprint/state.svelte.ts`) lives at module level, so leaving `#/sprint` keeps the session. The clock stops while the page is not shown (`suspend`/`resume`).
+- **Random numbers** are injected (`Rng`); tests use `seededRng`.
+
+### Keyboard
+
+- Bindings: SPEC section 13. Mapping in `sprint/keys.ts` (pure, tested); the run page listens on `window`.
+- Shortcuts are off while a text field has focus, with Ctrl/Alt/Meta, and while a dialog is open.
+- A focused button or link keeps native `Enter`/`Space`. Answer buttons (`data-answer`) keep native `Space`, but `Enter` confirms.
+- Focus moves to the question on every change, so `Enter` reaches the session after a mouse click elsewhere.
+- Buttons show the key with `<Kbd>` (hidden from screen readers) and carry `aria-keyshortcuts`.
+- Dialogs use native `<dialog>` (`Dialog.svelte`): focus trap, `Esc` cancels.
 - **UI texts** live in `src/lib/i18n/locales/{en,de}.json` as flat keys. English is the reference and fallback. A test requires every catalog to have exactly the English keys. Use `i18n.t('key', { param })`.
 - **Styling:** plain CSS, component styles scoped in `.svelte` files. Use only variables from `tokens.css`. Dark mode: `data-theme` on `<html>` (`light`/`dark`); without it the system setting applies. The dark palette exists twice in `tokens.css` (manual and system); a test keeps both identical.
 - Relative URLs everywhere (`api/info`, Vite `base: './'`). No assumptions about hosting.

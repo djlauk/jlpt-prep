@@ -33,6 +33,7 @@ port: 4800
 
 Use the controls at the top right:
 
+- **Furigana:** show or hide readings above kanji.
 - **Theme:** System, Light, or Dark.
 - **Language:** English or Deutsch.
 
@@ -52,6 +53,48 @@ Writing your own questions: see the [question format](question-format.md). Every
 .\jlpt.exe newid -n 10
 ```
 
-## Practice
+## Sprint
 
-Coming soon: drills, mini exams, and progress tracking.
+A sprint is a short practice round (about five minutes) for one section. Open **Sprint** in the top menu.
+
+1. Pick a **section**, a **level**, and the number of **questions**. Groups (a reading text or a listening piece with several questions) always come complete, so you may get a few more.
+2. Pick **feedback**: after each question, or at the end.
+3. Press **Start sprint**.
+
+Questions you haven't seen come first. You only see a question again once you've seen all questions of your choice.
+
+While you practice:
+
+- **I don't know** is always there. It's better than guessing: the result shows it separately, and you see the right answer right away.
+- **Feedback after each question:** pick an answer, then **Check**. Your answer is then fixed.
+- **Feedback at the end:** you can go back and change answers until you finish.
+- **Word order:** click the parts in order. **Undo** takes back the last one.
+- **Audio:** play it as often as you like. The transcript shows after you answer.
+- **Finish** with open questions? The app asks first. Open questions don't count.
+- **End** (or `Esc`) stops early. **Evaluate** saves your answers so far; **Discard** throws the sprint away.
+
+The result shows correct, wrong, and "don't know" separately. Open each question to see the right answer and the explanation.
+
+Left the sprint page by accident? Come back to **Sprint** and carry on where you stopped.
+
+### Keyboard
+
+Everything works without a mouse. Shortcuts are shown on the buttons.
+
+| Key | Action |
+|---|---|
+| `1` to `4` | Choose an answer |
+| `1` to `8` | Word order: place a part |
+| `Backspace` | Word order: undo |
+| `0` | I don't know |
+| `Enter` | Check, continue, finish |
+| `←` / `→` | Previous / next question |
+| `Space` | Play or pause audio |
+| `R` | Audio from the start |
+| `Esc` | End the sprint |
+
+## Your progress
+
+Every answer is saved in `data/progress/events.jsonl`. The app only ever adds to this file; it never changes or deletes anything in it. If a line in it gets damaged (for example by hand editing), the app skips it and lists it under **Question sets**.
+
+Coming soon: statistics, mini exams, and full exams.

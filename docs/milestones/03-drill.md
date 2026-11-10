@@ -30,11 +30,11 @@ Targeted practice by question type in short sprints (about 5 min) with full keyb
 ## Acceptance criteria
 
 - [ ] A sprint with the sample set can be played entirely by keyboard.
-- [ ] Selection algorithm tested (groups complete, no repeats before a full round, empty pool handled).
-- [ ] Every answered question produces exactly one event with the correct result (`correct`, `wrong`, `unknown`, `unanswered`).
-- [ ] Abort behavior and open-question warning as in the SPEC.
-- [ ] A corrupt JSONL line blocks nothing and is reported.
-- [ ] Listening options are not shuffled by default.
+- [x] Selection algorithm tested (groups complete, no repeats before a full round, empty pool handled).
+- [x] Every answered question produces exactly one event with the correct result (`correct`, `wrong`, `unknown`, `unanswered`).
+- [x] Abort behavior and open-question warning as in the SPEC.
+- [x] A corrupt JSONL line blocks nothing and is reported.
+- [x] Listening options are not shuffled by default.
 - [ ] Sample media play and display correctly in the browser: `sample-listening-01.mp3` (silent placeholder) and `sample-map.svg`. Carried over from milestone 2, which had no question display.
 
 ## Assumptions
@@ -55,3 +55,16 @@ Agreed in the plan:
 - `POST /api/events` requires `Content-Type: application/json`, which blocks simple cross-site form posts. Full cross-site protection stays in milestone 4.
 
 Found during the work:
+
+- The setup page saves the last used question count as the new default (`sprintCount`); there is no settings page yet.
+- Level choice: "All levels" plus the levels present in the chosen section.
+- `ms` counts time on screen until the last answer change (reading the feedback afterwards does not count). Unanswered: total time on screen.
+- `ts` is the time of the last answer change; unanswered questions get the session end.
+- The running sprint lives at module level: leaving `#/sprint` (for example via the menu) keeps it, and the clock pauses. A page reload still loses it (events are written at the end, D3).
+- Answer buttons keep native `Space`; `Enter` always confirms. Focus moves to the question on every change.
+- Retrying a failed save writes the same answers again; only `ts` of unanswered items changes.
+- Blank lines in `events.jsonl` are skipped without a report. UTF-8 BOM and CRLF are tolerated.
+- "I don't know" with immediate feedback locks at once (no separate confirm).
+- Corrupt event lines show on `#/library`, and the sprint setup page shows a hint linking there.
+- Images get a white backdrop (`--color-media-bg`) so transparent drawings stay readable in dark mode.
+- Keyboard table in SPEC section 13 finalized: `Space` play/pause, `R` from start; ordering tokens by number keys only.
