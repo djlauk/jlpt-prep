@@ -201,7 +201,7 @@ docs/                  SPEC, milestones, guides
 
 - Bindings: SPEC section 13. Mapping in `sprint/keys.ts` (pure, tested); the run page listens on `window`.
 - Shortcuts are off while a text field has focus, with Ctrl/Alt/Meta, and while a dialog is open.
-- A focused button or link keeps native `Enter`/`Space`. Answer buttons (`data-answer`) keep native `Space`, but `Enter` confirms.
+- A button or link reached by keyboard (`:focus-visible`) keeps native `Enter`/`Space`. After a mouse click it still has focus but gets no special treatment, so `Enter` reaches the session (for example after clicking the furigana toggle). Answer buttons (`data-answer`) keep native `Space`, but `Enter` confirms. Mapping: `classifyFocus` (pure, tested).
 - Focus moves to the question on every change, so `Enter` reaches the session after a mouse click elsewhere.
 - Buttons show the key with `<Kbd>` (hidden from screen readers) and carry `aria-keyshortcuts`.
 - Dialogs use native `<dialog>` (`Dialog.svelte`): focus trap, `Esc` cancels.

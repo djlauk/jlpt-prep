@@ -24,17 +24,44 @@ export type FocusKind =
   | 'none' // body, question area, or other non-interactive element
   | 'text' // input, textarea, select, contenteditable: no shortcuts at all
   | 'answer' // option or token button: Enter confirms, Space picks it natively
-  | 'control'; // other button or link: Enter and Space activate it natively
+  | 'control'; // other button or link reached by keyboard: Enter and Space activate it natively
 
-export function focusKind(el: Element | null): FocusKind {
-  if (!el) return 'none';
-  if (el instanceof HTMLElement && el.isContentEditable) return 'text';
-  const tag = el.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return 'text';
-  if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') {
-    return el.hasAttribute('data-answer') ? 'answer' : 'control';
+/** The parts of the focused element that matter for shortcuts. */
+export interface FocusInfo {
+  tag: string;
+  editable: boolean;
+  answer: boolean;
+  /** Focus ring shown: reached by keyboard, not by a mouse click. */
+  focusVisible: boolean;
+}
+
+export function describeFocus(el: Element | null): FocusInfo | null {
+  if (!el) return null;
+  return {
+    tag: el.tagName,
+    editable: el instanceof HTMLElement && el.isContentEditable,
+    answer: el.hasAttribute('data-answer'),
+    focusVisible: el.matches(':focus-visible'),
+  };
+}
+
+/**
+ * A button or link keeps Enter and Space only when it was reached by
+ * keyboard. After a mouse click it still has focus, but the user expects
+ * the session shortcuts (Enter would otherwise click it again).
+ */
+export function classifyFocus(f: FocusInfo | null): FocusKind {
+  if (!f) return 'none';
+  if (f.editable || f.tag === 'INPUT' || f.tag === 'TEXTAREA' || f.tag === 'SELECT') return 'text';
+  if (f.tag === 'BUTTON' || f.tag === 'A' || f.tag === 'SUMMARY') {
+    if (f.answer) return 'answer';
+    return f.focusVisible ? 'control' : 'none';
   }
   return 'none';
+}
+
+export function focusKind(el: Element | null): FocusKind {
+  return classifyFocus(describeFocus(el));
 }
 
 /** Maps a key press to a session action, or null to leave it to the browser. */
