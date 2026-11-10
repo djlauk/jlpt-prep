@@ -46,5 +46,11 @@
   "library.col.groups": "Gruppen",
   "library.col.sections": "Nach Bereich",
   "home.problems": "Einige Fragendateien haben Probleme. Der Rest ist geladen.",
-  "home.problems.link": "Details anzeigen"
+  "home.problems.link": "Details anzeigen",
+  "furigana.label": "Furigana",
+  "audio.label": "Audio",
+  "audio.play": "Abspielen",
+  "audio.pause": "Pause",
+  "audio.restart": "Von vorn",
+  "audio.error": "Diese Audiodatei lässt sich nicht abspielen."
 }

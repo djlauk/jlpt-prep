@@ -20,3 +20,16 @@ describe('Furigana', () => {
     );
   });
 });
+
+describe('Furigana global toggle', () => {
+  it('follows the global preference unless show is given', async () => {
+    const { furiganaPreference } = await import('./preference.svelte');
+    furiganaPreference.show = false;
+    try {
+      expect(html({ text: '食[た]べる' })).toBe('食べる');
+      expect(html({ text: '食[た]べる', show: true })).toContain('<rt>た</rt>');
+    } finally {
+      furiganaPreference.show = true;
+    }
+  });
+});

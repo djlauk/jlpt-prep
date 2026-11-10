@@ -5,18 +5,20 @@
 -->
 <script lang="ts">
   import { parseFurigana } from './parse';
+  import { furiganaPreference } from './preference.svelte';
 
   interface Props {
     text: string;
-    /** false shows the base text without readings. */
+    /** false shows the base text without readings. Default: the global toggle. */
     show?: boolean;
   }
 
-  let { text, show = true }: Props = $props();
+  let { text, show }: Props = $props();
 
   const segments = $derived(parseFurigana(text));
+  const visible = $derived(show ?? furiganaPreference.show);
 </script>
 
-{#each segments as seg, i (i)}{#if seg.kind === 'text'}{seg.text}{:else if show}<ruby lang="ja"
+{#each segments as seg, i (i)}{#if seg.kind === 'text'}{seg.text}{:else if visible}<ruby lang="ja"
       >{seg.base}<rp>(</rp><rt>{seg.reading}</rt><rp>)</rp></ruby
     >{:else}{seg.base}{/if}{/each}

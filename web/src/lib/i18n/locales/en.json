@@ -46,5 +46,11 @@
   "library.col.groups": "Groups",
   "library.col.sections": "By section",
   "home.problems": "Some question files have problems. The rest loaded fine.",
-  "home.problems.link": "Show details"
+  "home.problems.link": "Show details",
+  "furigana.label": "Furigana",
+  "audio.label": "Audio",
+  "audio.play": "Play",
+  "audio.pause": "Pause",
+  "audio.restart": "From start",
+  "audio.error": "This audio file can't be played."
 }
