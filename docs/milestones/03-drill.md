@@ -1,6 +1,6 @@
 # Milestone 3: Drill/sprint with event logging
 
-**Status:** in progress
+**Status:** done
 
 Prerequisite: milestone 2 done. Read `docs/SPEC.md` sections 8, 10, 11, 12, 13.
 
@@ -29,13 +29,13 @@ Targeted practice by question type in short sprints (about 5 min) with full keyb
 
 ## Acceptance criteria
 
-- [ ] A sprint with the sample set can be played entirely by keyboard.
+- [x] A sprint with the sample set can be played entirely by keyboard. Checked by the user in the browser.
 - [x] Selection algorithm tested (groups complete, no repeats before a full round, empty pool handled).
 - [x] Every answered question produces exactly one event with the correct result (`correct`, `wrong`, `unknown`, `unanswered`).
 - [x] Abort behavior and open-question warning as in the SPEC.
 - [x] A corrupt JSONL line blocks nothing and is reported.
 - [x] Listening options are not shuffled by default.
-- [ ] Sample media play and display correctly in the browser: `sample-listening-01.mp3` (silent placeholder) and `sample-map.svg`. Carried over from milestone 2, which had no question display.
+- [x] Sample media play and display correctly in the browser (checked by the user): `sample-listening-01.mp3` (silent placeholder) and `sample-map.svg`. Carried over from milestone 2, which had no question display.
 
 ## Assumptions
 
