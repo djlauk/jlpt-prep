@@ -1,0 +1,388 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import type AudioPlayer from '../../lib/components/AudioPlayer.svelte';
+  import Button from '../../lib/components/Button.svelte';
+  import Dialog from '../../lib/components/Dialog.svelte';
+  import Kbd from '../../lib/components/Kbd.svelte';
+  import Furigana from '../../lib/furigana/Furigana.svelte';
+  import { i18n } from '../../lib/i18n/i18n.svelte';
+  import { getRepository } from '../../lib/repository';
+  import type { Session } from '../../lib/session/session.svelte';
+  import ChoiceView from '../../lib/sprint/ChoiceView.svelte';
+  import { focusKind, keyAction, type KeyAction } from '../../lib/sprint/keys';
+  import Material from '../../lib/sprint/Material.svelte';
+  import OrderingView from '../../lib/sprint/OrderingView.svelte';
+  import Reveal from '../../lib/sprint/Reveal.svelte';
+  import { sprint } from './state.svelte';
+
+  interface Props {
+    session: Session;
+  }
+
+  let { session }: Props = $props();
+
+  const repository = getRepository();
+
+  let dialog = $state<'none' | 'abort' | 'open'>('none');
+  let questionEl = $state<HTMLElement>();
+  let groupPlayer = $state<AudioPlayer>();
+  let questionPlayer = $state<AudioPlayer>();
+
+  const item = $derived(session.current);
+  const total = $derived(session.items.length);
+  const isLast = $derived(session.index === total - 1);
+  const revealed = $derived(item ? session.revealed(item) : false);
+  const editable = $derived(item ? session.editable(item) : false);
+  const result = $derived(item ? session.result(item) : 'unanswered');
+  const needsConfirm = $derived(session.feedback === 'immediate' && item !== undefined && !item.locked);
+
+  onMount(() => {
+    session.resume();
+    return () => session.suspend();
+  });
+
+  // Move focus to the question on every change, so screen readers read it
+  // and Enter goes to the session, not a button clicked earlier.
+  $effect(() => {
+    void session.index;
+    void tick().then(() => questionEl?.focus());
+  });
+
+  function primary() {
+    if (!item) return;
+    if (needsConfirm) {
+      session.confirm();
+      return;
+    }
+    if (isLast) finish();
+    else session.next();
+  }
+
+  function finish() {
+    if (session.openCount > 0) dialog = 'open';
+    else void sprint.evaluate(repository);
+  }
+
+  function player(): AudioPlayer | undefined {
+    return questionPlayer ?? groupPlayer;
+  }
+
+  function run(action: KeyAction): boolean {
+    if (!item) return false;
+    switch (action.kind) {
+      case 'pick':
+        return item.question.format === 'choice' ? session.choose(action.n) : session.pickToken(action.n);
+      case 'unknown':
+        return session.unknown();
+      case 'undo':
+        return session.undoToken();
+      case 'prev':
+        return session.prev();
+      case 'next':
+        return session.next();
+      case 'enter':
+        primary();
+        return true;
+      case 'audioToggle':
+        player()?.toggle();
+        return player() !== undefined;
+      case 'audioRestart':
+        player()?.restart();
+        return player() !== undefined;
+      case 'abort':
+        dialog = 'abort';
+        return true;
+    }
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (dialog !== 'none' || e.defaultPrevented) return;
+    const action = keyAction(e, focusKind(document.activeElement));
+    if (action && run(action)) e.preventDefault();
+    else if (action?.kind === 'undo' || action?.kind === 'audioToggle') e.preventDefault();
+  }
+
+  function stateLabel(i: number): string {
+    const it = session.items[i];
+    if (!it) return '';
+    return session.committed(it) ? i18n.t('sprint.nav.answered') : i18n.t('sprint.nav.open');
+  }
+</script>
+
+<svelte:window {onkeydown} />
+
+{#if item}
+  <div class="run">
+    <header class="bar">
+      <p class="progress" aria-live="polite">
+        {i18n.t('sprint.progress', { current: session.index + 1, total })}
+      </p>
+      <Button variant="secondary" onclick={() => (dialog = 'abort')} aria-keyshortcuts="Escape">
+        {i18n.t('sprint.abort')}
+        <Kbd key="Esc" />
+      </Button>
+    </header>
+
+    <nav class="steps" aria-label={i18n.t('sprint.nav.label')}>
+      <ol>
+        {#each session.items as it, i (i)}
+          <li>
+            <button
+              type="button"
+              class={['step', session.committed(it) && 'done']}
+              aria-current={i === session.index ? 'step' : undefined}
+              aria-label={i18n.t('sprint.nav.item', { n: i + 1, state: stateLabel(i) })}
+              onclick={() => session.goTo(i)}>{i + 1}</button
+            >
+          </li>
+        {/each}
+      </ol>
+    </nav>
+
+    <section class="question card" bind:this={questionEl} tabindex="-1" aria-label={i18n.t('sprint.progress', { current: session.index + 1, total })}>
+      {#if item.group}
+        <div class="material">
+          <Material
+            text={item.group.text}
+            image={item.group.image}
+            audio={item.group.audio}
+            defaultLanguage={item.set.defaultLanguage}
+            {revealed}
+            bind:player={groupPlayer}
+          />
+        </div>
+      {/if}
+      {#if item.question.image || item.question.audio}
+        <div class="material">
+          <Material
+            image={item.question.image}
+            audio={item.question.audio}
+            defaultLanguage={item.set.defaultLanguage}
+            {revealed}
+            bind:player={questionPlayer}
+          />
+        </div>
+      {/if}
+
+      {#if item.question.prompt}
+        <p class="prompt" lang="ja"><Furigana text={item.question.prompt} /></p>
+      {:else if item.question.format === 'ordering'}
+        <p class="prompt">{i18n.t('sprint.ordering.defaultPrompt')}</p>
+      {/if}
+
+      {#if item.question.format === 'choice'}
+        <ChoiceView
+          question={item.question}
+          order={item.order}
+          answer={item.answer}
+          {editable}
+          {revealed}
+          onchoose={(pos) => session.choose(pos)}
+        />
+      {:else}
+        <OrderingView
+          question={item.question}
+          order={item.order}
+          draft={item.answer?.kind === 'ordering' ? item.answer.tokens : item.draft}
+          {editable}
+          {revealed}
+          correct={result === 'correct'}
+          onpick={(pos) => session.pickToken(pos)}
+          onundo={() => session.undoToken()}
+        />
+      {/if}
+
+      {#if editable}
+        <div class="unknown">
+          <Button variant="secondary" data-answer onclick={() => session.unknown()} aria-keyshortcuts="0" aria-pressed={item.answer?.kind === 'unknown'}>
+            {i18n.t('sprint.unknown')}
+            <Kbd key="0" />
+          </Button>
+        </div>
+      {/if}
+
+      <div aria-live="polite">
+        {#if revealed}
+          <Reveal question={item.question} {result} defaultLanguage={item.set.defaultLanguage} />
+        {/if}
+      </div>
+    </section>
+
+    <div class="controls">
+      <Button variant="secondary" onclick={() => session.prev()} disabled={session.index === 0} aria-keyshortcuts="ArrowLeft">
+        <Kbd key="←" />
+        {i18n.t('sprint.prev')}
+      </Button>
+      {#if !isLast}
+        <Button variant="secondary" onclick={() => session.next()} aria-keyshortcuts="ArrowRight">
+          {i18n.t('sprint.next')}
+          <Kbd key="→" />
+        </Button>
+      {/if}
+      <span class="spacer"></span>
+      <Button onclick={primary} disabled={needsConfirm && !item.answer} aria-keyshortcuts="Enter">
+        {needsConfirm ? i18n.t('sprint.check') : isLast ? i18n.t('sprint.finish') : i18n.t('sprint.continue')}
+        <Kbd key="Enter" />
+      </Button>
+    </div>
+    {#if !isLast}
+      <p class="finish-early">
+        <button type="button" class="link" onclick={finish}>{i18n.t('sprint.finishNow')}</button>
+      </p>
+    {/if}
+  </div>
+{/if}
+
+<Dialog open={dialog === 'abort'} title={i18n.t('sprint.abortDialog.title')} oncancel={() => (dialog = 'none')}>
+  <p>{i18n.t('sprint.abortDialog.body')}</p>
+  {#snippet actions()}
+    <Button variant="secondary" onclick={() => (dialog = 'none')}>{i18n.t('sprint.keepGoing')}</Button>
+    <Button
+      onclick={() => {
+        dialog = 'none';
+        void sprint.evaluate(repository);
+      }}>{i18n.t('sprint.abortDialog.evaluate')}</Button
+    >
+    <Button
+      variant="secondary"
+      onclick={() => {
+        dialog = 'none';
+        void sprint.discard(repository);
+      }}>{i18n.t('sprint.abortDialog.discard')}</Button
+    >
+  {/snippet}
+</Dialog>
+
+<Dialog
+  open={dialog === 'open'}
+  title={i18n.t('sprint.openDialog.title', { count: session.openCount })}
+  oncancel={() => (dialog = 'none')}
+>
+  <p>{i18n.t('sprint.openDialog.body')}</p>
+  {#snippet actions()}
+    <Button variant="secondary" onclick={() => (dialog = 'none')}>{i18n.t('sprint.keepGoing')}</Button>
+    <Button
+      onclick={() => {
+        dialog = 'none';
+        void sprint.evaluate(repository);
+      }}>{i18n.t('sprint.openDialog.finish')}</Button
+    >
+  {/snippet}
+</Dialog>
+
+<style>
+  .run {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .progress {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .steps ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+  }
+
+  .step.done {
+    background: var(--color-bg);
+    color: var(--color-text);
+    border-color: var(--color-text-muted);
+  }
+
+  .step[aria-current='step'] {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .card {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-6);
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .question:focus {
+    outline: none;
+  }
+
+  .question:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+  }
+
+  .material {
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .prompt {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    line-height: 2;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .finish-early {
+    margin: 0;
+    text-align: right;
+  }
+
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  @media (max-width: 30rem) {
+    .card {
+      padding: var(--space-4);
+    }
+  }
+</style>

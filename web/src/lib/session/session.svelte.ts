@@ -95,6 +95,7 @@ export class Session {
 
   readonly #now: () => number;
   #shownAt: number;
+  #suspended = false;
 
   constructor(opts: SessionOptions) {
     this.id = opts.id;
@@ -218,6 +219,17 @@ export class Session {
     return this.goTo(this.index - 1);
   }
 
+  /** Stops the clock while the session is not on screen (page left). */
+  suspend() {
+    this.#flush();
+    this.#suspended = true;
+  }
+
+  resume() {
+    this.#shownAt = this.#now();
+    this.#suspended = false;
+  }
+
   /** Ends the session. Answers are frozen; returns the events to write. */
   finish(): AnswerEvent[] {
     if (!this.finished) {
@@ -277,7 +289,7 @@ export class Session {
   #flush() {
     const now = this.#now();
     const it = this.current;
-    if (it && !this.finished) it.ms += Math.max(0, now - this.#shownAt);
+    if (it && !this.finished && !this.#suspended) it.ms += Math.max(0, now - this.#shownAt);
     this.#shownAt = now;
   }
 }

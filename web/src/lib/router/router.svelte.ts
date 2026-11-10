@@ -1,9 +1,9 @@
 /**
- * Minimal hash router (#/, #/library). Hash routing needs no server
+ * Minimal hash router (#/, #/sprint, #/library). Hash routing needs no server
  * fallback and works unchanged in static (PWA) mode.
  */
 
-export const ROUTES = ['home', 'library'] as const;
+export const ROUTES = ['home', 'sprint', 'library'] as const;
 export type Route = (typeof ROUTES)[number];
 
 export function parseHash(hash: string): Route {

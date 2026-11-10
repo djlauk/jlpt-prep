@@ -6,6 +6,7 @@ describe('parseHash', () => {
     ['', 'home'],
     ['#', 'home'],
     ['#/', 'home'],
+    ['#/sprint', 'sprint'],
     ['#/library', 'library'],
     ['#library', 'library'],
     ['#/library/', 'library'],

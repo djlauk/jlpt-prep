@@ -10,6 +10,7 @@
   import { router } from './lib/router/router.svelte';
   import Home from './pages/Home.svelte';
   import Library from './pages/Library.svelte';
+  import Sprint from './pages/Sprint.svelte';
 
   interface Props {
     repository: Repository;
@@ -50,7 +51,9 @@
     <ThemeSwitcher value={settings.theme} onchange={(theme) => update({ theme })} />
     <LanguageSwitcher value={settings.language} onchange={(language) => update({ language })} />
   {/snippet}
-  {#if router.route === 'library'}
+  {#if router.route === 'sprint'}
+    <Sprint {settings} onsettings={update} />
+  {:else if router.route === 'library'}
     <Library />
   {:else}
     <Home />

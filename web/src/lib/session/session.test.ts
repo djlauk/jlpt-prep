@@ -248,3 +248,16 @@ describe('identity', () => {
     expect(identity(3)).toEqual([1, 2, 3]);
   });
 });
+
+describe('Session suspend', () => {
+  it('does not count time while suspended', () => {
+    const { session, clock } = makeSession('end');
+    clock.advance(1000);
+    session.suspend();
+    clock.advance(60_000);
+    session.resume();
+    clock.advance(500);
+    session.choose(1);
+    expect(session.finish()[0]?.ms).toBe(1500);
+  });
+});
