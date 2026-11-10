@@ -47,6 +47,10 @@
   --color-focus: #1f6feb;
   --color-danger: #b42318;
   --color-success: #2e7d32;
+
+  /* Same in both themes */
+  --color-media-bg: #ffffff; /* behind images: transparent drawings stay readable in dark mode */
+  --color-backdrop: rgb(0 0 0 / 0.5);
 }
 
 /* Colors: dark. Two identical blocks (manual + system); keep them in sync. */

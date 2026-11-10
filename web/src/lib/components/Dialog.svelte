@@ -61,7 +61,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.5);
+    background: var(--color-backdrop);
   }
 
   .body {

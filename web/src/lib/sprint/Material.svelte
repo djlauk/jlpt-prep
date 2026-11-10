@@ -62,7 +62,7 @@
     max-height: 22rem;
     height: auto;
     border-radius: var(--radius-md);
-    background: #fff; /* transparent images stay readable in dark mode */
+    background: var(--color-media-bg);
   }
 
   .transcript div {
