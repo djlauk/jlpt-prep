@@ -65,6 +65,8 @@ Starts the backend on `127.0.0.1:4747` (`go run ./cmd/jlpt --data ./data`) and V
 
 Go changes need a restart; frontend changes reload live.
 
+On Windows, Task reports `exit status 1` for `dev:api` after Ctrl+C. Harmless: the server has already shut down (log line `stopped`).
+
 `go run` builds the binary in a temp folder, so the default data directory and `config.yaml` (both next to the binary) don't apply; `task dev` therefore passes `--data ./data`. `./data` is the repository's sample data directory; `progress/`, `backups/`, and `settings.yaml` in it are gitignored.
 
 The Go server also works without Vite: `go tool task run` serves the embedded frontend on `http://127.0.0.1:4747/`.
