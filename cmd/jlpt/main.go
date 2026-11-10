@@ -26,6 +26,9 @@ func main() {
 }
 
 func run() int {
+	if len(os.Args) > 1 && os.Args[1] == "newid" {
+		return runNewID(os.Args[2:], os.Stdout, os.Stderr)
+	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	exeDir, err := executableDir()
