@@ -1,7 +1,9 @@
 import { LocalSettingsStore } from './settings-store';
 import {
   RepositoryError,
+  type AnswerEvent,
   type AppInfo,
+  type EventLog,
   type Library,
   type QuestionSet,
   type Repository,
@@ -65,10 +67,29 @@ export class RestRepository implements Repository {
     return API + 'media/' + encodeURIComponent(file);
   }
 
-  async #json(path: string, method: 'GET' | 'POST' = 'GET'): Promise<unknown> {
+  async listEvents(): Promise<EventLog> {
+    const body = await this.#json('events');
+    // The server validated every event; only the outer shape is checked here.
+    if (!isObject(body) || !Array.isArray(body['events']) || !isProblemList(body['problems'])) {
+      throw new RepositoryError('unexpected response from api/events');
+    }
+    return body as unknown as EventLog;
+  }
+
+  async appendEvents(events: AnswerEvent[]): Promise<void> {
+    await this.#json('events', 'POST', { events });
+  }
+
+  async #json(path: string, method: 'GET' | 'POST' = 'GET', body?: unknown): Promise<unknown> {
     let res: Response;
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
     try {
-      res = await this.#fetch(API + path, { method, headers: { Accept: 'application/json' } });
+      res = await this.#fetch(API + path, {
+        method,
+        headers,
+        body: body === undefined ? null : JSON.stringify(body),
+      });
     } catch (err) {
       throw new RepositoryError(`network error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -100,12 +121,18 @@ function asLibrary(v: unknown, path: string): Library {
     typeof v['loadedAt'] === 'string' &&
     Array.isArray(v['sets']) &&
     v['sets'].every((s) => isObject(s) && typeof s['id'] === 'string' && typeof s['questionCount'] === 'number') &&
-    Array.isArray(v['problems']) &&
-    v['problems'].every(
-      (p) => isObject(p) && typeof p['file'] === 'string' && typeof p['line'] === 'number' && typeof p['message'] === 'string',
-    );
+    isProblemList(v['problems']);
   if (!ok) throw new RepositoryError(`unexpected response from api/${path}`);
   return v as unknown as Library;
+}
+
+function isProblemList(v: unknown): boolean {
+  return (
+    Array.isArray(v) &&
+    v.every(
+      (p) => isObject(p) && typeof p['file'] === 'string' && typeof p['line'] === 'number' && typeof p['message'] === 'string',
+    )
+  );
 }
 
 /**

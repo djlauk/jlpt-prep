@@ -4,10 +4,19 @@ import type { Settings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
 
+export const SPRINT_COUNT_MIN = 1;
+export const SPRINT_COUNT_MAX = 50;
+
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   language: DEFAULT_LOCALE,
   theme: DEFAULT_THEME,
+  furigana: true,
+  sprintCount: 10,
 };
+
+export function isSprintCount(v: unknown): v is number {
+  return Number.isInteger(v) && (v as number) >= SPRINT_COUNT_MIN && (v as number) <= SPRINT_COUNT_MAX;
+}
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -35,6 +44,8 @@ export class LocalSettingsStore {
     return {
       language: isLocale(obj['language']) ? obj['language'] : DEFAULT_SETTINGS.language,
       theme: isThemePreference(obj['theme']) ? obj['theme'] : DEFAULT_SETTINGS.theme,
+      furigana: typeof obj['furigana'] === 'boolean' ? obj['furigana'] : DEFAULT_SETTINGS.furigana,
+      sprintCount: isSprintCount(obj['sprintCount']) ? obj['sprintCount'] : DEFAULT_SETTINGS.sprintCount,
     };
   }
 

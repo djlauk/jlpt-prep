@@ -14,6 +14,10 @@ export interface AppInfo {
 export interface Settings {
   language: Locale;
   theme: ThemePreference;
+  /** Show furigana readings. */
+  furigana: boolean;
+  /** Default question count of a sprint. */
+  sprintCount: number;
 }
 
 // Question content. Mirrors the JSON of the Go server (internal/content).
@@ -116,6 +120,45 @@ export interface Library {
   loadedAt: string;
 }
 
+// Answer events. Mirrors internal/events; schema in docs/developers.md.
+
+export const EVENT_SCHEMA_VERSION = 1;
+
+export const RESULTS = ['correct', 'wrong', 'unknown', 'unanswered'] as const;
+export type Result = (typeof RESULTS)[number];
+
+export type SessionMode = 'sprint';
+export type FeedbackMode = 'immediate' | 'end';
+
+/** The result of one question in one session (one line in events.jsonl). */
+export interface AnswerEvent {
+  v: number;
+  /** ISO 8601 timestamp. */
+  ts: string;
+  session: string;
+  mode: SessionMode;
+  feedback: FeedbackMode;
+  question: string;
+  /** null for single questions. */
+  group: string | null;
+  set: string;
+  section: Section;
+  format: 'choice' | 'ordering';
+  result: Result;
+  /** Time on screen in milliseconds, summed over visits. */
+  ms: number;
+  /** 1-based indices into the original options or tokens. null for unknown and unanswered. */
+  chosen: number[] | null;
+  /** Display order as 1-based indices into the original options or tokens. */
+  order: number[];
+}
+
+export interface EventLog {
+  events: AnswerEvent[];
+  /** Skipped corrupt lines. */
+  problems: LoadProblem[];
+}
+
 /**
  * The only way the frontend reaches data. Components never call fetch.
  * Implementations: RestRepository now, IndexedDB-backed later (static mode).
@@ -133,6 +176,10 @@ export interface Repository {
   reload(): Promise<Library>;
   /** URL for a media file name (image or audio). */
   mediaUrl(file: string): string;
+  /** All valid events in file order, plus skipped corrupt lines. */
+  listEvents(): Promise<EventLog>;
+  /** Appends one session's events. All or nothing. */
+  appendEvents(events: AnswerEvent[]): Promise<void>;
 }
 
 export class RepositoryError extends Error {

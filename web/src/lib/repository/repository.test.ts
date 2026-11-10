@@ -87,9 +87,11 @@ describe('settings (browser storage stand-in)', () => {
     await new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(storage)).saveSettings({
       language: 'de',
       theme: 'dark',
+      furigana: false,
+      sprintCount: 20,
     });
     const reloaded = new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(storage));
-    await expect(reloaded.getSettings()).resolves.toEqual({ language: 'de', theme: 'dark' });
+    await expect(reloaded.getSettings()).resolves.toEqual({ language: 'de', theme: 'dark', furigana: false, sprintCount: 20 });
   });
 
   it('does not call the backend for settings yet', async () => {
@@ -102,8 +104,15 @@ describe('settings (browser storage stand-in)', () => {
 
   it('falls back to defaults per field for invalid data', () => {
     const storage = new MemoryStorage();
-    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ language: 'jp', theme: 'dark' }));
-    expect(new LocalSettingsStore(storage).load()).toEqual({ language: 'en', theme: 'dark' });
+    storage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ language: 'jp', theme: 'dark', furigana: 'no', sprintCount: 0 }),
+    );
+    expect(new LocalSettingsStore(storage).load()).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
+    for (const bad of [51, 2.5, '10']) {
+      storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ sprintCount: bad }));
+      expect(new LocalSettingsStore(storage).load().sprintCount).toBe(DEFAULT_SETTINGS.sprintCount);
+    }
     storage.setItem(SETTINGS_STORAGE_KEY, '{not json');
     expect(new LocalSettingsStore(storage).load()).toEqual(DEFAULT_SETTINGS);
   });
@@ -199,5 +208,59 @@ describe('RestRepository sets', () => {
     const repo = new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(null));
     expect(repo.mediaUrl('a.mp3')).toBe('api/media/a.mp3');
     expect(repo.mediaUrl('../x.png')).toBe('api/media/..%2Fx.png');
+  });
+});
+
+describe('RestRepository events', () => {
+  const event = {
+    v: 1,
+    ts: '2026-11-10T09:12:03Z',
+    session: 'sess0001',
+    mode: 'sprint',
+    feedback: 'end',
+    question: 'q-0001',
+    group: null,
+    set: 'a.yaml',
+    section: 'grammar',
+    format: 'choice',
+    result: 'correct',
+    ms: 1200,
+    chosen: [1],
+    order: [2, 1, 3],
+  } as const;
+
+  it('lists events and problems', async () => {
+    const log = { events: [event], problems: [{ file: 'progress/events.jsonl', line: 2, message: 'invalid JSON' }] };
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(log)));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await expect(repo.listEvents()).resolves.toEqual(log);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/events');
+  });
+
+  it('rejects a malformed event log', async () => {
+    const repo = new RestRepository(
+      () => Promise.resolve(jsonResponse({ events: [], problems: [{ line: 1 }] })),
+      new LocalSettingsStore(null),
+    );
+    await expect(repo.listEvents()).rejects.toBeInstanceOf(RepositoryError);
+  });
+
+  it('posts a batch as JSON', async () => {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse({ written: 1 })));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await repo.appendEvents([{ ...event, chosen: [1], order: [2, 1, 3] }]);
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(url).toBe('api/events');
+    expect(init?.method).toBe('POST');
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+    expect(JSON.parse(String(init?.body))).toEqual({ events: [event] });
+  });
+
+  it('throws when the server rejects the batch', async () => {
+    const repo = new RestRepository(
+      () => Promise.resolve(jsonResponse({ error: 'bad' }, 400)),
+      new LocalSettingsStore(null),
+    );
+    await expect(repo.appendEvents([{ ...event, chosen: [1], order: [2, 1, 3] }])).rejects.toMatchObject({ status: 400 });
   });
 });
