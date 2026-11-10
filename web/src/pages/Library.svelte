@@ -2,7 +2,7 @@
   import Button from '../lib/components/Button.svelte';
   import Furigana from '../lib/furigana/Furigana.svelte';
   import { i18n } from '../lib/i18n/i18n.svelte';
-  import { getRepository, SECTIONS, type Library, type SetSummary } from '../lib/repository';
+  import { getRepository, SECTIONS, type Library, type LoadProblem, type SetSummary } from '../lib/repository';
 
   const repository = getRepository();
 
@@ -21,6 +21,8 @@
   let current = $state<State>({ kind: 'loading' });
   let reloading = $state(false);
   let status = $state<Status>({ kind: 'none' });
+  // Corrupt lines in progress/events.jsonl. null: could not be checked.
+  let eventProblems = $state<LoadProblem[] | null>([]);
 
   const statusText = $derived.by(() => {
     switch (status.kind) {
@@ -43,7 +45,12 @@
       return;
     }
     try {
-      current = { kind: 'ready', library: await repository.listSets() };
+      const [library, log] = await Promise.all([
+        repository.listSets(),
+        repository.listEvents().catch(() => null),
+      ]);
+      current = { kind: 'ready', library };
+      eventProblems = log ? log.problems : null;
     } catch (err) {
       current = { kind: 'error', message: message(err) };
     }
@@ -119,6 +126,26 @@
               </span>
             </span>
             <!-- Validator messages are English (they quote YAML field names). -->
+            <span lang="en">{p.message}</span>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if eventProblems === null}
+    <p class="card" role="alert">{i18n.t('library.events.unreadable')}</p>
+  {:else if eventProblems.length > 0}
+    <section class="card problems" aria-labelledby="event-problems-heading">
+      <h2 id="event-problems-heading">{i18n.t('library.events.heading', { count: eventProblems.length })}</h2>
+      <p>{i18n.t('library.events.intro')}</p>
+      <ul>
+        {#each eventProblems as p, i (i)}
+          <li>
+            <span class="where">
+              <code>{p.file}</code>
+              <span class="muted">{i18n.t('library.problems.line', { line: p.line })}</span>
+            </span>
             <span lang="en">{p.message}</span>
           </li>
         {/each}

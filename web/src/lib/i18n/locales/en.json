@@ -118,5 +118,8 @@
   "result.badge.correct": "Correct",
   "result.badge.wrong": "Wrong",
   "result.badge.unknown": "Don't know",
-  "result.badge.unanswered": "Open"
+  "result.badge.unanswered": "Open",
+  "library.events.heading": "Unreadable lines in your progress file ({count})",
+  "library.events.intro": "These lines were skipped. Your other answers count as usual. The file is never changed by the app.",
+  "library.events.unreadable": "Your progress file couldn't be read right now."
 }

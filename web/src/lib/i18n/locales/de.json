@@ -118,5 +118,8 @@
   "result.badge.correct": "Richtig",
   "result.badge.wrong": "Falsch",
   "result.badge.unknown": "Nicht gewusst",
-  "result.badge.unanswered": "Offen"
+  "result.badge.unanswered": "Offen",
+  "library.events.heading": "Unlesbare Zeilen in deiner Fortschrittsdatei ({count})",
+  "library.events.intro": "Diese Zeilen wurden übersprungen. Deine übrigen Antworten zählen wie gewohnt. Die App ändert die Datei nie.",
+  "library.events.unreadable": "Deine Fortschrittsdatei konnte gerade nicht gelesen werden."
 }
