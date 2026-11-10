@@ -140,7 +140,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 | Mini exam | about 15 min | fixed, configurable question count | at end only: first aggregated by section, then detail on request | none | max 2x (default in settings) |
 | Full exam | original JLPT | JLPT structure | at end | **hard** | max 2x |
 
-- **Selection:** purely random. Repeats only once all matching questions have been seen. "Seen" is derived from stored events, so logging runs from the first drill.
+- **Selection:** purely random. Repeats only once all matching questions have been seen. "Seen" is derived from stored events, so logging runs from the first drill. `unanswered` does not count as seen.
 - **Groups** are always drawn completely.
 - **Mini exam:** composition (share per type) is adjustable at start, default from settings.
 - **Going back and changing answers:** allowed.
@@ -165,7 +165,8 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 ## 12. Tracking
 
 - **Storage:** `progress/events.jsonl`, append-only, one JSON line per event, with a schema version field in every line.
-- **Event (draft fields, milestone 3):** schema version, timestamp, question ID, group ID, result, mode (drill/sprint/mini exam/...), session ID, response time, chosen option(s), display order of options. The chosen option matters for spotting confused distractors.
+- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (sprint/mini exam/...), feedback mode, question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
+- **Writing:** one batch per session, at its end. Discarding an aborted session writes nothing.
 - **Robustness:** Corrupt lines are skipped and reported in the admin area.
 - **Orphaned events** (question deleted or replaced) stay unchanged. Evaluation lists them as "question no longer exists" or ignores them. Nothing is silently deleted.
 - **Metrics are always computed from raw events**, never stored. The evaluation can change later without data loss.
@@ -191,8 +192,8 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 | "I don't know" | `0` |
 | Previous / next question | `←` / `→` |
 | Confirm / continue | `Enter` |
-| Play audio | `Space` or `R` |
-| Ordering: pick token | number keys or arrows + `Enter` (draft), undo with `Backspace` |
+| Play audio | `Space` (play/pause) or `R` (from start) |
+| Ordering: pick token | number keys `1` to `8`, undo with `Backspace` (arrows stay previous/next) |
 | End session | `Esc` (with confirmation) |
 
 Shortcuts are visible on the buttons. The furigana toggle and settings may stay mouse/touch. Visible focus and sensible ARIA roles everywhere.
@@ -214,7 +215,7 @@ Shortcuts are visible on the buttons. The furigana toggle and settings may stay 
   6. Mini exam
   7. Full exam
   8. PWA and binary build
-- **Tests:** Go unit tests (validation, import/export, question selection, configuration) and Vitest (furigana parser, statistics, i18n) are mandatory. Playwright (end to end) from milestone 6.
+- **Tests:** Go unit tests (validation, import/export, event storage, configuration) and Vitest (furigana parser, question selection, statistics, i18n) are mandatory. Question selection runs in the frontend so static mode (PWA, no server) needs no second implementation (decided in milestone 3). Playwright (end to end) from milestone 6.
 - **Sample data:** Claude Code ships a minimal set (2–3 questions per type, one group, one audio piece with placeholder file). It doubles as format documentation.
 - **Standard task per milestone:** "Read CLAUDE.md, docs/SPEC.md and docs/milestones/NN-....md. Create a plan and wait for my approval."
 - Status (open / in progress / done) sits at the top of each milestone document. The agent ticks criteria and commits the file with the work.
