@@ -12,15 +12,32 @@
     | { kind: 'error'; message: string }
     | { kind: 'ready'; library: Library };
 
+  // Kept as data, not text, so the message follows a language switch.
+  type Status =
+    | { kind: 'none' }
+    | { kind: 'reloaded'; sets: number; problems: number }
+    | { kind: 'failed'; message: string };
+
   let current = $state<State>({ kind: 'loading' });
   let reloading = $state(false);
-  let status = $state('');
+  let status = $state<Status>({ kind: 'none' });
+
+  const statusText = $derived.by(() => {
+    switch (status.kind) {
+      case 'none':
+        return '';
+      case 'reloaded':
+        return i18n.t('library.reloaded', { sets: status.sets, problems: status.problems });
+      case 'failed':
+        return i18n.t('library.error', { message: status.message });
+    }
+  });
 
   const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
   async function load() {
     current = { kind: 'loading' };
-    status = '';
+    status = { kind: 'none' };
     if (!(await repository.detectBackend())) {
       current = { kind: 'missing' };
       return;
@@ -34,13 +51,13 @@
 
   async function reload() {
     reloading = true;
-    status = '';
+    status = { kind: 'none' };
     try {
       const library = await repository.reload();
       current = { kind: 'ready', library };
-      status = i18n.t('library.reloaded', { sets: library.sets.length, problems: library.problems.length });
+      status = { kind: 'reloaded', sets: library.sets.length, problems: library.problems.length };
     } catch (err) {
-      status = i18n.t('library.error', { message: message(err) });
+      status = { kind: 'failed', message: message(err) };
     } finally {
       reloading = false;
     }
@@ -75,7 +92,7 @@
       <span class="muted">{i18n.t('library.loadedAt', { time: formatTime(current.library.loadedAt) })}</span>
     </div>
   {/if}
-  <p class="status" role="status">{status}</p>
+  <p class="status" role="status">{statusText}</p>
 </section>
 
 {#if current.kind === 'loading'}
