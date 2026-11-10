@@ -2,11 +2,11 @@
 
 **Status:** open (sketch, worked out when the milestone starts)
 
-Prerequisite: milestone 2 done (milestone 3 recommended). Read `docs/SPEC.md` section 9.
+Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 5 and 9.
 
 ## Goal
 
-Maintain questions, groups, sets, and media in the web app, and exchange material (export/import). Server mode only.
+Maintain questions, groups, sets, and media in the web app, and exchange material (export/import). Server mode only. Move user preferences from browser storage into `settings.yaml` and give them a settings page.
 
 ## Scope (sketch)
 
@@ -17,7 +17,10 @@ Maintain questions, groups, sets, and media in the web app, and exchange materia
 - **Export:** ZIP (YAML plus `media/`), single YAML file without media.
 - **Import:** media check, collision prompt on differing content, show all errors (file, line, reason), choice "import valid only" or "abort", matching by ID (preview: new/updated/unchanged). Prevent ZIP slip.
 - Display load errors, "Reload" button.
-- Add base components: dialog (with focus trap), form fields, table.
+- **Settings API:** `GET` and `PUT /api/settings`, stored in `settings.yaml` in the data directory (SPEC section 5). Validated server-side, unknown keys rejected, atomic writes. A missing file means defaults. A broken file never blocks the app: defaults apply, the problem is shown, the file is not overwritten without asking.
+- `RestRepository` reads and writes settings through the API instead of `localStorage`. Existing `localStorage` values are migrated once, so nothing is lost.
+- **Settings page:** all user preferences in one place (language, theme, furigana, default sprint question count). Header switches stay. Built so milestone 6 can add the audio limit and mini exam defaults.
+- Add base components: form fields, table. Dialog exists since milestone 3.
 
 ## Out of scope
 
@@ -32,6 +35,10 @@ Maintain questions, groups, sets, and media in the web app, and exchange materia
 - [ ] Malicious file names and ZIP paths (`..`, absolute paths) are rejected (tests).
 - [ ] Write endpoints (and `POST /api/reload`) reject cross-site requests from other websites open in the browser. Deferred from milestone 2.
 - [ ] Orphaned media are listed correctly.
+- [ ] Settings survive a browser change: they live in `settings.yaml` and are read back from it (Go tests for API and validation).
+- [ ] Settings stored in `localStorage` by milestones 1 to 3 are migrated on first start, then no longer used.
+- [ ] A broken `settings.yaml` does not block the app and is reported.
+- [ ] Every setting can be changed on the settings page; changes apply at once and survive a reload.
 
 ## Assumptions
 
