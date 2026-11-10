@@ -15,6 +15,7 @@ import (
 	"github.com/djlauk/jlpt-prep/internal/config"
 	"github.com/djlauk/jlpt-prep/internal/content"
 	"github.com/djlauk/jlpt-prep/internal/datadir"
+	"github.com/djlauk/jlpt-prep/internal/events"
 	"github.com/djlauk/jlpt-prep/internal/server"
 	"github.com/djlauk/jlpt-prep/internal/webui"
 )
@@ -91,6 +92,7 @@ func run() int {
 		Static:   webui.FS(),
 		Content:  store,
 		MediaDir: mediaDir,
+		Events:   events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
 		Logger:   log,
 	})
 

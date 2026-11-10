@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/djlauk/jlpt-prep/internal/content"
+	"github.com/djlauk/jlpt-prep/internal/events"
 )
 
 // Host is the only address the server binds to. Never bind to all
@@ -43,7 +44,9 @@ type Options struct {
 	Content *content.Store
 	// MediaDir is the media folder of the data directory.
 	MediaDir string
-	Logger   *slog.Logger // nil discards
+	// Events is the answer log. nil disables the events API.
+	Events *events.Log
+	Logger *slog.Logger // nil discards
 }
 
 // Server serves the API and frontend.
@@ -53,6 +56,7 @@ type Server struct {
 	mux      *http.ServeMux
 	content  *content.Store
 	mediaDir string
+	events   *events.Log
 }
 
 // New creates a Server.
@@ -61,7 +65,7 @@ func New(opts Options) *Server {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir}
+	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir, events: opts.Events}
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
 	if s.content != nil {
@@ -69,6 +73,10 @@ func New(opts Options) *Server {
 		s.mux.HandleFunc("GET /api/sets/{id}", s.handleSet)
 		s.mux.HandleFunc("POST /api/reload", s.handleReload)
 		s.mux.HandleFunc("GET /api/media/{name}", s.handleMedia)
+	}
+	if s.events != nil {
+		s.mux.HandleFunc("GET /api/events", s.handleEvents)
+		s.mux.HandleFunc("POST /api/events", s.handleAppendEvents)
 	}
 	s.mux.HandleFunc("/api/", s.handleAPINotFound)
 	if opts.Static != nil {
