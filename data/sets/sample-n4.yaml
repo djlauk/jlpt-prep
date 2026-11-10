@@ -1,0 +1,156 @@
+# Sample set: a few questions per section. Doubles as a format example.
+# Format reference: docs/question-format.md
+# New IDs: go run ./cmd/jlpt newid -n 5
+schema: 1
+title: Sample set N4
+level: N4
+default_language: en
+
+questions:
+  # --- Vocabulary -----------------------------------------------------------
+  - id: 7TW69YlowVgZao0ezJuC9v
+    section: vocabulary
+    # Kanji reading: no furigana on the kanji being asked.
+    prompt: "わたしの国は、ここから遠[とお]いです。「国」の読[よ]み方[かた]はどれですか。"
+    options: ["くに", "こく", "ごく", "ぐに"]
+    answer: 1
+    explanation:
+      en: "国 on its own is read くに (country). こく appears in compounds such as 外国[がいこく]."
+      de: "国 allein liest man くに (Land). こく kommt in Komposita vor, z. B. 外国[がいこく]."
+    tags: [kanji-reading]
+
+  - id: 3hv31Hz3sovfLMzlIuUmX1
+    section: vocabulary
+    prompt: "毎朝[まいあさ]、新聞[しんぶん]を＿＿＿。"
+    options: ["よみます", "ききます", "みせます", "かきます"]
+    answer: 1
+    explanation:
+      en: "新聞を読む: to read a newspaper. 聞く is for listening, even though 新聞 contains 聞."
+      de: "新聞を読む: Zeitung lesen. 聞く heißt hören, auch wenn 新聞 das Zeichen 聞 enthält."
+    tags: [context]
+
+  - id: 4mB1F1JdRvxP1L2bbblf5Y
+    section: vocabulary
+    prompt: "この部屋[へや]はせまいです。いちばん近[ちか]い意味[いみ]はどれですか。"
+    options:
+      - "この部屋[へや]は大[おお]きくないです。"
+      - "この部屋[へや]はあかるくないです。"
+      - "この部屋[へや]はしずかではないです。"
+      - "この部屋[へや]はきれいではないです。"
+    answer: 1
+    explanation:
+      en: "せまい means small or narrow (for rooms and spaces), so 大きくない fits."
+      de: "せまい heißt eng oder klein (bei Räumen), daher passt 大きくない."
+    tags: [paraphrase]
+    reference: "JLPT N4 vocabulary list"
+
+  # --- Grammar --------------------------------------------------------------
+  - id: 489pM3ueoU88PYU94b4dvU
+    section: grammar
+    prompt: "雨[あめ]が＿＿＿、出[で]かけませんでした。"
+    options: ["ふるのに", "ふったので", "ふれば", "ふるために"]
+    answer: 2
+    explanation:
+      en: "ので gives a reason: because it rained, I didn't go out. のに expresses a contrast."
+      de: "ので nennt einen Grund: Weil es regnete, ging ich nicht raus. のに drückt einen Gegensatz aus."
+    tags: [reason]
+
+  - id: 7C2VN1nGPzWVnFlv5f9KUf
+    section: grammar
+    prompt: "窓[まど]が＿＿＿います。"
+    options: ["あいて", "あけて", "あく", "あいた"]
+    answer: 1
+    explanation:
+      en: "Intransitive verb + ています describes a state: the window is open. With が, the transitive あける does not fit."
+      de: "Intransitives Verb + ています beschreibt einen Zustand: Das Fenster ist offen. Mit が passt das transitive あける nicht."
+    tags: [te-iru, transitivity]
+    reference: https://en.wikipedia.org/wiki/Japanese_grammar
+
+  - id: 2AqtiZJ6ov5UwB2RofouTR
+    section: grammar
+    format: ordering
+    prompt: "正[ただ]しい順番[じゅんばん]に並[なら]べてください。"
+    before: "わたしは"
+    tokens: ["毎日[まいにち]", "日本語[にほんご]を", "勉強[べんきょう]して", "います"]
+    after: "。"
+    alternatives:
+      - ["日本語[にほんご]を", "毎日[まいにち]", "勉強[べんきょう]して", "います"]
+    explanation:
+      en: "Time words like 毎日 usually come early, but may also follow the object. The verb phrase 勉強しています ends the sentence."
+      de: "Zeitangaben wie 毎日 stehen meist vorne, dürfen aber auch nach dem Objekt kommen. 勉強しています steht am Satzende."
+    tags: [word-order]
+
+groups:
+  # --- Reading: one text, several questions ---------------------------------
+  - id: 3cbhl0o1aBx860d4EFtuGr
+    section: reading
+    text: |
+      先週[せんしゅう]の日曜日[にちようび]、友[とも]だちと山[やま]に登[のぼ]りました。
+      朝[あさ]は雨[あめ]でしたが、昼[ひる]から天気[てんき]がよくなりました。
+      山[やま]の上[うえ]で、お弁当[べんとう]を食[た]べました。
+      とても楽[たの]しかったので、来月[らいげつ]もまた行[い]くつもりです。
+    tags: [diary]
+    questions:
+      - id: 5dN44OQHz96djXzZzIFEUI
+        prompt: "だれと山[やま]に登[のぼ]りましたか。"
+        options: ["家族[かぞく]", "友[とも]だち", "先生[せんせい]", "ひとりで"]
+        answer: 2
+        explanation:
+          en: "The first sentence says 友だちと: with a friend."
+          de: "Im ersten Satz steht 友だちと: mit einem Freund."
+      - id: 17CuHDGN33d7xpmWd5iOCm
+        prompt: "朝[あさ]の天気[てんき]はどうでしたか。"
+        options: ["晴[は]れ", "雨[あめ]", "雪[ゆき]", "くもり"]
+        answer: 2
+        explanation:
+          en: "朝は雨でした: it rained in the morning. The weather got better from noon."
+          de: "朝は雨でした: Morgens regnete es. Ab Mittag wurde das Wetter besser."
+      - id: 5kigUIvq9zFcDlQySZrXGI
+        prompt: "この人[ひと]は来月[らいげつ]何[なに]をするつもりですか。"
+        options:
+          - "また山[やま]に登[のぼ]る。"
+          - "友[とも]だちに会[あ]わない。"
+          - "お弁当[べんとう]を作[つく]らない。"
+          - "家[いえ]で休[やす]む。"
+        answer: 1
+        explanation:
+          en: "来月もまた行くつもりです: they plan to go (climb) again next month."
+          de: "来月もまた行くつもりです: Nächsten Monat will die Person wieder hingehen."
+
+  # --- Listening: audio with transcript, image with options A to D ----------
+  # sample-listening-01.mp3 is a silent placeholder. Replace it with real audio.
+  - id: 3nYI5nmSMirpexOWakMaaX
+    section: listening
+    audio:
+      file: sample-listening-01.mp3
+      transcript: |
+        女[おんな]の人[ひと]：すみません、駅[えき]はどこですか。
+        男[おとこ]の人[ひと]：この道[みち]をまっすぐ行[い]って、二[ふた]つ目[め]の角[かど]を右[みぎ]に曲[ま]がってください。
+        駅[えき]は左[ひだり]にあります。
+        女[おんな]の人[ひと]：ありがとうございます。
+    image:
+      file: sample-map.svg
+      alt:
+        en: "Street map. START on the left of a road going right. Two crossings. Buildings A and B above the road, C and D below it."
+        de: "Stadtplan. START links an einer Straße nach rechts. Zwei Kreuzungen. Gebäude A und B oberhalb der Straße, C und D darunter."
+    questions:
+      # Options are in the order spoken in the audio, so shuffle stays off
+      # (default for listening).
+      - id: 1mE5LXDRtunMp7A2WL6nyu
+        prompt: "駅[えき]はどれですか。"
+        options: ["A", "B", "C", "D"]
+        answer: 3
+        explanation:
+          en: "Straight on, right at the second crossing, then the station is on the left: C."
+          de: "Geradeaus, an der zweiten Kreuzung rechts, dann links: C."
+      - id: 36FoB66m4qqMhC7Z06OV66
+        prompt: "女[おんな]の人[ひと]はまず何[なに]をしますか。"
+        options:
+          - "まっすぐ行[い]く。"
+          - "右[みぎ]に曲[ま]がる。"
+          - "左[ひだり]に曲[ま]がる。"
+          - "電車[でんしゃ]に乗[の]る。"
+        answer: 1
+        explanation:
+          en: "First she goes straight along the road (まっすぐ行って), then turns right."
+          de: "Zuerst geht sie geradeaus (まっすぐ行って), danach biegt sie rechts ab."

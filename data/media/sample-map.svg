@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img">
+  <rect width="320" height="240" fill="#f4f1ea"/>
+  <g fill="#d8d2c4">
+    <rect x="0" y="100" width="320" height="40"/>
+    <rect x="80" y="0" width="40" height="240"/>
+    <rect x="200" y="0" width="40" height="240"/>
+  </g>
+  <g fill="#ffffff" stroke="#6b6458" stroke-width="2">
+    <rect x="130" y="40" width="60" height="50"/>
+    <rect x="250" y="40" width="60" height="50"/>
+    <rect x="250" y="150" width="60" height="50"/>
+    <rect x="130" y="150" width="60" height="50"/>
+    <rect x="10" y="150" width="60" height="50"/>
+  </g>
+  <g font-family="sans-serif" font-size="22" font-weight="bold" fill="#2a2620" text-anchor="middle">
+    <text x="160" y="73">A</text>
+    <text x="280" y="73">B</text>
+    <text x="280" y="183">C</text>
+    <text x="160" y="183">D</text>
+  </g>
+  <circle cx="20" cy="120" r="8" fill="#c0392b"/>
+  <text x="34" y="96" font-family="sans-serif" font-size="13" fill="#c0392b">START</text>
+</svg>
