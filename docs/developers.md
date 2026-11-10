@@ -2,6 +2,10 @@
 
 How the code is built and organized. Decisions and their reasons: [`SPEC.md`](SPEC.md). Question format: [`question-format.md`](question-format.md).
 
+For working with Claude Code, use this placeholder snippet:
+
+> Read CLAUDE.md, docs/SPEC.md and docs/milestones/NN-{milestone}.md. Create a plan and wait for my approval.
+
 ## Requirements
 
 - Go (current stable, see `go.mod`)
