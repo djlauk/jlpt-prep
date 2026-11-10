@@ -1,6 +1,6 @@
 # Milestone 2: Question format, validation, loading
 
-**Status:** open (sketch, worked out when the milestone starts)
+**Status:** in progress
 
 Prerequisite: milestone 1 done. Read `docs/SPEC.md` sections 6, 7, 8.
 
@@ -26,7 +26,7 @@ Load, validate, and provide (read-only) questions and groups from YAML sets. Err
 
 ## Acceptance criteria (sketch)
 
-- [ ] `docs/question-format.md` approved by the user.
+- [x] `docs/question-format.md` approved by the user.
 - [ ] Sample set loads without errors. A deliberately broken test set yields correct errors with file, line, reason, and valid questions still load.
 - [ ] Errors are visible in the UI.
 - [ ] Duplicate IDs, missing media, unknown language codes, and invalid option counts are detected.
@@ -34,4 +34,16 @@ Load, validate, and provide (read-only) questions and groups from YAML sets. Err
 
 ## Assumptions
 
-(To be filled by the agent.)
+- Word ordering: `format: ordering` inside a section. `tokens` in correct order, `alternatives` as reordered token lists, optional `before`/`after`. (D1)
+- IDs: random UUIDv4 in base62, 22 characters. Validator accepts `^[A-Za-z0-9][A-Za-z0-9-]{2,63}$`. Groups and questions share one namespace, unique across all sets. (D2)
+- ID generator: `jlpt newid [-n N]` subcommand, because random IDs can't be written by hand. Not in the original scope; added to make D2 usable.
+- Set ID is the file name. No `id` field in the set. (D3)
+- Correct answer: `answer`, 1-based index into `options`. (D4)
+- 3 or 4 options. (D5)
+- `level` and `section` defaults on the set; groups and single questions may override. Questions inside a group inherit and may not override. (D6)
+- Duplicate IDs: files load in name order, first occurrence wins, later ones are errors naming the first location. (D7)
+- Partial loading: YAML syntax error or broken set field skips the file; broken group field skips the group; broken question skips the question. Unknown fields are errors. (D8)
+- Go validator checks furigana well-formedness for line-numbered errors. Rendering uses the central TypeScript parser. (D9)
+- SPEC sections 6 and 7 updated: draft markers removed, decisions recorded. (D10)
+- Both `.yaml` and `.yml` files are loaded. The set ID is the full file name including extension, so `a.yaml` and `a.yml` stay distinct.
+- `reference` is a plain string, not a language map.
