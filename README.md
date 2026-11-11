@@ -26,6 +26,8 @@ Developing? `go tool task dev` runs backend and frontend with live reload. All t
 
 ## License
 
-Font Klee One: SIL Open Font License, see [`web/src/assets/fonts/OFL.txt`](web/src/assets/fonts/OFL.txt).
+- Code: MIT License, see [`LICENSE`](LICENSE).
+- Sample data (`data/sets/`, `data/media/`): CC BY-SA 4.0, see [`data/LICENSE.md`](data/LICENSE.md).
+- Font Klee One: SIL Open Font License, see [`web/src/assets/fonts/OFL.txt`](web/src/assets/fonts/OFL.txt).
 
 Built with assistance from Claude Code.
