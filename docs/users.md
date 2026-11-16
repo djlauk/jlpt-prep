@@ -29,15 +29,18 @@ data_dir: D:\jlpt-data
 port: 4800
 ```
 
-## Appearance and language
+## Settings
 
-Use the controls at the top right:
+Open **Settings** in the top menu:
 
-- **Furigana:** show or hide readings above kanji.
-- **Theme:** System, Light, or Dark.
 - **Language:** English or Deutsch.
+- **Theme:** System, Light, or Dark.
+- **Show furigana:** readings above kanji.
+- **Default number of questions** for a sprint.
 
-Your choice is remembered.
+Furigana, theme, and language are also at the top right of every page. Changes apply right away.
+
+Your settings are saved in `settings.yaml` in your data folder, so they're the same in every browser and are part of your backup. You can edit the file by hand. If it has a mistake, the app uses defaults for the broken settings and shows the problem on **Settings**. Your file stays untouched until you click **Replace file with current settings**.
 
 ## Question sets
 

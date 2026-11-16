@@ -17,6 +17,7 @@
     { route: 'home', label: 'nav.home' },
     { route: 'sprint', label: 'nav.sprint' },
     { route: 'library', label: 'nav.library' },
+    { route: 'settings', label: 'nav.settings' },
   ];
 </script>
 

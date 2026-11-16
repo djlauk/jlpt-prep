@@ -64,10 +64,10 @@ Three parts, one branch each. Each part is merged before the next starts.
 
 4a:
 
-- [ ] Write endpoints (and `POST /api/reload`) reject cross-site requests from other websites open in the browser. Deferred from milestone 2.
-- [ ] Settings survive a browser change: they live in `settings.yaml` and are read back from it (Go tests for API and validation).
+- [x] Write endpoints (and `POST /api/reload`) reject cross-site requests from other websites open in the browser. Deferred from milestone 2.
+- [x] Settings survive a browser change: they live in `settings.yaml` and are read back from it (Go tests for API and validation).
 - [ ] Settings stored in `localStorage` by milestones 1 to 3 are migrated on first start, then no longer used.
-- [ ] A broken `settings.yaml` does not block the app and is reported.
+- [x] A broken `settings.yaml` does not block the app and is reported.
 - [ ] Every setting can be changed on the settings page; changes apply at once and survive a reload.
 
 4b:
@@ -99,3 +99,9 @@ Agreed in the plan:
 Found during the work:
 
 - The `Host` allowlist accepts any port: the Vite dev proxy forwards the browser's `Host` (`127.0.0.1:5173`), and DNS rebinding always uses a foreign host name. A foreign `Host` gets 421 on every request, reads included.
+- `GET /api/settings` also returns `exists`, which the migration needs to know whether `settings.yaml` is there.
+- `settings.yaml` is written by the app with a fixed layout; hand-written comments are not kept (stated in the file header).
+- Missing keys in `settings.yaml` silently use defaults, so later milestones can add settings without breaking older files. Unknown keys are problems.
+- A header switch that fails to save (broken file) still applies for the visit; the settings page shows why. The app starts with defaults if the backend is unreachable.
+- `Checkbox` was added in 4a (settings page) instead of 4b.
+- `go tool task` is blocked by a Windows Application Control policy on this machine (the `task.exe` built into the Go cache). Checks ran as the plain commands from `docs/developers.md`.

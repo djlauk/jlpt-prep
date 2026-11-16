@@ -18,10 +18,18 @@ export function isSprintCount(v: unknown): v is number {
   return Number.isInteger(v) && (v as number) >= SPRINT_COUNT_MIN && (v as number) <= SPRINT_COUNT_MAX;
 }
 
-type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
+export function isSettings(v: unknown): v is Settings {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Record<string, unknown>;
+  return isLocale(o['language']) && isThemePreference(o['theme']) && typeof o['furigana'] === 'boolean' && isSprintCount(o['sprintCount']);
+}
+
+type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /**
- * Settings in browser storage. Stand-in until the settings API exists.
+ * Settings in browser storage. Server mode keeps settings in settings.yaml
+ * and uses this store only to migrate what milestones 1 to 3 stored here.
+ * Static mode (PWA) will use it as its settings storage.
  * Invalid or unreadable data falls back to defaults per field; storage
  * errors (private mode, blocked storage) never break the app.
  */
@@ -33,6 +41,11 @@ export class LocalSettingsStore {
   }
 
   load(): Settings {
+    return this.stored() ?? { ...DEFAULT_SETTINGS };
+  }
+
+  /** The stored settings, or null if nothing (readable) is stored. */
+  stored(): Settings | null {
     let raw: unknown;
     try {
       const text = this.#storage?.getItem(SETTINGS_STORAGE_KEY);
@@ -40,13 +53,23 @@ export class LocalSettingsStore {
     } catch {
       raw = undefined;
     }
-    const obj = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+    if (typeof raw !== 'object' || raw === null) return null;
+    const obj = raw as Record<string, unknown>;
     return {
       language: isLocale(obj['language']) ? obj['language'] : DEFAULT_SETTINGS.language,
       theme: isThemePreference(obj['theme']) ? obj['theme'] : DEFAULT_SETTINGS.theme,
       furigana: typeof obj['furigana'] === 'boolean' ? obj['furigana'] : DEFAULT_SETTINGS.furigana,
       sprintCount: isSprintCount(obj['sprintCount']) ? obj['sprintCount'] : DEFAULT_SETTINGS.sprintCount,
     };
+  }
+
+  /** Removes the stored settings. */
+  clear(): void {
+    try {
+      this.#storage?.removeItem(SETTINGS_STORAGE_KEY);
+    } catch {
+      // Nothing to do; the next start tries again.
+    }
   }
 
   save(settings: Settings): void {

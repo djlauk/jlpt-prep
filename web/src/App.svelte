@@ -5,16 +5,24 @@
   import ThemeSwitcher from './lib/components/ThemeSwitcher.svelte';
   import { furiganaPreference } from './lib/furigana/preference.svelte';
   import { i18n } from './lib/i18n/i18n.svelte';
-  import { setRepository, type Repository, type Settings } from './lib/repository';
+  import {
+    RepositoryError,
+    setRepository,
+    type LoadProblem,
+    type Repository,
+    type Settings,
+    type SettingsState,
+  } from './lib/repository';
   import { applyTheme } from './lib/theme/theme';
   import { router } from './lib/router/router.svelte';
   import Home from './pages/Home.svelte';
   import Library from './pages/Library.svelte';
+  import SettingsPage from './pages/Settings.svelte';
   import Sprint from './pages/Sprint.svelte';
 
   interface Props {
     repository: Repository;
-    initialSettings: Settings;
+    initialSettings: SettingsState;
   }
 
   let { repository, initialSettings }: Props = $props();
@@ -23,7 +31,11 @@
   // svelte-ignore state_referenced_locally
   setRepository(repository);
   // svelte-ignore state_referenced_locally
-  let settings = $state<Settings>({ ...initialSettings });
+  let settings = $state<Settings>({ ...initialSettings.settings });
+  // svelte-ignore state_referenced_locally
+  let settingsProblems = $state<LoadProblem[]>(initialSettings.problems);
+  // Why the last save failed: the file has problems (409) or anything else.
+  let saveError = $state<'none' | 'broken' | 'failed'>('none');
 
   $effect(() => {
     i18n.locale = settings.language;
@@ -39,9 +51,21 @@
     furiganaPreference.show = settings.furigana;
   });
 
+  // Changes apply at once; saving runs in the background. If it fails, the
+  // change still applies for this visit and the settings page explains why.
+  async function save(options: { overwrite?: boolean } = {}) {
+    try {
+      const state = await repository.saveSettings(settings, options);
+      settingsProblems = state.problems;
+      saveError = 'none';
+    } catch (err) {
+      saveError = err instanceof RepositoryError && err.status === 409 ? 'broken' : 'failed';
+    }
+  }
+
   function update(patch: Partial<Settings>) {
     settings = { ...settings, ...patch };
-    void repository.saveSettings(settings);
+    void save();
   }
 </script>
 
@@ -55,6 +79,14 @@
     <Sprint {settings} onsettings={update} />
   {:else if router.route === 'library'}
     <Library />
+  {:else if router.route === 'settings'}
+    <SettingsPage
+      {settings}
+      problems={settingsProblems}
+      {saveError}
+      onchange={update}
+      onoverwrite={() => void save({ overwrite: true })}
+    />
   {:else}
     <Home />
   {/if}

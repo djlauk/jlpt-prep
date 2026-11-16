@@ -121,5 +121,18 @@
   "result.badge.unanswered": "Open",
   "library.events.heading": "Unreadable lines in your progress file ({count})",
   "library.events.intro": "These lines were skipped. Your other answers count as usual. The file is never changed by the app.",
-  "library.events.unreadable": "Your progress file couldn't be read right now."
+  "library.events.unreadable": "Your progress file couldn't be read right now.",
+  "nav.settings": "Settings",
+  "settings.title": "Settings",
+  "settings.intro": "Changes apply right away. They're saved in settings.yaml in your data folder, so they stay the same in every browser.",
+  "settings.display.heading": "Display",
+  "settings.furigana.label": "Show furigana",
+  "settings.furigana.hint": "Readings above kanji. You can also switch them in the header at any time.",
+  "settings.sprint.heading": "Sprint",
+  "settings.sprint.count": "Default number of questions",
+  "settings.problems.heading": "settings.yaml has problems",
+  "settings.problems.intro": "Defaults are used for these settings. The file stays as it is until you decide to replace it.",
+  "settings.problems.notSaved": "Your latest change applies for now but wasn't saved, so the file stays untouched.",
+  "settings.problems.overwrite": "Replace file with current settings",
+  "settings.saveFailed": "Couldn't save your settings. Changes apply until you reload the page."
 }

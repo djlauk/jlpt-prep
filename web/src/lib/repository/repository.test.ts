@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRepository } from './index';
 import { detectBackend, RestRepository, type FetchFn } from './rest';
 import { DEFAULT_SETTINGS, LocalSettingsStore, SETTINGS_STORAGE_KEY } from './settings-store';
-import { RepositoryError } from './types';
+import { RepositoryError, type Settings } from './types';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -18,6 +18,9 @@ class MemoryStorage {
   }
   setItem(k: string, v: string) {
     this.data.set(k, v);
+  }
+  removeItem(k: string) {
+    this.data.delete(k);
   }
 }
 
@@ -76,32 +79,128 @@ describe('detectBackend', () => {
   });
 });
 
-describe('settings (browser storage stand-in)', () => {
-  it('returns defaults when nothing is stored', async () => {
-    const repo = new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(new MemoryStorage()));
-    await expect(repo.getSettings()).resolves.toEqual(DEFAULT_SETTINGS);
+/** A fake settings API: one settings.yaml held in memory. */
+class FakeSettingsServer {
+  file: Settings | null = null;
+  problems: { file: string; line: number; message: string }[] = [];
+  failPut = false;
+  readonly fetch = vi.fn<FetchFn>((input, init) => {
+    const state = () => ({ settings: this.file ?? DEFAULT_SETTINGS, exists: this.file !== null, problems: this.problems });
+    if (input === 'api/settings' && (init?.method ?? 'GET') === 'GET') return Promise.resolve(jsonResponse(state()));
+    if (input.startsWith('api/settings') && init?.method === 'PUT') {
+      if (this.failPut) return Promise.resolve(jsonResponse({ error: 'disk full' }, 500));
+      if (this.problems.length > 0 && !input.endsWith('?overwrite=true')) {
+        return Promise.resolve(jsonResponse({ error: 'broken', ...state() }, 409));
+      }
+      this.file = JSON.parse(String(init.body)) as Settings;
+      this.problems = [];
+      return Promise.resolve(jsonResponse(state()));
+    }
+    return Promise.resolve(jsonResponse({ error: 'not found' }, 404));
+  });
+}
+
+const custom: Settings = { language: 'de', theme: 'dark', furigana: false, sprintCount: 20 };
+
+describe('RestRepository settings', () => {
+  it('reads settings from the server', async () => {
+    const server = new FakeSettingsServer();
+    server.file = custom;
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(new MemoryStorage()));
+    await expect(repo.getSettings()).resolves.toEqual({ settings: custom, exists: true, problems: [] });
   });
 
-  it('round-trips saved settings (survives a reload)', async () => {
+  it('saves the full object with PUT and survives a browser change', async () => {
+    const server = new FakeSettingsServer();
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(new MemoryStorage()));
+    await expect(repo.saveSettings(custom)).resolves.toMatchObject({ settings: custom, exists: true });
+    const [url, init] = server.fetch.mock.calls.at(-1) ?? [];
+    expect(url).toBe('api/settings');
+    expect(init?.method).toBe('PUT');
+    expect(JSON.parse(String(init?.body))).toEqual(custom);
+
+    // Another browser: empty storage, same server.
+    const other = new RestRepository(server.fetch, new LocalSettingsStore(new MemoryStorage()));
+    await expect(other.getSettings()).resolves.toMatchObject({ settings: custom });
+  });
+
+  it('reports a broken file and overwrites it only when asked', async () => {
+    const server = new FakeSettingsServer();
+    server.file = custom;
+    server.problems = [{ file: 'settings.yaml', line: 2, message: 'theme must be one of' }];
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(new MemoryStorage()));
+    await expect(repo.getSettings()).resolves.toMatchObject({ problems: server.problems });
+    await expect(repo.saveSettings(DEFAULT_SETTINGS)).rejects.toMatchObject({ status: 409 });
+    expect(server.file).toEqual(custom);
+    await expect(repo.saveSettings(DEFAULT_SETTINGS, { overwrite: true })).resolves.toMatchObject({ problems: [] });
+    expect(server.fetch.mock.calls.at(-1)?.[0]).toBe('api/settings?overwrite=true');
+    expect(server.file).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('rejects malformed settings responses', async () => {
+    for (const bad of [{}, { settings: { ...custom, theme: 'neon' }, exists: true, problems: [] }, { settings: custom, problems: [] }]) {
+      const repo = new RestRepository(() => Promise.resolve(jsonResponse(bad)), new LocalSettingsStore(null));
+      await expect(repo.getSettings()).rejects.toBeInstanceOf(RepositoryError);
+    }
+  });
+});
+
+describe('settings migration from browser storage', () => {
+  function legacyStorage(value: unknown): MemoryStorage {
     const storage = new MemoryStorage();
-    await new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(storage)).saveSettings({
-      language: 'de',
-      theme: 'dark',
-      furigana: false,
-      sprintCount: 20,
-    });
-    const reloaded = new RestRepository(vi.fn<FetchFn>(), new LocalSettingsStore(storage));
-    await expect(reloaded.getSettings()).resolves.toEqual({ language: 'de', theme: 'dark', furigana: false, sprintCount: 20 });
-  });
+    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(value));
+    return storage;
+  }
 
-  it('does not call the backend for settings yet', async () => {
-    const fetchFn = vi.fn<FetchFn>();
-    const repo = new RestRepository(fetchFn, new LocalSettingsStore(new MemoryStorage()));
+  it('writes stored values to the server once, then removes them', async () => {
+    const server = new FakeSettingsServer();
+    const storage = legacyStorage(custom);
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(storage));
+    await expect(repo.getSettings()).resolves.toEqual({ settings: custom, exists: true, problems: [] });
+    expect(server.file).toEqual(custom);
+    expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+
+    const puts = () => server.fetch.mock.calls.filter(([, init]) => init?.method === 'PUT').length;
+    expect(puts()).toBe(1);
     await repo.getSettings();
-    await repo.saveSettings(DEFAULT_SETTINGS);
-    expect(fetchFn).not.toHaveBeenCalled();
+    expect(puts()).toBe(1);
   });
 
+  it('keeps the server file when one exists and drops the stored values', async () => {
+    const server = new FakeSettingsServer();
+    server.file = DEFAULT_SETTINGS;
+    const storage = legacyStorage(custom);
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(storage));
+    await expect(repo.getSettings()).resolves.toMatchObject({ settings: DEFAULT_SETTINGS });
+    expect(server.file).toEqual(DEFAULT_SETTINGS);
+    expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps the stored values when saving fails, to try again next start', async () => {
+    const server = new FakeSettingsServer();
+    server.failPut = true;
+    const storage = legacyStorage(custom);
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(storage));
+    await expect(repo.getSettings()).resolves.toMatchObject({ settings: custom, exists: false });
+    expect(storage.getItem(SETTINGS_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it('migrates valid fields of partly invalid stored data', async () => {
+    const server = new FakeSettingsServer();
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(legacyStorage({ theme: 'dark', sprintCount: 99 })));
+    await repo.getSettings();
+    expect(server.file).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
+  });
+
+  it('does nothing without stored values', async () => {
+    const server = new FakeSettingsServer();
+    const repo = new RestRepository(server.fetch, new LocalSettingsStore(new MemoryStorage()));
+    await expect(repo.getSettings()).resolves.toMatchObject({ exists: false });
+    expect(server.fetch.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
+  });
+});
+
+describe('LocalSettingsStore', () => {
   it('falls back to defaults per field for invalid data', () => {
     const storage = new MemoryStorage();
     storage.setItem(
@@ -125,10 +224,15 @@ describe('settings (browser storage stand-in)', () => {
       setItem: () => {
         throw new Error('denied');
       },
+      removeItem: () => {
+        throw new Error('denied');
+      },
     };
     const store = new LocalSettingsStore(broken);
     expect(store.load()).toEqual(DEFAULT_SETTINGS);
+    expect(store.stored()).toBeNull();
     expect(() => store.save(DEFAULT_SETTINGS)).not.toThrow();
+    expect(() => store.clear()).not.toThrow();
   });
 });
 

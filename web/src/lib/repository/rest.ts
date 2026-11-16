@@ -1,4 +1,4 @@
-import { LocalSettingsStore } from './settings-store';
+import { isSettings, LocalSettingsStore } from './settings-store';
 import {
   RepositoryError,
   type AnswerEvent,
@@ -8,6 +8,7 @@ import {
   type QuestionSet,
   type Repository,
   type Settings,
+  type SettingsState,
 } from './types';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -35,14 +36,30 @@ export class RestRepository implements Repository {
     return body;
   }
 
-  // Settings: browser storage until the settings API exists (see milestone 1 assumptions).
-  getSettings(): Promise<Settings> {
-    return Promise.resolve(this.#settings.load());
+  // Settings live in settings.yaml. Milestones 1 to 3 kept them in browser
+  // storage: those values are written to the server once if it has no file
+  // yet, then removed from the browser.
+  async getSettings(): Promise<SettingsState> {
+    const state = asSettingsState(await this.#json('settings'), 'settings');
+    const legacy = this.#settings.stored();
+    if (legacy === null) return state;
+    if (state.exists) {
+      this.#settings.clear();
+      return state;
+    }
+    try {
+      const saved = await this.saveSettings(legacy);
+      this.#settings.clear();
+      return saved;
+    } catch {
+      // Kept in the browser; the next start tries again.
+      return { ...state, settings: legacy };
+    }
   }
 
-  saveSettings(settings: Settings): Promise<void> {
-    this.#settings.save(settings);
-    return Promise.resolve();
+  async saveSettings(settings: Settings, options: { overwrite?: boolean } = {}): Promise<SettingsState> {
+    const path = options.overwrite ? 'settings?overwrite=true' : 'settings';
+    return asSettingsState(await this.#json(path, 'PUT', settings), 'settings');
   }
 
   async listSets(): Promise<Library> {
@@ -80,7 +97,7 @@ export class RestRepository implements Repository {
     await this.#json('events', 'POST', { events });
   }
 
-  async #json(path: string, method: 'GET' | 'POST' = 'GET', body?: unknown): Promise<unknown> {
+  async #json(path: string, method: 'GET' | 'POST' | 'PUT' = 'GET', body?: unknown): Promise<unknown> {
     let res: Response;
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -124,6 +141,13 @@ function asLibrary(v: unknown, path: string): Library {
     isProblemList(v['problems']);
   if (!ok) throw new RepositoryError(`unexpected response from api/${path}`);
   return v as unknown as Library;
+}
+
+function asSettingsState(v: unknown, path: string): SettingsState {
+  if (!isObject(v) || !isSettings(v['settings']) || typeof v['exists'] !== 'boolean' || !isProblemList(v['problems'])) {
+    throw new RepositoryError(`unexpected response from api/${path}`);
+  }
+  return v as unknown as SettingsState;
 }
 
 function isProblemList(v: unknown): boolean {

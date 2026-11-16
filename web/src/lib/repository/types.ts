@@ -20,6 +20,14 @@ export interface Settings {
   sprintCount: number;
 }
 
+export interface SettingsState {
+  settings: Settings;
+  /** False while no settings file exists yet. */
+  exists: boolean;
+  /** Problems of the settings file. Non-empty: affected fields use defaults. */
+  problems: LoadProblem[];
+}
+
 // Question content. Mirrors the JSON of the Go server (internal/content).
 // Format of the source files: docs/question-format.md.
 
@@ -167,8 +175,16 @@ export interface Repository {
   /** Feature detection: is a backend running? Never throws. */
   detectBackend(): Promise<boolean>;
   getInfo(): Promise<AppInfo>;
-  getSettings(): Promise<Settings>;
-  saveSettings(settings: Settings): Promise<void>;
+  /**
+   * Stored settings with problems of the settings file. Settings kept in
+   * browser storage by earlier versions are migrated once on the first call.
+   */
+  getSettings(): Promise<SettingsState>;
+  /**
+   * Saves all settings. A settings file with problems is only replaced with
+   * overwrite: true; otherwise this throws RepositoryError with status 409.
+   */
+  saveSettings(settings: Settings, options?: { overwrite?: boolean }): Promise<SettingsState>;
   /** Loaded sets (summaries) and load problems. */
   listSets(): Promise<Library>;
   getSet(id: string): Promise<QuestionSet>;

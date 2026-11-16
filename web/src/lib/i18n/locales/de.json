@@ -121,5 +121,18 @@
   "result.badge.unanswered": "Offen",
   "library.events.heading": "Unlesbare Zeilen in deiner Fortschrittsdatei ({count})",
   "library.events.intro": "Diese Zeilen wurden übersprungen. Deine übrigen Antworten zählen wie gewohnt. Die App ändert die Datei nie.",
-  "library.events.unreadable": "Deine Fortschrittsdatei konnte gerade nicht gelesen werden."
+  "library.events.unreadable": "Deine Fortschrittsdatei konnte gerade nicht gelesen werden.",
+  "nav.settings": "Einstellungen",
+  "settings.title": "Einstellungen",
+  "settings.intro": "Änderungen gelten sofort. Sie werden in settings.yaml in deinem Datenordner gespeichert und sind so in jedem Browser gleich.",
+  "settings.display.heading": "Anzeige",
+  "settings.furigana.label": "Furigana anzeigen",
+  "settings.furigana.hint": "Lesungen über den Kanji. Du kannst sie auch jederzeit oben in der Kopfzeile umschalten.",
+  "settings.sprint.heading": "Sprint",
+  "settings.sprint.count": "Standardanzahl Fragen",
+  "settings.problems.heading": "settings.yaml hat Fehler",
+  "settings.problems.intro": "Für diese Einstellungen gelten die Standardwerte. Die Datei bleibt, wie sie ist, bis du sie ersetzen willst.",
+  "settings.problems.notSaved": "Deine letzte Änderung gilt vorerst, wurde aber nicht gespeichert. Die Datei bleibt unverändert.",
+  "settings.problems.overwrite": "Datei mit aktuellen Einstellungen ersetzen",
+  "settings.saveFailed": "Deine Einstellungen konnten nicht gespeichert werden. Änderungen gelten, bis du die Seite neu lädst."
 }
