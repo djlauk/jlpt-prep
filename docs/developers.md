@@ -95,6 +95,8 @@ internal/content/      set parser, validator, loader, IDs (format: question-form
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
 internal/events/       progress/events.jsonl: append, read, validation
+internal/fsutil/       atomic file writes (temp file, then rename)
+internal/settings/     settings.yaml: user preferences, validation
 internal/server/       HTTP server, REST API, static frontend
 internal/webui/        go:embed of the frontend build (dist/ is generated)
 web/                   frontend (Svelte 5, TypeScript, Vite)
@@ -137,6 +139,17 @@ docs/                  SPEC, milestones, guides
   - `GET /api/media/{name}`: one file from `media/`. Range requests supported.
   - `GET /api/events`: `{events, problems}`. Valid events in file order; `problems` lists skipped lines (`file`, `line`, `message`).
   - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
+  - `GET /api/settings`: `{settings, exists, problems}`. `exists` is false while there is no `settings.yaml`.
+  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
+
+### Settings
+
+`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50).
+
+- Missing file or missing keys: defaults. Invalid values and unknown keys are problems; that field uses its default, the others still apply.
+- A file with problems is never overwritten without `?overwrite=true`.
+- Written atomically by the app. Comments are not kept.
+- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`). Keep both in sync.
 - Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
 - The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
 - Logging: `log/slog` text format to stderr.

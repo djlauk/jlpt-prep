@@ -17,6 +17,7 @@ import (
 	"github.com/djlauk/jlpt-prep/internal/datadir"
 	"github.com/djlauk/jlpt-prep/internal/events"
 	"github.com/djlauk/jlpt-prep/internal/server"
+	"github.com/djlauk/jlpt-prep/internal/settings"
 	"github.com/djlauk/jlpt-prep/internal/webui"
 )
 
@@ -87,12 +88,18 @@ func run() int {
 		log.Warn("set problem", "problem", p.String())
 	}
 
+	settingsStore := settings.NewStore(filepath.Join(cfg.DataDir, settings.FileName))
+	for _, p := range settingsStore.Load().Problems {
+		log.Warn("settings problem (defaults apply)", "problem", p.String())
+	}
+
 	srv := server.New(server.Options{
 		Info:     server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
 		Static:   webui.FS(),
 		Content:  store,
 		MediaDir: mediaDir,
 		Events:   events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
+		Settings: settingsStore,
 		Logger:   log,
 	})
 
