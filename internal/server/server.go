@@ -87,7 +87,7 @@ func New(opts Options) *Server {
 
 // Handler returns the root HTTP handler.
 func (s *Server) Handler() http.Handler {
-	return s.logRequests(s.mux)
+	return s.logRequests(s.guard(s.mux))
 }
 
 // Listen opens a TCP listener on Host:port. Port 0 picks a free port.

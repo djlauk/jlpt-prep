@@ -25,7 +25,7 @@ Three parts, one branch each. Each part is merged before the next starts.
 - Package `internal/settings`. `settings.yaml` keys: `language`, `theme`, `furigana`, `sprint_count`.
 - `GET /api/settings`: `{settings, problems}`. `PUT /api/settings`: full object. Unknown keys and invalid values: 400. Atomic writes (temp file, then rename).
 - Missing file: defaults. Broken file: valid fields apply, invalid ones fall back to defaults, problems (file, line, reason) are returned. A `PUT` over a broken file needs an explicit `overwrite` flag, otherwise 409.
-- Cross-site protection for all write endpoints (including `POST /api/reload` and `POST /api/events`): `http.CrossOriginProtection` (`Sec-Fetch-Site`, `Origin`) plus a `Host` allowlist (`127.0.0.1:<port>`, `localhost:<port>`) against DNS rebinding.
+- Cross-site protection for all write endpoints (including `POST /api/reload` and `POST /api/events`): `http.CrossOriginProtection` (`Sec-Fetch-Site`, `Origin`) plus a `Host` allowlist (`127.0.0.1`, `localhost`, `[::1]`, any port) against DNS rebinding.
 - `RestRepository` reads and writes settings through the API. One-time migration: no `settings.yaml` and values in `localStorage` → written to the server, then the key is removed. If the file exists, the key is just removed.
 - Settings page `#/settings`: all preferences, changes apply at once. Header switches stay. Built so milestone 6 can add sections. A broken `settings.yaml` is explained and can be overwritten explicitly.
 
@@ -98,4 +98,4 @@ Agreed in the plan:
 
 Found during the work:
 
-(To be filled by the agent.)
+- The `Host` allowlist accepts any port: the Vite dev proxy forwards the browser's `Host` (`127.0.0.1:5173`), and DNS rebinding always uses a foreign host name. A foreign `Host` gets 421 on every request, reads included.

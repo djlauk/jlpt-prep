@@ -19,7 +19,7 @@ func staticServer() http.Handler {
 
 func get(h http.Handler, path string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	h.ServeHTTP(rec, newRequest(http.MethodGet, path, nil))
 	return rec
 }
 

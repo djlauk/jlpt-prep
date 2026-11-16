@@ -71,7 +71,7 @@ func newContentFixture(t *testing.T) contentFixture {
 
 func (f contentFixture) do(method, target string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(method, target, nil)
+	req := newRequest(method, target, nil)
 	f.srv.Handler().ServeHTTP(rec, req)
 	return rec
 }
@@ -175,7 +175,7 @@ func TestMediaEndpoint(t *testing.T) {
 func TestMediaRange(t *testing.T) {
 	f := newContentFixture(t)
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/api/media/a.mp3", nil)
+	req := newRequest(http.MethodGet, "/api/media/a.mp3", nil)
 	req.Header.Set("Range", "bytes=0-2")
 	f.srv.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusPartialContent || rec.Body.String() != "ID3" {
@@ -215,7 +215,7 @@ func TestMediaPathTraversal(t *testing.T) {
 
 func TestContentAPIDisabledWithoutStore(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newTestServer().Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sets", nil))
+	newTestServer().Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/sets", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("status = %d", rec.Code)
 	}
@@ -227,7 +227,7 @@ func TestMediaHandlerDecodedNames(t *testing.T) {
 	f := newContentFixture(t)
 	for _, name := range []string{"../secret.png", "../../secret.mp3", `..\..\secret.mp3`, "/secret.mp3", `C:\secret.mp3`, ".."} {
 		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodGet, "/api/media/x", nil)
+		req := newRequest(http.MethodGet, "/api/media/x", nil)
 		req.SetPathValue("name", name)
 		f.srv.handleMedia(rec, req)
 		if rec.Code != http.StatusBadRequest {

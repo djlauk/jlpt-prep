@@ -123,6 +123,10 @@ docs/                  SPEC, milestones, guides
 ### Backend
 
 - Binds to `127.0.0.1` only (`server.Host`). Never change this.
+- Browser attacks (`internal/server/guard.go`), checked for every request:
+  - `Host` must be `127.0.0.1`, `localhost`, or `[::1]` (any port), else 421. Blocks DNS rebinding.
+  - Unsafe methods (`POST`, `PUT`, `DELETE`, ...) from another site are rejected with 403 (`http.CrossOriginProtection`: `Sec-Fetch-Site`, `Origin`). Requests without these headers (curl, scripts) pass.
+  - Tests build requests with `newRequest` (loopback `Host`); plain `httptest.NewRequest` uses `example.com` and gets 421.
 - API under `/api/`. JSON responses, `Cache-Control: no-store`. Unknown API paths return 404 JSON.
 - Endpoints:
   - `GET /api/health`: `{"status":"ok"}`.

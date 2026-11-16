@@ -18,7 +18,7 @@ func newTestServer() *Server {
 
 func TestHealth(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newTestServer().Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
+	newTestServer().Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/health", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
@@ -30,7 +30,7 @@ func TestHealth(t *testing.T) {
 
 func TestInfo(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newTestServer().Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/info", nil))
+	newTestServer().Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/info", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
@@ -49,7 +49,7 @@ func TestInfo(t *testing.T) {
 
 func TestUnknownAPIPath(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newTestServer().Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/nope", nil))
+	newTestServer().Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/nope", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("status = %d", rec.Code)
 	}
@@ -57,7 +57,7 @@ func TestUnknownAPIPath(t *testing.T) {
 
 func TestWrongMethod(t *testing.T) {
 	rec := httptest.NewRecorder()
-	newTestServer().Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/info", nil))
+	newTestServer().Handler().ServeHTTP(rec, newRequest(http.MethodPost, "/api/info", nil))
 	if rec.Code == http.StatusOK {
 		t.Errorf("POST /api/info succeeded")
 	}

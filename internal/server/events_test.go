@@ -24,7 +24,7 @@ func newEventsServer(t *testing.T) (*Server, string) {
 
 func post(srv *Server, body, contentType string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/events", strings.NewReader(body))
+	req := newRequest(http.MethodPost, "/api/events", strings.NewReader(body))
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -40,7 +40,7 @@ func TestEventsRoundTrip(t *testing.T) {
 	}
 
 	rec = httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/events", nil))
+	srv.Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/events", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("get: %d", rec.Code)
 	}
@@ -57,7 +57,7 @@ func TestEventsGetEmptyAndCorrupt(t *testing.T) {
 	srv, path := newEventsServer(t)
 	get := func() string {
 		rec := httptest.NewRecorder()
-		srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/events", nil))
+		srv.Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/events", nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("get: %d", rec.Code)
 		}
