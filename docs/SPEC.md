@@ -69,14 +69,15 @@ Applies to data directory, port, and other startup options. Priority (highest fi
 
 1. CLI parameter (for example `--data ./mydata`, `--port`)
 2. Environment variable (for example `JLPT_DATA_DIR`, `JLPT_PORT`)
-3. Settings file next to the binary (draft: `config.yaml`)
+3. Settings file next to the binary (`config.yaml`)
 4. Default (data directory `./data` next to the binary)
 
 At startup the server prints which value came from which source.
 
-**Two kinds of settings (draft, milestone 1):**
+**Two kinds of settings (decided in milestones 1 and 4):**
 - *Startup configuration* (data directory, port): `config.yaml` next to the binary. Must live outside the data directory because it determines that directory.
-- *User preferences* (UI language, furigana on/off, audio playback limit, defaults for sprint and mini exam): `settings.yaml` in the data directory, so they get backed up. In static mode they live in browser storage.
+- *User preferences* (UI language, theme, furigana on/off, audio playback limit, defaults for sprint and mini exam): `settings.yaml` in the data directory, so they get backed up. In static mode they live in browser storage.
+- A broken `settings.yaml` never blocks the app: defaults apply, the problem is shown, and the file is overwritten only after explicit confirmation.
 
 ## 6. Data directory
 
@@ -122,13 +123,14 @@ data/
 ## 9. Admin UI
 
 - Section of the web app, uses the REST API. Server mode only.
-- **CRUD** for sets, groups, questions.
+- **CRUD** for sets, groups, questions. Deleting asks for confirmation. A deleted set file is moved to `backups/` (decided in milestone 4).
 - **Media upload** per question and per group. Server stores the file in `media/` and records the name. Format and size checked server-side, file names sanitized.
 - Formats: audio MP3 and OGG, images common web formats (PNG, JPEG, WebP; SVG with caution). No M4A.
-- List of **orphaned media** (used by no question).
+- List of **orphaned media** (used by no question). They can be deleted after confirmation (decided in milestone 4).
 - **Export:** ZIP (YAML plus `media/`) as main format, plus a single YAML file without media.
 - **Import:** checks that all referenced media are included. On name collisions with differing content it asks, never overwrites silently. Shows all errors (file, line, reason) and asks whether to import only the valid items or abort. Matching by ID.
 - "Reload" button (see section 6), display of load errors.
+- Write endpoints reject cross-site requests (other websites open in the browser) and requests with a foreign `Host` (DNS rebinding).
 
 ## 10. Learning modes
 
