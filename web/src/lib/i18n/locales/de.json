@@ -346,5 +346,8 @@
   "admin.import.applying": "Importiere …",
   "admin.import.done": "Importiert: {new} neue und {updated} geänderte Fragen.",
   "admin.import.checkAgain": "Erneut prüfen",
-  "admin.import.expired": "Diese Prüfung ist abgelaufen. Wähle die Datei noch einmal."
+  "admin.import.expired": "Diese Prüfung ist abgelaufen. Wähle die Datei noch einmal.",
+  "settings.progress.heading": "Fortschritt",
+  "settings.progress.window": "Antworten pro Bereich im Hauptwert",
+  "settings.progress.windowHint": "{min} bis {max}. Nur deine letzten Antworten zählen, alte Fehler fallen also mit der Zeit heraus."
 }

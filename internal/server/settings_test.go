@@ -37,7 +37,7 @@ func decodeState(t *testing.T, rec *httptest.ResponseRecorder) settings.State {
 	return st
 }
 
-const validSettingsJSON = `{"language":"de","theme":"dark","furigana":false,"sprintCount":20}`
+const validSettingsJSON = `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50}`
 
 func TestSettingsGetDefaults(t *testing.T) {
 	srv, _ := newSettingsServer(t)
@@ -57,7 +57,7 @@ func TestSettingsPutThenGet(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT = %d %s", rec.Code, rec.Body)
 	}
-	want := settings.Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 20}
+	want := settings.Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 20, StatsWindow: 50}
 	if st := decodeState(t, rec); !st.Exists || st.Settings != want {
 		t.Fatalf("PUT state = %+v", st)
 	}
@@ -75,12 +75,12 @@ func TestSettingsPutThenGet(t *testing.T) {
 func TestSettingsPutRejects(t *testing.T) {
 	for name, body := range map[string]string{
 		"invalid JSON":   `{"language":`,
-		"unknown field":  `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"color":"red"}`,
+		"unknown field":  `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50,"color":"red"}`,
 		"missing field":  `{"language":"de","theme":"dark","furigana":false}`,
-		"bad language":   `{"language":"jp","theme":"dark","furigana":false,"sprintCount":20}`,
-		"bad theme":      `{"language":"de","theme":"neon","furigana":false,"sprintCount":20}`,
-		"bad count":      `{"language":"de","theme":"dark","furigana":false,"sprintCount":0}`,
-		"wrong type":     `{"language":"de","theme":"dark","furigana":"no","sprintCount":20}`,
+		"bad language":   `{"language":"jp","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50}`,
+		"bad theme":      `{"language":"de","theme":"neon","furigana":false,"sprintCount":20,"statsWindow":50}`,
+		"bad count":      `{"language":"de","theme":"dark","furigana":false,"sprintCount":0,"statsWindow":50}`,
+		"wrong type":     `{"language":"de","theme":"dark","furigana":"no","sprintCount":20,"statsWindow":50}`,
 		"snake_case key": `{"language":"de","theme":"dark","furigana":false,"sprint_count":20}`,
 	} {
 		srv, path := newSettingsServer(t)

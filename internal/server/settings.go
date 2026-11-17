@@ -19,13 +19,14 @@ type settingsBody struct {
 	Theme       *string `json:"theme"`
 	Furigana    *bool   `json:"furigana"`
 	SprintCount *int    `json:"sprintCount"`
+	StatsWindow *int    `json:"statsWindow"`
 }
 
 func (b settingsBody) settings() (settings.Settings, error) {
-	if b.Language == nil || b.Theme == nil || b.Furigana == nil || b.SprintCount == nil {
-		return settings.Settings{}, errors.New("all fields are required: language, theme, furigana, sprintCount")
+	if b.Language == nil || b.Theme == nil || b.Furigana == nil || b.SprintCount == nil || b.StatsWindow == nil {
+		return settings.Settings{}, errors.New("all fields are required: language, theme, furigana, sprintCount, statsWindow")
 	}
-	s := settings.Settings{Language: *b.Language, Theme: *b.Theme, Furigana: *b.Furigana, SprintCount: *b.SprintCount}
+	s := settings.Settings{Language: *b.Language, Theme: *b.Theme, Furigana: *b.Furigana, SprintCount: *b.SprintCount, StatsWindow: *b.StatsWindow}
 	return s, s.Validate()
 }
 

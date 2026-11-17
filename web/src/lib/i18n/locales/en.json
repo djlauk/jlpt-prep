@@ -346,5 +346,8 @@
   "admin.import.applying": "Importing…",
   "admin.import.done": "Imported: {new} new and {updated} changed questions.",
   "admin.import.checkAgain": "Check again",
-  "admin.import.expired": "This check has expired. Choose the file again."
+  "admin.import.expired": "This check has expired. Choose the file again.",
+  "settings.progress.heading": "Progress",
+  "settings.progress.window": "Answers per section in the main value",
+  "settings.progress.windowHint": "{min} to {max}. Only your most recent answers count, so old mistakes fade out."
 }

@@ -23,7 +23,7 @@ const FileName = "settings.yaml"
 const MaxFileSize = 64 << 10
 
 // Allowed values. Keep in sync with the frontend (i18n LOCALES, theme
-// THEME_PREFERENCES, SPRINT_COUNT_MIN/MAX).
+// THEME_PREFERENCES, SPRINT_COUNT_MIN/MAX, STATS_WINDOW_MIN/MAX).
 var (
 	Languages = []string{"en", "de"}
 	Themes    = []string{"system", "light", "dark"}
@@ -32,6 +32,9 @@ var (
 const (
 	SprintCountMin = 1
 	SprintCountMax = 50
+	// StatsWindow: answers per section in the main progress value.
+	StatsWindowMin = 10
+	StatsWindowMax = 500
 )
 
 // Settings are the user preferences.
@@ -40,11 +43,12 @@ type Settings struct {
 	Theme       string `json:"theme"`
 	Furigana    bool   `json:"furigana"`
 	SprintCount int    `json:"sprintCount"`
+	StatsWindow int    `json:"statsWindow"`
 }
 
 // Defaults apply for a missing file and for every missing or invalid field.
 func Defaults() Settings {
-	return Settings{Language: "en", Theme: "system", Furigana: true, SprintCount: 10}
+	return Settings{Language: "en", Theme: "system", Furigana: true, SprintCount: 10, StatsWindow: 50}
 }
 
 // Validate reports the first invalid field.
@@ -57,6 +61,9 @@ func (s Settings) Validate() error {
 	}
 	if s.SprintCount < SprintCountMin || s.SprintCount > SprintCountMax {
 		return fmt.Errorf("sprint count must be %d to %d, got %d", SprintCountMin, SprintCountMax, s.SprintCount)
+	}
+	if s.StatsWindow < StatsWindowMin || s.StatsWindow > StatsWindowMax {
+		return fmt.Errorf("stats window must be %d to %d, got %d", StatsWindowMin, StatsWindowMax, s.StatsWindow)
 	}
 	return nil
 }
@@ -140,7 +147,8 @@ language: %s
 theme: %s
 furigana: %t
 sprint_count: %d
-`, s.Language, s.Theme, s.Furigana, s.SprintCount)
+stats_window: %d
+`, s.Language, s.Theme, s.Furigana, s.SprintCount, s.StatsWindow)
 }
 
 // Parse reads settings.yaml. Missing fields use defaults silently. Invalid
@@ -203,6 +211,13 @@ func Parse(data []byte) (Settings, []content.Problem) {
 				s.SprintCount = n
 			} else {
 				add(v.Line, "sprint_count must be a whole number from %d to %d, got %q", SprintCountMin, SprintCountMax, v.Value)
+			}
+		case "stats_window":
+			n, err := strconv.Atoi(v.Value)
+			if scalar && v.Tag == "!!int" && err == nil && n >= StatsWindowMin && n <= StatsWindowMax {
+				s.StatsWindow = n
+			} else {
+				add(v.Line, "stats_window must be a whole number from %d to %d, got %q", StatsWindowMin, StatsWindowMax, v.Value)
 			}
 		default:
 			add(k.Line, "unknown field %q", k.Value)

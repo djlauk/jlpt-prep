@@ -18,6 +18,8 @@ export interface Settings {
   furigana: boolean;
   /** Default question count of a sprint. */
   sprintCount: number;
+  /** Answers per section in the main progress value. */
+  statsWindow: number;
 }
 
 export interface SettingsState {

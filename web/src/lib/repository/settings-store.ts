@@ -7,21 +7,29 @@ export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
 export const SPRINT_COUNT_MIN = 1;
 export const SPRINT_COUNT_MAX = 50;
 
+export const STATS_WINDOW_MIN = 10;
+export const STATS_WINDOW_MAX = 500;
+
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   language: DEFAULT_LOCALE,
   theme: DEFAULT_THEME,
   furigana: true,
   sprintCount: 10,
+  statsWindow: 50,
 };
 
 export function isSprintCount(v: unknown): v is number {
   return Number.isInteger(v) && (v as number) >= SPRINT_COUNT_MIN && (v as number) <= SPRINT_COUNT_MAX;
 }
 
+export function isStatsWindow(v: unknown): v is number {
+  return Number.isInteger(v) && (v as number) >= STATS_WINDOW_MIN && (v as number) <= STATS_WINDOW_MAX;
+}
+
 export function isSettings(v: unknown): v is Settings {
   if (typeof v !== 'object' || v === null) return false;
   const o = v as Record<string, unknown>;
-  return isLocale(o['language']) && isThemePreference(o['theme']) && typeof o['furigana'] === 'boolean' && isSprintCount(o['sprintCount']);
+  return isLocale(o['language']) && isThemePreference(o['theme']) && typeof o['furigana'] === 'boolean' && isSprintCount(o['sprintCount']) && isStatsWindow(o['statsWindow']);
 }
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -60,6 +68,7 @@ export class LocalSettingsStore {
       theme: isThemePreference(obj['theme']) ? obj['theme'] : DEFAULT_SETTINGS.theme,
       furigana: typeof obj['furigana'] === 'boolean' ? obj['furigana'] : DEFAULT_SETTINGS.furigana,
       sprintCount: isSprintCount(obj['sprintCount']) ? obj['sprintCount'] : DEFAULT_SETTINGS.sprintCount,
+      statsWindow: isStatsWindow(obj['statsWindow']) ? obj['statsWindow'] : DEFAULT_SETTINGS.statsWindow,
     };
   }
 

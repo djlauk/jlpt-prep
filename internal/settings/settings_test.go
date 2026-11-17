@@ -13,7 +13,8 @@ func TestParseValid(t *testing.T) {
 	if len(problems) != 0 {
 		t.Fatalf("problems: %v", problems)
 	}
-	want := Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 25}
+	// stats_window is missing: older files keep working with the default.
+	want := Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 25, StatsWindow: 50}
 	if s != want {
 		t.Fatalf("got %+v, want %+v", s, want)
 	}
@@ -50,6 +51,8 @@ func TestParseProblems(t *testing.T) {
 		{"sprint too big", "sprint_count: 51\n", "sprint_count must be", 1},
 		{"sprint zero", "sprint_count: 0\n", "sprint_count must be", 1},
 		{"sprint text", "sprint_count: \"10\"\n", "sprint_count must be", 1},
+		{"window too small", "stats_window: 9\n", "stats_window must be", 1},
+		{"window too big", "stats_window: 501\n", "stats_window must be", 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -76,7 +79,7 @@ func TestParseKeepsValidFieldsOfBrokenFile(t *testing.T) {
 }
 
 func TestEncodeParseRoundTrip(t *testing.T) {
-	want := Settings{Language: "de", Theme: "light", Furigana: false, SprintCount: 7}
+	want := Settings{Language: "de", Theme: "light", Furigana: false, SprintCount: 7, StatsWindow: 120}
 	got, problems := Parse(Encode(want))
 	if len(problems) != 0 || got != want {
 		t.Fatalf("round trip = %+v %v, want %+v", got, problems, want)
@@ -88,10 +91,12 @@ func TestValidate(t *testing.T) {
 		t.Fatalf("defaults invalid: %v", err)
 	}
 	for _, s := range []Settings{
-		{Language: "fr", Theme: "system", SprintCount: 10},
-		{Language: "en", Theme: "blue", SprintCount: 10},
-		{Language: "en", Theme: "system", SprintCount: 0},
-		{Language: "en", Theme: "system", SprintCount: 51},
+		{Language: "fr", Theme: "system", SprintCount: 10, StatsWindow: 50},
+		{Language: "en", Theme: "blue", SprintCount: 10, StatsWindow: 50},
+		{Language: "en", Theme: "system", SprintCount: 0, StatsWindow: 50},
+		{Language: "en", Theme: "system", SprintCount: 51, StatsWindow: 50},
+		{Language: "en", Theme: "system", SprintCount: 10, StatsWindow: 9},
+		{Language: "en", Theme: "system", SprintCount: 10, StatsWindow: 501},
 	} {
 		if err := s.Validate(); err == nil {
 			t.Errorf("%+v: want error", s)
@@ -110,7 +115,7 @@ func TestStoreMissingFile(t *testing.T) {
 func TestStoreSaveAndLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
 	st := NewStore(path)
-	want := Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 15}
+	want := Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 15, StatsWindow: 80}
 	state, err := st.Save(want, false)
 	if err != nil {
 		t.Fatal(err)

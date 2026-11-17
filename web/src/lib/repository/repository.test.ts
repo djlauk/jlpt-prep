@@ -100,7 +100,7 @@ class FakeSettingsServer {
   });
 }
 
-const custom: Settings = { language: 'de', theme: 'dark', furigana: false, sprintCount: 20 };
+const custom: Settings = { language: 'de', theme: 'dark', furigana: false, sprintCount: 20, statsWindow: 100 };
 
 describe('RestRepository settings', () => {
   it('reads settings from the server', async () => {

@@ -5,7 +5,14 @@
   import ThemeSwitcher from '../lib/components/ThemeSwitcher.svelte';
   import { i18n } from '../lib/i18n/i18n.svelte';
   import type { LoadProblem, Settings } from '../lib/repository';
-  import { isSprintCount, SPRINT_COUNT_MAX, SPRINT_COUNT_MIN } from '../lib/repository/settings-store';
+  import {
+    isSprintCount,
+    isStatsWindow,
+    SPRINT_COUNT_MAX,
+    SPRINT_COUNT_MIN,
+    STATS_WINDOW_MAX,
+    STATS_WINDOW_MIN,
+  } from '../lib/repository/settings-store';
 
   interface Props {
     settings: Settings;
@@ -29,6 +36,13 @@
 
   function applyCount() {
     if (countOk && count !== settings.sprintCount) onchange({ sprintCount: count });
+  }
+
+  let windowSize = $derived<number>(settings.statsWindow);
+  const windowOk = $derived(isStatsWindow(windowSize));
+
+  function applyWindow() {
+    if (windowOk && windowSize !== settings.statsWindow) onchange({ statsWindow: windowSize });
   }
 </script>
 
@@ -89,6 +103,27 @@
     />
     <span id="{id}-count-hint" class="muted">
       {i18n.t('sprint.setup.countHint', { min: SPRINT_COUNT_MIN, max: SPRINT_COUNT_MAX })}
+    </span>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="{id}-progress">
+  <h2 id="{id}-progress">{i18n.t('settings.progress.heading')}</h2>
+  <div class="field">
+    <label for="{id}-window">{i18n.t('settings.progress.window')}</label>
+    <input
+      id="{id}-window"
+      type="number"
+      min={STATS_WINDOW_MIN}
+      max={STATS_WINDOW_MAX}
+      step="1"
+      bind:value={windowSize}
+      oninput={applyWindow}
+      aria-invalid={!windowOk}
+      aria-describedby="{id}-window-hint"
+    />
+    <span id="{id}-window-hint" class="muted">
+      {i18n.t('settings.progress.windowHint', { min: STATS_WINDOW_MIN, max: STATS_WINDOW_MAX })}
     </span>
   </div>
 </section>
