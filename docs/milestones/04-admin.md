@@ -1,6 +1,6 @@
 # Milestone 4: Admin UI
 
-**Status:** in progress (4a done, 4b next)
+**Status:** in progress (4a done, 4b in review)
 
 Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 5, 6, and 9.
 
@@ -73,8 +73,8 @@ Three parts, one branch each. Each part is merged before the next starts.
 4b:
 
 - [ ] Creating, changing, and deleting a question (with confirmation), then reloading, shows consistent data.
-- [ ] Comments and key order of a hand-edited set survive an edit in the admin UI (Go test with the sample set).
-- [ ] Malicious media file names are rejected (tests).
+- [x] Comments and key order of a hand-edited set survive an edit in the admin UI (Go test with the sample set).
+- [x] Malicious media file names are rejected (tests).
 - [ ] Orphaned media are listed correctly and can be deleted after confirmation.
 
 4c:
@@ -105,3 +105,18 @@ Found during the work:
 - A header switch that fails to save (broken file) still applies for the visit; the settings page shows why. The app starts with defaults if the backend is unreachable.
 - `Checkbox` was added in 4a (settings page) instead of 4b.
 - `go tool task` is blocked by a Windows Application Control policy on this machine (the `task.exe` built into the Go cache). Checks ran as the plain commands from `docs/developers.md`.
+
+Found during the work (4b):
+
+- Round trip of the sample set through the writer is byte-identical (test), so untouched parts of a file never change.
+- Request bodies are JSON in the YAML field names (`default_language`), parsed straight into YAML nodes so key order (language maps) is kept. Duplicate JSON keys are rejected.
+- Validation compares problems by message, not line (lines shift). The edited item must be free of problems; problems elsewhere in the file don't block. A new set may have no questions yet; editing its header still works.
+- Revision in `If-Match`; missing gives 428. Error bodies carry a `code` for the UI.
+- Set file names: any name the loader reads, without folders, `..`, or characters Windows forbids (`Woche 3.yaml` works). New sets get a suggested slug name.
+- Items with a missing, invalid, or doubled `id` and files with YAML syntax errors are read only in the app.
+- The last question of a group can't be deleted (delete the group). Deleting the last question of a set is rejected by validation (the set would be empty).
+- The server never renames media; it rejects invalid names. The UI suggests a clean name (`sanitizeMediaName`). Uploads are checked by content (magic bytes); SVG must be script-free.
+- Media usage is scanned from the raw files, so broken items still protect their media. While any set has a syntax error, media can't be deleted.
+- Values appended to a flow list take the quoting of their neighbours (`[a, b]` stays unquoted).
+- Ordering alternatives are edited as token numbers (`2 1 3 4`) with a live preview.
+- Output uses LF line ends; files with other indentation are normalized on their first edit.

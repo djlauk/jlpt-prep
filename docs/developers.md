@@ -125,9 +125,11 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   src/App.svelte       app root: settings, theme, language
   src/pages/           pages (Home, Sprint, Library, Settings)
   src/pages/sprint/    sprint phases (setup, run, result) and their state
-  src/lib/components/  base components (Button, Select, Checkbox, Dialog, AudioPlayer, Kbd, AppShell, switchers)
+  src/pages/admin/     admin views below #/library (set page, item page)
+  src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
+  src/lib/admin/       admin form model (pure, Vitest), form parts, media upload
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/router/      hash router (#/, #/sprint, #/library, #/settings)
+  src/lib/router/      hash router (#/, #/sprint, #/library, #/settings; parameters after the route)
   src/lib/session/     session logic: selection, shuffling, answers, events (pure, Vitest)
   src/lib/sprint/      question views (choice, ordering, material, reveal), key bindings
   src/lib/i18n/        UI texts (locales/*.json) and lookup with English fallback
@@ -256,7 +258,8 @@ Changes sets and media (`internal/editor`). Server mode only.
 - Svelte 5 runes only. TypeScript `strict`.
 - **Data access only through the repository** (`src/lib/repository`). Components get it with `getRepository()` from context. ESLint forbids `fetch` everywhere else.
 - `Repository.detectBackend()` is the feature detection for server mode.
-- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav.
+- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav. Segments after the route are parameters (`router.params`, each URI-encoded; build links with `routeHref(route, ...params)`).
+- Admin (`src/lib/admin`, `src/pages/admin`): `#/library/<set>` set page, `#/library/<set>/<id>` edit, `#/library/<set>/+question`, `#/library/<set>/+group`, `#/library/<set>/<group>/+question` (`view.ts`). Forms work on raw item data (YAML field names): `model.ts` converts to form state and back, leaving out empty fields. Validation stays on the server; the forms show its problems. Every write sends the last `revision`; on 409 the item page offers to load the latest file and save the form again. Form controls use the `.control` class from `base.css`.
 - Text with furigana: always render with `<Furigana text={...} />`, never `{@html}`. Without `show` it follows the global toggle (`furiganaPreference`, synced from settings in `App.svelte`).
 - User settings (theme, language, furigana, sprint count) go through `getSettings()`/`saveSettings()`; `RestRepository` uses `api/settings` (`settings.yaml`). `App.svelte` holds them, applies changes at once, and saves in the background. A failed save keeps the change for the visit; `#/settings` explains it. The setup page saves the last used question count as the new default.
 - Migration: milestones 1 to 3 kept settings in `localStorage` (`jlpt.settings`). `getSettings()` writes them to the server once if it has no `settings.yaml`, then removes the key. If the file exists, the key is just removed. If the write fails, the key stays and the next start tries again. `LocalSettingsStore` stays for static mode.

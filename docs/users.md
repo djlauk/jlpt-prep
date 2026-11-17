@@ -50,6 +50,35 @@ Questions live in YAML files in `data/sets/`, one file per set. Images and audio
 - **Changed a file?** Click **Reload**. No restart needed.
 - **Mistakes in a file?** They show at the top of **Question sets** with file, line, and reason. Only the broken parts are skipped; everything else still loads. Your files are never changed. The start page shows a hint when there are problems.
 
+### Editing in the app
+
+Open **Question sets** and click a set's title.
+
+- **Set details:** title, level, default section, and default language. **Save** stores them.
+- **Questions:** the table shows every question and group. Filter by section, level, explanation language, or tag. **Missing translations only** finds questions whose explanation lacks a language the set uses.
+- **Add question** or **Add group** opens a form. A group holds shared material (a reading text, an image, or audio) and its questions; it starts with one question, add more with **Add question to group**.
+- **Edit** opens the same form. Furigana written as `漢字[かんじ]` shows as a preview right below the field.
+- **Delete** asks first. Deleting a whole set moves its file to `data/backups/`, so nothing is lost.
+- **New set** (on **Question sets**) creates a new file. Its file name can't be changed later.
+
+Saving checks everything, just like loading. If something is wrong, nothing is saved and the form lists what to fix.
+
+Your files stay yours: comments, order, and formatting of everything you didn't change are kept. Edited the file by hand while the form was open? The app notices, saves nothing, and lets you load the latest file and save your changes on top.
+
+Some things can only be fixed in the file itself: a file with a YAML syntax error, or a question without a valid or with a doubled `id`. The app shows them as read only.
+
+### Images and audio
+
+The **Media** section on **Question sets** lists every file in `data/media/` and which questions use it.
+
+- **Upload file:** PNG, JPEG, WebP, SVG (images, up to 10 MB), MP3 or OGG (audio, up to 50 MB). The app suggests a clean file name; you can change it.
+- **Same name, different file?** The app asks: save under a new name, or replace the existing file. It never replaces silently.
+- **Not used** files can be deleted. The app asks first.
+
+You can also upload right in a question form, next to **Image** or **Audio**.
+
+### Writing questions by hand
+
 Writing your own questions: see the [question format](question-format.md). Every question needs a new ID; get some with:
 
 ```powershell
