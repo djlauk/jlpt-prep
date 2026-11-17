@@ -17,6 +17,7 @@
   import { router } from './lib/router/router.svelte';
   import Home from './pages/Home.svelte';
   import Library from './pages/Library.svelte';
+  import AdminRoute from './pages/admin/AdminRoute.svelte';
   import SettingsPage from './pages/Settings.svelte';
   import Sprint from './pages/Sprint.svelte';
 
@@ -78,7 +79,11 @@
   {#if router.route === 'sprint'}
     <Sprint {settings} onsettings={update} />
   {:else if router.route === 'library'}
-    <Library />
+    {#if router.params.length === 0}
+      <Library />
+    {:else}
+      <AdminRoute params={router.params} />
+    {/if}
   {:else if router.route === 'settings'}
     <SettingsPage
       {settings}

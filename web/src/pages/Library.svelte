@@ -3,8 +3,53 @@
   import Furigana from '../lib/furigana/Furigana.svelte';
   import { i18n } from '../lib/i18n/i18n.svelte';
   import { getRepository, SECTIONS, type Library, type LoadProblem, type SetSummary } from '../lib/repository';
+  import { errorInfo, type ErrorInfo } from '../lib/admin/errors';
+  import { takeFlash } from '../lib/admin/flash.svelte';
+  import MediaManager from '../lib/admin/MediaManager.svelte';
+  import { isValidSetName, LEVELS, suggestSetName } from '../lib/admin/model';
+  import ProblemList from '../lib/admin/ProblemList.svelte';
+  import Dialog from '../lib/components/Dialog.svelte';
+  import Field from '../lib/components/Field.svelte';
+  import TextField from '../lib/components/TextField.svelte';
+  import { router, routeHref } from '../lib/router/router.svelte';
 
   const repository = getRepository();
+
+  const flashMessage = takeFlash();
+
+  // New set dialog. The file name follows the title until edited by hand.
+  let creating = $state(false);
+  let newTitle = $state('');
+  let newName = $state('');
+  let nameEdited = $state(false);
+  let newLevel = $state('N4');
+  let newLanguage = $state('en');
+  let createError = $state<ErrorInfo | null>(null);
+  const suggestedName = $derived(nameEdited ? newName : suggestSetName(newTitle));
+  const nameOk = $derived(isValidSetName(suggestedName));
+
+  function openCreate() {
+    newTitle = '';
+    newName = '';
+    nameEdited = false;
+    newLanguage = i18n.locale;
+    createError = null;
+    creating = true;
+  }
+
+  async function createSet(e?: SubmitEvent) {
+    e?.preventDefault();
+    if (!nameOk || newTitle.trim() === '') return;
+    createError = null;
+    try {
+      const name = suggestedName;
+      await repository.createSet(name, { title: newTitle.trim(), level: newLevel, default_language: newLanguage.trim() });
+      creating = false;
+      router.go('library', name);
+    } catch (err) {
+      createError = errorInfo(err);
+    }
+  }
 
   type State =
     | { kind: 'loading' }
@@ -96,10 +141,11 @@
       <Button onclick={reload} disabled={reloading}>
         {reloading ? i18n.t('library.reloading') : i18n.t('library.reload')}
       </Button>
+      <Button variant="secondary" onclick={openCreate}>{i18n.t('admin.newSet')}</Button>
       <span class="muted">{i18n.t('library.loadedAt', { time: formatTime(current.library.loadedAt) })}</span>
     </div>
   {/if}
-  <p class="status" role="status">{statusText}</p>
+  <p class="status" role="status">{statusText || flashMessage}</p>
 </section>
 
 {#if current.kind === 'loading'}
@@ -120,7 +166,11 @@
         {#each problems as p, i (i)}
           <li>
             <span class="where">
-              <code>{p.file}</code>
+              {#if isValidSetName(p.file)}
+                <a href={routeHref('library', p.file)}><code>{p.file}</code></a>
+              {:else}
+                <code>{p.file}</code>
+              {/if}
               <span class="muted">
                 {p.line > 0 ? i18n.t('library.problems.line', { line: p.line }) : i18n.t('library.problems.wholeFile')}
               </span>
@@ -173,7 +223,7 @@
           <tbody>
             {#each sets as set (set.id)}
               <tr>
-                <td><Furigana text={set.title} /></td>
+                <td><a href={routeHref('library', set.id)}><Furigana text={set.title} /></a></td>
                 <td><code>{set.id}</code></td>
                 <td>{set.level}</td>
                 <td class="num">{set.questionCount}</td>
@@ -186,9 +236,56 @@
       </div>
     {/if}
   </section>
+
+  <MediaManager />
 {/if}
 
+<Dialog open={creating} title={i18n.t('admin.newSet')} oncancel={() => (creating = false)}>
+  <form class="create" onsubmit={createSet}>
+    <TextField label={i18n.t('admin.header.title')} bind:value={newTitle} required />
+    <Field label={i18n.t('admin.newSetFile')} hint={i18n.t('admin.newSetFileHint')} error={nameOk || suggestedName === '' ? undefined : i18n.t('admin.newSetFileBad')}>
+      {#snippet children(id, describedby)}
+        <input
+          {id}
+          class="control"
+          value={suggestedName}
+          oninput={(e) => {
+            nameEdited = true;
+            newName = e.currentTarget.value;
+          }}
+          aria-describedby={describedby}
+          aria-invalid={!nameOk}
+        />
+      {/snippet}
+    </Field>
+    <Field label={i18n.t('admin.q.level')}>
+      {#snippet children(id)}
+        <select {id} class="control" bind:value={newLevel}>
+          {#each LEVELS as l (l)}<option value={l}>{l}</option>{/each}
+        </select>
+      {/snippet}
+    </Field>
+    <TextField label={i18n.t('admin.header.language')} bind:value={newLanguage} hint={i18n.t('admin.header.languageHint')} />
+    {#if createError}
+      <div role="alert">
+        <p>{createError.message}</p>
+        {#if createError.problems.length > 0}<ProblemList problems={createError.problems} />{/if}
+      </div>
+    {/if}
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+  </form>
+  {#snippet actions()}
+    <Button onclick={() => createSet()} disabled={!nameOk || newTitle.trim() === ''}>{i18n.t('admin.create')}</Button>
+    <Button variant="secondary" onclick={() => (creating = false)}>{i18n.t('admin.cancel')}</Button>
+  {/snippet}
+</Dialog>
+
 <style>
+  .create {
+    display: grid;
+    gap: var(--space-4);
+  }
+
   .intro h1 {
     margin-top: 0;
     font-size: var(--font-size-xl);
