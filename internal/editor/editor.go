@@ -69,6 +69,8 @@ type Options struct {
 type Editor struct {
 	opts Options
 	mu   sync.Mutex
+	// imports holds staged imports by token (guarded by mu).
+	imports map[string]*staged
 }
 
 // New returns an Editor.
@@ -76,7 +78,7 @@ func New(opts Options) *Editor {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
-	return &Editor{opts: opts}
+	return &Editor{opts: opts, imports: map[string]*staged{}}
 }
 
 // RawSet is one set file as written, without defaults applied, for editing.
@@ -182,7 +184,11 @@ func (e *Editor) parseOptions() content.ParseOptions {
 }
 
 func (e *Editor) problems(name string, data []byte) []content.Problem {
-	_, p := content.ParseSet(name, data, e.parseOptions())
+	return problemsWith(name, data, e.parseOptions())
+}
+
+func problemsWith(name string, data []byte, opts content.ParseOptions) []content.Problem {
+	_, p := content.ParseSet(name, data, opts)
 	if p == nil {
 		p = []content.Problem{}
 	}
@@ -384,7 +390,11 @@ func (e *Editor) reload() {
 // problem in the focused item. Problems the file already had elsewhere do
 // not block. Problems are compared by message: line numbers shift.
 func (e *Editor) validate(name string, before, after []byte, focus string) error {
-	oldP, newP := e.problems(name, before), e.problems(name, after)
+	return validateWith(e.parseOptions(), name, before, after, focus)
+}
+
+func validateWith(opts content.ParseOptions, name string, before, after []byte, focus string) error {
+	oldP, newP := problemsWith(name, before, opts), problemsWith(name, after, opts)
 	seen := map[string]int{}
 	for _, p := range oldP {
 		seen[p.Message]++

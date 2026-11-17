@@ -111,32 +111,39 @@ func (e *Editor) references() (map[string][]MediaUse, []string, error) {
 			unscanned = append(unscanned, name)
 			continue
 		}
-		var walk func(n *yaml.Node, id string)
-		walk = func(n *yaml.Node, id string) {
-			n = deref(n)
-			switch n.Kind {
-			case yaml.MappingNode:
-				if v := itemID(n); v != "" {
-					id = v
-				}
-				for i := 0; i+1 < len(n.Content); i += 2 {
-					k := deref(n.Content[i]).Value
-					if k == "image" || k == "audio" {
-						if f := mapGet(n.Content[i+1], "file"); f != nil && f.Kind == yaml.ScalarNode {
-							refs[f.Value] = append(refs[f.Value], MediaUse{Set: name, ID: id})
-						}
-					}
-					walk(n.Content[i+1], id)
-				}
-			case yaml.SequenceNode:
-				for _, c := range n.Content {
-					walk(c, id)
-				}
-			}
-		}
-		walk(doc.Content[0], "")
+		walkMedia(doc.Content[0], "", func(file *yaml.Node, id string) {
+			refs[file.Value] = append(refs[file.Value], MediaUse{Set: name, ID: id})
+		})
 	}
 	return refs, unscanned, nil
+}
+
+// walkMedia calls fn for every image and audio file scalar below n, with the
+// ID of the innermost item around it ("" outside items or without an ID).
+func walkMedia(n *yaml.Node, id string, fn func(file *yaml.Node, id string)) {
+	n = deref(n)
+	if n == nil {
+		return
+	}
+	switch n.Kind {
+	case yaml.MappingNode:
+		if v := itemID(n); v != "" {
+			id = v
+		}
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			k := deref(n.Content[i]).Value
+			if k == "image" || k == "audio" {
+				if f := mapGet(n.Content[i+1], "file"); f != nil && f.Kind == yaml.ScalarNode {
+					fn(f, id)
+				}
+			}
+			walkMedia(n.Content[i+1], id, fn)
+		}
+	case yaml.SequenceNode:
+		for _, c := range n.Content {
+			walkMedia(c, id, fn)
+		}
+	}
 }
 
 // OnConflict tells Upload what to do when the name exists with other content.
@@ -213,9 +220,9 @@ func (e *Editor) Upload(name string, r io.Reader, onConflict OnConflict) (*Uploa
 		return &UploadResult{Name: name, Reused: true}, nil
 	case onConflict == ConflictReplace:
 	case onConflict == ConflictRename:
-		name = e.freeName(name)
+		name = e.freeName(name, nil)
 	default:
-		return nil, &MediaConflictError{Name: name, Suggestion: e.freeName(name)}
+		return nil, &MediaConflictError{Name: name, Suggestion: e.freeName(name, nil)}
 	}
 	if err := fsutil.WriteFileAtomic(filepath.Join(e.opts.MediaDir, name), data); err != nil {
 		return nil, err
@@ -224,13 +231,14 @@ func (e *Editor) Upload(name string, r io.Reader, onConflict OnConflict) (*Uploa
 	return &UploadResult{Name: name}, nil
 }
 
-// freeName returns name-2.ext, name-3.ext, ... whichever does not exist.
-func (e *Editor) freeName(name string) string {
+// freeName returns name-2.ext, name-3.ext, ... whichever does not exist
+// and is not taken.
+func (e *Editor) freeName(name string, taken map[string]bool) string {
 	ext := path.Ext(name)
 	base := strings.TrimSuffix(name, ext)
 	for i := 2; ; i++ {
 		cand := fmt.Sprintf("%s-%d%s", base, i, ext)
-		if _, err := os.Stat(filepath.Join(e.opts.MediaDir, cand)); errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Stat(filepath.Join(e.opts.MediaDir, cand)); errors.Is(err, os.ErrNotExist) && !taken[cand] {
 			return cand
 		}
 	}
