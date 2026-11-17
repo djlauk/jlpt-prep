@@ -37,6 +37,7 @@ Open **Settings** in the top menu:
 - **Theme:** System, Light, or Dark.
 - **Show furigana:** readings above kanji.
 - **Default number of questions** for a sprint.
+- **Answers per section in the main value** on **Progress** (default 50).
 
 Furigana, theme, and language are also at the top right of every page. Changes apply right away.
 
@@ -141,6 +142,24 @@ Everything works without a mouse. Shortcuts are shown on the buttons.
 
 ## Your progress
 
+Open **Progress** in the top menu.
+
+- **Each section** shows how many of your **last 50 answers** were right. Old mistakes fade out as you get better. The all-time value is shown below, as side information. You can change the 50 on **Settings**.
+- **Not enough data yet?** A value shows from 10 answers.
+- **Correct, wrong, and "don't know"** are counted separately. "Don't know" counts like wrong in the value. Questions you left open don't count at all.
+- **Solid, shaky, new:** every question has a state. Three right in a row make it solid. A wrong answer makes it shaky; "don't know" makes it new again.
+- **Trend:** a small chart per section shows the last 8 weeks.
+- **Weakest tags** and **Questions to practise** show where to look next. For a question you keep getting wrong, you see which wrong option you picked most often. Click a question to open it.
+- **Sessions** lists your past sprints.
+- Practised with feedback after each question and at the end? Use the **Feedback** filter to look at them separately.
+
+Answers to questions you deleted still count for their section. The page says how many there are.
+
+### Your answers file
+
 Every answer is saved in `data/progress/events.jsonl`. The app only ever adds to this file; it never changes or deletes anything in it. If a line in it gets damaged (for example by hand editing), the app skips it and lists it under **Question sets**.
 
-Coming soon: statistics, mini exams, and full exams.
+- **Export progress** (on **Progress**) saves a copy of that file.
+- **Reset progress** starts from zero. The app asks first, then moves the file to `data/backups/`. Nothing is deleted, and you can put the file back by hand. After a reset, all questions count as unseen again.
+
+Coming soon: mini exams and full exams.

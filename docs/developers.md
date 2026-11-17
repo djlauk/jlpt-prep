@@ -123,14 +123,15 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   public/              copied as-is into the build (favicon.svg)
   src/main.ts          bootstrap: repository, settings, mount
   src/App.svelte       app root: settings, theme, language
-  src/pages/           pages (Home, Sprint, Library, Settings)
+  src/pages/           pages (Home, Sprint, Progress, Library, Settings)
   src/pages/sprint/    sprint phases (setup, run, result) and their state
   src/pages/admin/     admin views below #/library (set page, item page)
   src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
   src/lib/admin/       admin form model (pure, Vitest), form parts, media upload, export and import
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/router/      hash router (#/, #/sprint, #/library, #/settings; parameters after the route)
+  src/lib/router/      hash router (#/, #/sprint, #/progress, #/library, #/settings; parameters after the route)
   src/lib/session/     session logic: selection, shuffling, answers, events (pure, Vitest)
+  src/lib/stats/       progress calculations from raw events (pure, Vitest), section card, trend chart
   src/lib/sprint/      question views (choice, ordering, material, reveal), key bindings
   src/lib/i18n/        UI texts (locales/*.json) and lookup with English fallback
   src/lib/repository/  data access interface + REST implementation
@@ -169,12 +170,12 @@ docs/                  SPEC, milestones, guides
 
 ### Settings
 
-`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50).
+`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50), `stats_window` (10 to 500, default 50).
 
 - Missing file or missing keys: defaults. Invalid values and unknown keys are problems; that field uses its default, the others still apply.
 - A file with problems is never overwritten without `?overwrite=true`.
 - Written atomically by the app. Comments are not kept.
-- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`). Keep both in sync.
+- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`, `STATS_WINDOW_MIN/MAX`). Keep both in sync.
 
 ### Admin API
 
@@ -269,6 +270,23 @@ Changes sets and media (`internal/editor`). Server mode only.
 - The server does not check answers against questions: questions may change or disappear later.
 - **Writing:** one batch per session at its end (`Session.conclude`). Discarding an aborted session writes nothing.
 - **Seen** (for selection) = any event with a result other than `unanswered`.
+- **Export:** `GET /api/progress/export` sends the file byte for byte (`jlpt-progress-YYYYMMDD.jsonl`), corrupt lines included.
+- **Reset:** `POST /api/progress/reset` with `{"confirm": true}` moves the file to `backups/<UTC time>-events.jsonl` (`-2`, `-3`, … within the same second) under the log's lock. Response `{backup}`, empty when there was no file. The only way the file ever leaves `progress/`; nothing is deleted.
+
+### Progress
+
+Computed in the frontend (`src/lib/stats/stats.ts`) from all events and the current sets, on every visit. Nothing is stored (SPEC §12). Rules:
+
+- **Counted** answers: `correct`, `wrong`, `unknown`. `unanswered` never counts. `unknown` counts like `wrong` in a rate and is shown separately.
+- Events are sorted by `ts` (ties keep file order). The mode and feedback filter applies to everything on the page.
+- **Section value:** share correct of the last `stats_window` counted answers of the section. The all-time share is side information.
+- **Minimum:** a rate needs 10 counted answers (`MIN_ANSWERS`), else "not enough data yet". Applies to section values, trend weeks, and tags.
+- **Question state** from the question's counted answers: none or last `unknown`: new; last `wrong`: shaky; last `correct`: solid after 3 in a row (`SOLID_STREAK`), else shaky. Unanswered questions of the current sets count as new.
+- **Trend:** the last 8 weeks, Monday 00:00 to Monday 00:00 in local time, per section.
+- **Orphaned** answers (question no longer in any set) count for their section (the event carries it), but not for states, tags, or weak questions.
+- **Weak tags:** a question's tags plus its group's; share correct of the tag's last `stats_window` answers; at least 10; lowest first, top 5.
+- **Weak questions:** existing questions not solid but answered, latest first, top 10. "Picked instead": the wrong option chosen most often (choice questions; ties go to the most recent).
+- Charts are inline SVG marked `aria-hidden`; each has a visually hidden table with the same values.
 
 ### Frontend
 
