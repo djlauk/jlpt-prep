@@ -1,6 +1,6 @@
 # Milestone 5: Tracking
 
-**Status:** in review
+**Status:** done
 
 Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 11 and 12.
 
@@ -52,10 +52,10 @@ Branch: `m5-tracking`.
 ## Acceptance criteria
 
 - [x] Calculations are tested with Vitest using fixed event sequences: window behavior, state transitions, minimum count, weekly trend with week boundaries, mode filter, orphaned answers (`stats.test.ts`).
-- [ ] Old failures drop out of the main metric. Vitest (`lets old failures drop out as new answers come in`); to be checked by the user in the browser.
+- [x] Old failures drop out of the main metric. Vitest (`lets old failures drop out as new answers come in`); checked by the user in the browser.
 - [x] Reset creates a backup first. Nothing is silently deleted. Go tests (`TestResetMovesFileToBackups`, `TestProgressExportAndReset`) and a run of the real binary.
 - [x] Export delivers a file matching the content of `events.jsonl`. Go tests and a run of the real binary (byte-identical).
-- [ ] The progress page works fully by keyboard; charts can be read without seeing them (hidden table with the values). To be checked by the user.
+- [x] The progress page works fully by keyboard; charts can be read without seeing them (hidden table with the values). Checked by the user.
 
 ## Assumptions
 
