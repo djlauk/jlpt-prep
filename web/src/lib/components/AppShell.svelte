@@ -16,6 +16,7 @@
   const nav: { route: Route; label: MessageKey }[] = [
     { route: 'home', label: 'nav.home' },
     { route: 'sprint', label: 'nav.sprint' },
+    { route: 'progress', label: 'nav.progress' },
     { route: 'library', label: 'nav.library' },
     { route: 'settings', label: 'nav.settings' },
   ];

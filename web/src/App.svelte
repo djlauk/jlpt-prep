@@ -17,6 +17,7 @@
   import { router } from './lib/router/router.svelte';
   import Home from './pages/Home.svelte';
   import Library from './pages/Library.svelte';
+  import Progress from './pages/Progress.svelte';
   import AdminRoute from './pages/admin/AdminRoute.svelte';
   import SettingsPage from './pages/Settings.svelte';
   import Sprint from './pages/Sprint.svelte';
@@ -84,6 +85,8 @@
     {:else}
       <AdminRoute params={router.params} />
     {/if}
+  {:else if router.route === 'progress'}
+    <Progress statsWindow={settings.statsWindow} />
   {:else if router.route === 'settings'}
     <SettingsPage
       {settings}

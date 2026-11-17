@@ -171,6 +171,17 @@ export class RestRepository implements Repository {
     await this.#json('admin/media/' + encodeURIComponent(name), 'DELETE');
   }
 
+  async exportProgress(): Promise<ExportFile> {
+    const res = await this.#request('progress/export', 'GET', {});
+    return { name: progressExportName(new Date()), data: await res.blob() };
+  }
+
+  async resetProgress(): Promise<string | null> {
+    const body = await this.#json('progress/reset', 'POST', { confirm: true });
+    if (!isObject(body) || typeof body['backup'] !== 'string') throw new RepositoryError('unexpected response from api/progress/reset');
+    return body['backup'] === '' ? null : body['backup'];
+  }
+
   async exportSets(sets: string[], format: 'zip' | 'yaml' = 'zip'): Promise<ExportFile> {
     const q = new URLSearchParams(sets.map((s) => ['set', s]));
     if (format === 'yaml') q.set('format', 'yaml');
@@ -248,8 +259,16 @@ export function exportName(sets: string[], format: 'zip' | 'yaml', now: Date): s
   const first = sets[0] ?? 'sets';
   if (format === 'yaml') return first;
   if (sets.length === 1) return first.replace(/\.ya?ml$/, '') + '.zip';
-  const d = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-  return `jlpt-sets-${d}.zip`;
+  return `jlpt-sets-${ymd(now)}.zip`;
+}
+
+/** File name of a progress export, as the server names it. */
+export function progressExportName(now: Date): string {
+  return `jlpt-progress-${ymd(now)}.jsonl`;
+}
+
+function ymd(d: Date): string {
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function adminSet(set: string): string {

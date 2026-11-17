@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRepository } from './index';
-import { detectBackend, exportName, RestRepository, type FetchFn } from './rest';
+import { detectBackend, exportName, progressExportName, RestRepository, type FetchFn } from './rest';
 import { DEFAULT_SETTINGS, LocalSettingsStore, SETTINGS_STORAGE_KEY } from './settings-store';
 import { RepositoryError, type Settings } from './types';
 
@@ -515,5 +515,31 @@ describe('RestRepository export and import', () => {
     const { repo } = repoWith(jsonResponse({ token: 't' }), jsonResponse({ error: 'changed', code: 'stale' }, 409));
     await expect(repo.previewImport(new Blob(['x']), 'a.yaml')).rejects.toBeInstanceOf(RepositoryError);
     await expect(repo.applyImport('t', { validOnly: false, media: {} })).rejects.toMatchObject({ details: { code: 'stale' } });
+  });
+});
+
+describe('RestRepository progress', () => {
+  function repoWith(...responses: Response[]) {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(responses.shift() ?? jsonResponse({}, 500)));
+    return { repo: new RestRepository(fetchFn, new LocalSettingsStore(null)), fetchFn };
+  }
+
+  it('exports the events file', async () => {
+    const { repo, fetchFn } = repoWith(new Response('{"v":1}\n', { status: 200 }));
+    const file = await repo.exportProgress();
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/progress/export');
+    expect(file.name).toBe(progressExportName(new Date()));
+    expect(await file.data.text()).toBe('{"v":1}\n');
+    expect(progressExportName(new Date(2026, 0, 5))).toBe('jlpt-progress-20260105.jsonl');
+  });
+
+  it('resets with confirmation and returns the backup name', async () => {
+    const { repo, fetchFn } = repoWith(jsonResponse({ backup: '20261117-083000-events.jsonl' }), jsonResponse({ backup: '' }));
+    await expect(repo.resetProgress()).resolves.toBe('20261117-083000-events.jsonl');
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(url).toBe('api/progress/reset');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(String(init?.body))).toEqual({ confirm: true });
+    await expect(repo.resetProgress()).resolves.toBeNull();
   });
 });

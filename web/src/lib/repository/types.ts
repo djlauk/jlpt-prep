@@ -198,6 +198,13 @@ export interface Repository extends AdminRepository {
   listEvents(): Promise<EventLog>;
   /** Appends one session's events. All or nothing. */
   appendEvents(events: AnswerEvent[]): Promise<void>;
+  /** The events file as it is (progress export). */
+  exportProgress(): Promise<ExportFile>;
+  /**
+   * Starts progress anew. The events file is kept as a backup; returns its
+   * name, or null when there was nothing to reset.
+   */
+  resetProgress(): Promise<string | null>;
 }
 
 /** Error codes of the admin API (docs/developers.md, "Admin API"). */

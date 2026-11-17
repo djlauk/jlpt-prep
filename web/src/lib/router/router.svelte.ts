@@ -4,7 +4,7 @@
  * parameters, each URI-encoded: #/library/<set>/<item>.
  */
 
-export const ROUTES = ['home', 'sprint', 'library', 'settings'] as const;
+export const ROUTES = ['home', 'sprint', 'progress', 'library', 'settings'] as const;
 export type Route = (typeof ROUTES)[number];
 
 export interface Location {
