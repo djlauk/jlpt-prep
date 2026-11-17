@@ -34,6 +34,10 @@ func (s *Server) routeAdmin() {
 	s.mux.HandleFunc("GET /api/admin/media", s.handleMediaList)
 	s.mux.HandleFunc("POST /api/admin/media", s.handleUpload)
 	s.mux.HandleFunc("DELETE /api/admin/media/{name}", s.handleDeleteMedia)
+	s.mux.HandleFunc("GET /api/admin/export", s.handleExport)
+	s.mux.HandleFunc("POST /api/admin/import", s.handleImportPreview)
+	s.mux.HandleFunc("POST /api/admin/import/{token}", s.handleImportApply)
+	s.mux.HandleFunc("DELETE /api/admin/import/{token}", s.handleImportDiscard)
 }
 
 // apiError is the body of every admin error. Code lets the UI react.
@@ -61,6 +65,8 @@ func (s *Server) adminError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, apiError{Error: "not found", Code: "not-found"})
 	case errors.Is(err, editor.ErrExists):
 		writeJSON(w, http.StatusConflict, apiError{Error: "a set with this file name exists", Code: "exists"})
+	case errors.Is(err, editor.ErrStale):
+		writeJSON(w, http.StatusConflict, apiError{Error: err.Error(), Code: "stale"})
 	case errors.Is(err, editor.ErrConflict):
 		writeJSON(w, http.StatusConflict, apiError{Error: err.Error(), Code: "revision"})
 	case errors.As(err, &readOnly):
