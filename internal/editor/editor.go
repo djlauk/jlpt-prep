@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -114,14 +113,22 @@ type RawGroup struct {
 	Questions []RawItem `json:"questions"`
 }
 
-var setNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*\.(yaml|yml)$`)
+const maxSetNameLen = 200
 
-const maxSetNameLen = 100
-
-// ValidSetName reports whether name is a plain set file name. It is also
-// the guard against path traversal.
+// ValidSetName reports whether name is a plain set file name the loader
+// reads: no folders, no "..", no characters Windows forbids in file names.
+// It is also the guard against path traversal.
 func ValidSetName(name string) bool {
-	return len(name) <= maxSetNameLen && setNamePattern.MatchString(name) && !strings.Contains(name, "..")
+	if len(name) > maxSetNameLen || !content.IsSetFile(name) || strings.Contains(name, "..") ||
+		strings.ContainsAny(name, `/\:*?"<>|`) || strings.TrimSpace(name) != name {
+		return false
+	}
+	for _, r := range name {
+		if r < 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	return true
 }
 
 func revision(data []byte) string {
