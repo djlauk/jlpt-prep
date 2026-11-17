@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRepository } from './index';
-import { detectBackend, RestRepository, type FetchFn } from './rest';
+import { detectBackend, exportName, RestRepository, type FetchFn } from './rest';
 import { DEFAULT_SETTINGS, LocalSettingsStore, SETTINGS_STORAGE_KEY } from './settings-store';
 import { RepositoryError, type Settings } from './types';
 
@@ -450,5 +450,70 @@ describe('RestRepository admin', () => {
     await expect(repo.listMedia()).resolves.toEqual(list);
     await repo.deleteMedia('a b.png');
     expect(fetchFn.mock.calls[1]?.[0]).toBe('api/admin/media/a%20b.png');
+  });
+});
+
+describe('RestRepository export and import', () => {
+  function repoWith(...responses: Response[]) {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(responses.shift() ?? jsonResponse({}, 500)));
+    return { repo: new RestRepository(fetchFn, new LocalSettingsStore(null)), fetchFn };
+  }
+
+  const preview = {
+    token: 't1',
+    expires: '2026-11-17T09:00:00Z',
+    items: [{ id: 'q1', kind: 'question', questions: 1, file: 'a.yaml', line: 6, status: 'new', target: 'a.yaml' }],
+    media: [],
+    missingMedia: [],
+    problems: [],
+    blocked: [],
+    counts: { new: 1, updated: 0, unchanged: 0, skipped: 0 },
+  };
+
+  it('exports chosen sets as a file', async () => {
+    const { repo, fetchFn } = repoWith(new Response('PK zip', { status: 200 }), new Response('schema: 1\n', { status: 200 }));
+    const zip = await repo.exportSets(['week 3.yaml']);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/admin/export?set=week+3.yaml');
+    expect(zip.name).toBe('week 3.zip');
+    expect(await zip.data.text()).toBe('PK zip');
+    const yaml = await repo.exportSets(['a.yaml'], 'yaml');
+    expect(fetchFn.mock.calls[1]?.[0]).toBe('api/admin/export?set=a.yaml&format=yaml');
+    expect(yaml.name).toBe('a.yaml');
+  });
+
+  it('names exports like the server', () => {
+    const now = new Date(2026, 10, 7);
+    expect(exportName(['a.yml'], 'zip', now)).toBe('a.zip');
+    expect(exportName(['a.yaml', 'b.yaml'], 'zip', now)).toBe('jlpt-sets-20261107.zip');
+    expect(exportName(['a.yaml'], 'yaml', now)).toBe('a.yaml');
+  });
+
+  it('reports export errors', async () => {
+    const { repo } = repoWith(jsonResponse({ error: 'not found', code: 'not-found' }, 404));
+    await expect(repo.exportSets(['x.yaml'])).rejects.toMatchObject({ status: 404, details: { code: 'not-found' } });
+  });
+
+  it('previews, applies, and discards an import', async () => {
+    const result = { files: ['a.yaml'], media: [], counts: preview.counts };
+    const { repo, fetchFn } = repoWith(jsonResponse(preview), jsonResponse(result), new Response(null, { status: 204 }));
+    await expect(repo.previewImport(new Blob(['schema: 1']), 'a.yaml')).resolves.toEqual(preview);
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(url).toBe('api/admin/import');
+    expect(init?.method).toBe('POST');
+    expect((init?.body as FormData).get('file')).toBeInstanceOf(Blob);
+
+    await expect(repo.applyImport('t1', { validOnly: true, media: { 'a.png': 'keep-both' } })).resolves.toEqual(result);
+    const [applyUrl, applyInit] = fetchFn.mock.calls[1] ?? [];
+    expect(applyUrl).toBe('api/admin/import/t1');
+    expect(JSON.parse(String(applyInit?.body))).toEqual({ validOnly: true, media: { 'a.png': 'keep-both' } });
+
+    await expect(repo.discardImport('t1')).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls[2]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('rejects a malformed preview and passes on stale', async () => {
+    const { repo } = repoWith(jsonResponse({ token: 't' }), jsonResponse({ error: 'changed', code: 'stale' }, 409));
+    await expect(repo.previewImport(new Blob(['x']), 'a.yaml')).rejects.toBeInstanceOf(RepositoryError);
+    await expect(repo.applyImport('t', { validOnly: false, media: {} })).rejects.toMatchObject({ details: { code: 'stale' } });
   });
 });

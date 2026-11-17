@@ -5,6 +5,10 @@ import {
   type AnswerEvent,
   type AppInfo,
   type EventLog,
+  type ExportFile,
+  type ImportOptions,
+  type ImportPreview,
+  type ImportResult,
   type Library,
   type LoadProblem,
   type MediaList,
@@ -167,13 +171,48 @@ export class RestRepository implements Repository {
     await this.#json('admin/media/' + encodeURIComponent(name), 'DELETE');
   }
 
+  async exportSets(sets: string[], format: 'zip' | 'yaml' = 'zip'): Promise<ExportFile> {
+    const q = new URLSearchParams(sets.map((s) => ['set', s]));
+    if (format === 'yaml') q.set('format', 'yaml');
+    const res = await this.#request('admin/export?' + q.toString(), 'GET', {});
+    return { name: exportName(sets, format, new Date()), data: await res.blob() };
+  }
+
+  async previewImport(file: Blob, name: string): Promise<ImportPreview> {
+    const form = new FormData();
+    form.append('file', file, name);
+    const body = await this.#json('admin/import', 'POST', form);
+    const ok =
+      isObject(body) &&
+      typeof body['token'] === 'string' &&
+      Array.isArray(body['items']) &&
+      Array.isArray(body['media']) &&
+      Array.isArray(body['missingMedia']) &&
+      isProblemList(body['problems']) &&
+      isProblemList(body['blocked']) &&
+      isObject(body['counts']);
+    if (!ok) throw new RepositoryError('unexpected response from api/admin/import');
+    return body as unknown as ImportPreview;
+  }
+
+  async applyImport(token: string, options: ImportOptions): Promise<ImportResult> {
+    const body = await this.#json('admin/import/' + encodeURIComponent(token), 'POST', options);
+    if (!isObject(body) || !Array.isArray(body['files']) || !Array.isArray(body['media']) || !isObject(body['counts'])) {
+      throw new RepositoryError('unexpected response from import');
+    }
+    return body as unknown as ImportResult;
+  }
+
+  async discardImport(token: string): Promise<void> {
+    await this.#request('admin/import/' + encodeURIComponent(token), 'DELETE', {});
+  }
+
   async #json(
     path: string,
     method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
     body?: unknown,
     revision?: string,
   ): Promise<unknown> {
-    let res: Response;
     const headers: Record<string, string> = { Accept: 'application/json' };
     let payload: BodyInit | null = null;
     if (body instanceof FormData) {
@@ -183,18 +222,34 @@ export class RestRepository implements Repository {
       payload = JSON.stringify(body);
     }
     if (revision !== undefined) headers['If-Match'] = `"${revision}"`;
-    try {
-      res = await this.#fetch(API + path, { method, headers, body: payload });
-    } catch (err) {
-      throw new RepositoryError(`network error: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    if (!res.ok) throw await httpError(path, res);
+    const res = await this.#request(path, method, headers, payload);
     try {
       return await res.json();
     } catch {
       throw new RepositoryError(`api/${path}: invalid JSON`, res.status);
     }
   }
+
+  /** Sends a request; throws RepositoryError unless the response is ok. */
+  async #request(path: string, method: string, headers: Record<string, string>, body: BodyInit | null = null): Promise<Response> {
+    let res: Response;
+    try {
+      res = await this.#fetch(API + path, { method, headers, body });
+    } catch (err) {
+      throw new RepositoryError(`network error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (!res.ok) throw await httpError(path, res);
+    return res;
+  }
+}
+
+/** File name of an export, as the server names it. */
+export function exportName(sets: string[], format: 'zip' | 'yaml', now: Date): string {
+  const first = sets[0] ?? 'sets';
+  if (format === 'yaml') return first;
+  if (sets.length === 1) return first.replace(/\.ya?ml$/, '') + '.zip';
+  const d = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+  return `jlpt-sets-${d}.zip`;
 }
 
 function adminSet(set: string): string {

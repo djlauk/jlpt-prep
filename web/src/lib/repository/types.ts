@@ -209,6 +209,7 @@ export type AdminErrorCode =
   | 'invalid'
   | 'media-exists'
   | 'too-large'
+  | 'stale'
   | 'internal';
 
 export interface RepositoryErrorDetails {
@@ -306,6 +307,80 @@ export interface UploadResult {
   reused: boolean;
 }
 
+/** A file to save (export). */
+export interface ExportFile {
+  name: string;
+  data: Blob;
+}
+
+export type ImportItemStatus = 'new' | 'updated' | 'unchanged' | 'skipped';
+
+/** One top-level question or group of an import. */
+export interface ImportItem {
+  /** Empty when missing or invalid. */
+  id: string;
+  kind: 'question' | 'group';
+  /** Number of questions (1 for a question). */
+  questions: number;
+  /** Incoming set file and line. */
+  file: string;
+  line: number;
+  status: ImportItemStatus;
+  /** Local set file it goes to (not for skipped items). */
+  target?: string;
+}
+
+export type ImportMediaStatus = 'new' | 'unchanged' | 'conflict' | 'unused';
+
+export interface ImportMedia {
+  name: string;
+  size: number;
+  status: ImportMediaStatus;
+  /** For conflicts: the name used for "keep both". */
+  suggestion?: string;
+}
+
+/** Counts questions; a group counts its questions. */
+export interface ImportCounts {
+  new: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+}
+
+/** What an import would do. Nothing is written yet. */
+export interface ImportPreview {
+  token: string;
+  expires: string;
+  items: ImportItem[];
+  media: ImportMedia[];
+  /** Referenced, but neither in the import nor in media/. */
+  missingMedia: string[];
+  /** Problems of the import; affected items are skipped. */
+  problems: LoadProblem[];
+  /** Problems the import would cause in local files. Not empty: can't import. */
+  blocked: LoadProblem[];
+  counts: ImportCounts;
+}
+
+/** Resolves a media conflict on import. */
+export type MediaChoice = 'keep-both' | 'replace' | 'skip';
+
+export interface ImportOptions {
+  /** Confirms importing without the skipped items. */
+  validOnly: boolean;
+  /** One choice per media conflict. */
+  media: Record<string, MediaChoice>;
+}
+
+export interface ImportResult {
+  /** Set files written. */
+  files: string[];
+  /** Media files written. */
+  media: string[];
+  counts: ImportCounts;
+}
+
 /** Admin operations (server mode only). */
 export interface AdminRepository {
   getRawSet(set: string): Promise<RawSet>;
@@ -324,4 +399,10 @@ export interface AdminRepository {
   uploadMedia(file: Blob, name: string, onConflict?: OnConflict): Promise<UploadResult>;
   /** Deletes an orphaned media file. */
   deleteMedia(name: string): Promise<void>;
+  /** Sets as ZIP with their media, or one set file as YAML. */
+  exportSets(sets: string[], format?: 'zip' | 'yaml'): Promise<ExportFile>;
+  /** Checks an import file (ZIP or set file) and stages it on the server. */
+  previewImport(file: Blob, name: string): Promise<ImportPreview>;
+  applyImport(token: string, options: ImportOptions): Promise<ImportResult>;
+  discardImport(token: string): Promise<void>;
 }
