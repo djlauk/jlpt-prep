@@ -335,9 +335,17 @@ func mergeSequence(old, nw *yaml.Node) *yaml.Node {
 	for i, c := range nw.Content {
 		if i < len(old.Content) {
 			out.Content = append(out.Content, merge(old.Content[i], c))
-		} else {
-			out.Content = append(out.Content, c)
+			continue
 		}
+		// An added text takes the quoting of its neighbours ([a, b] stays
+		// unquoted); the encoder still quotes where YAML needs it.
+		if len(old.Content) > 0 && c.Kind == yaml.ScalarNode && c.Tag == "!!str" && !strings.Contains(c.Value, "\n") {
+			last := deref(old.Content[len(old.Content)-1])
+			if last.Kind == yaml.ScalarNode && last.Tag == "!!str" && last.Style&(yaml.LiteralStyle|yaml.FoldedStyle) == 0 {
+				c.Style = last.Style
+			}
+		}
+		out.Content = append(out.Content, c)
 	}
 	if out.Style == yaml.FlowStyle {
 		if len(old.Content) == 0 {

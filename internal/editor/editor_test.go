@@ -311,7 +311,7 @@ func TestUpdateGroupKeepsQuestions(t *testing.T) {
 	}
 	after := f.file(t, "sample-n4.yaml")
 	// json.Marshal of a Go map sorts keys; merge keeps the file's order anyway.
-	want := strings.Replace(before, "    tags: [diary]\n", "    tags: [diary, \"weekend\"]\n", 1)
+	want := strings.Replace(before, "    tags: [diary]\n", "    tags: [diary, weekend]\n", 1)
 	if after != want {
 		t.Fatalf("unexpected change:\n%s", diffLines(want, after))
 	}

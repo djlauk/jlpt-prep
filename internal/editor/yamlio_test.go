@@ -178,3 +178,27 @@ func TestMergeFlowEmptyListBecomesBlockForMappings(t *testing.T) {
 		t.Fatalf("got:\n%s\nwant:\n%s", out, want)
 	}
 }
+
+func TestMergeAppendedListItemTakesNeighbourStyle(t *testing.T) {
+	doc, err := parseDoc([]byte("tags: [a, b]\nopts: [\"x\"]\nempty: []\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := doc.Content[0]
+	for key, body := range map[string]string{"tags": `["a","b","c: d","e"]`, "opts": `["x","y"]`, "empty": `["n"]`} {
+		nw, err := jsonNode([]byte(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		mapSet(root, key, merge(mapGet(root, key), nw))
+	}
+	out, err := encodeDoc(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// "c: d" needs quotes in a flow list; the encoder adds them.
+	want := "tags: [a, b, 'c: d', e]\nopts: [\"x\", \"y\"]\nempty: [\"n\"]\n"
+	if string(out) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", out, want)
+	}
+}
