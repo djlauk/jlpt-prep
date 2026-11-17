@@ -1,6 +1,6 @@
 # Milestone 4: Admin UI
 
-**Status:** in progress (4a done, 4b in review)
+**Status:** in progress (4a and 4b done)
 
 Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 5, 6, and 9.
 
@@ -72,10 +72,10 @@ Three parts, one branch each. Each part is merged before the next starts.
 
 4b:
 
-- [ ] Creating, changing, and deleting a question (with confirmation), then reloading, shows consistent data.
+- [x] Creating, changing, and deleting a question (with confirmation), then reloading, shows consistent data. Checked by the user in the browser.
 - [x] Comments and key order of a hand-edited set survive an edit in the admin UI (Go test with the sample set).
 - [x] Malicious media file names are rejected (tests).
-- [ ] Orphaned media are listed correctly and can be deleted after confirmation.
+- [x] Orphaned media are listed correctly and can be deleted after confirmation. Checked by the user in the browser.
 
 4c:
 
@@ -120,3 +120,7 @@ Found during the work (4b):
 - Values appended to a flow list take the quoting of their neighbours (`[a, b]` stays unquoted).
 - Ordering alternatives are edited as token numbers (`2 1 3 4`) with a live preview.
 - Output uses LF line ends; files with other indentation are normalized on their first edit.
+
+## Open follow-ups
+
+- **Status messages ignore a language switch** (found by the user in 4b). Messages such as "… deleted" are translated once, when the action happens, and stored as text (`status` in `MediaManager` and `SetPage`, `flash.message` in `ItemPage` and `SetPage`). Fix: store key and parameters, translate when rendering. Also check the whole UI for other text translated outside the template (for example error texts from `errorInfo`). Planned for 4c, as its own commit.
