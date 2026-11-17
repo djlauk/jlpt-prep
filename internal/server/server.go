@@ -48,6 +48,11 @@ type Options struct {
 	MediaDir string
 	// Events is the answer log. nil disables the events API.
 	Events *events.Log
+	// BackupsDir receives the events file on a progress reset. Empty
+	// disables the reset.
+	BackupsDir string
+	// Now is the clock for backup names. nil uses time.Now.
+	Now func() time.Time
 	// Settings holds the user preferences. nil disables the settings API.
 	Settings *settings.Store
 	// Editor changes sets and media (admin API). nil disables the admin API.
@@ -57,14 +62,16 @@ type Options struct {
 
 // Server serves the API and frontend.
 type Server struct {
-	info     Info
-	log      *slog.Logger
-	mux      *http.ServeMux
-	content  *content.Store
-	mediaDir string
-	events   *events.Log
-	settings *settings.Store
-	editor   *editor.Editor
+	info       Info
+	log        *slog.Logger
+	mux        *http.ServeMux
+	content    *content.Store
+	mediaDir   string
+	events     *events.Log
+	backupsDir string
+	now        func() time.Time
+	settings   *settings.Store
+	editor     *editor.Editor
 }
 
 // New creates a Server.
@@ -73,7 +80,12 @@ func New(opts Options) *Server {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir, events: opts.Events, settings: opts.Settings, editor: opts.Editor}
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
+	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir,
+		events: opts.Events, backupsDir: opts.BackupsDir, now: now, settings: opts.Settings, editor: opts.Editor}
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
 	if s.content != nil {
@@ -85,6 +97,10 @@ func New(opts Options) *Server {
 	if s.events != nil {
 		s.mux.HandleFunc("GET /api/events", s.handleEvents)
 		s.mux.HandleFunc("POST /api/events", s.handleAppendEvents)
+		s.mux.HandleFunc("GET /api/progress/export", s.handleProgressExport)
+		if s.backupsDir != "" {
+			s.mux.HandleFunc("POST /api/progress/reset", s.handleProgressReset)
+		}
 	}
 	if s.editor != nil {
 		s.routeAdmin()

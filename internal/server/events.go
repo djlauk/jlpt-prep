@@ -60,3 +60,43 @@ func (s *Server) handleAppendEvents(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]int{"written": len(req.Events)})
 	}
 }
+
+// handleProgressExport sends events.jsonl as it is.
+func (s *Server) handleProgressExport(w http.ResponseWriter, _ *http.Request) {
+	data, err := s.events.Raw()
+	if err != nil {
+		s.log.Error("export progress", "err", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "events file unreadable"})
+		return
+	}
+	sendFile(w, "jlpt-progress-"+s.now().Format("20060102")+".jsonl", "application/x-ndjson", data)
+}
+
+// resetRequest is the body of POST /api/progress/reset. Confirm guards
+// against an accidental call.
+type resetRequest struct {
+	Confirm bool `json:"confirm"`
+}
+
+// handleProgressReset moves events.jsonl to backups/. Nothing is deleted.
+func (s *Server) handleProgressReset(w http.ResponseWriter, r *http.Request) {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "content type must be application/json"})
+		return
+	}
+	var req resetRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || !req.Confirm {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": `body must be {"confirm": true}`})
+		return
+	}
+	backup, err := s.events.Reset(s.backupsDir, s.now())
+	if err != nil {
+		s.log.Error("reset progress", "err", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "not reset: " + err.Error()})
+		return
+	}
+	s.log.Info("progress reset", "backup", backup)
+	writeJSON(w, http.StatusOK, map[string]string{"backup": backup})
+}

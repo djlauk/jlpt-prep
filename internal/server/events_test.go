@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/djlauk/jlpt-prep/internal/events"
 )
@@ -102,5 +103,61 @@ func TestEventsPostRejects(t *testing.T) {
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("rejected requests wrote the file: %v", err)
+	}
+}
+
+func TestProgressExportAndReset(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "progress", events.FileName)
+	backups := filepath.Join(dir, "backups")
+	now := time.Date(2026, 11, 17, 8, 30, 0, 0, time.UTC)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	srv := New(Options{Events: events.NewLog(path), BackupsDir: backups, Now: func() time.Time { return now }})
+	if rec := post(srv, `{"events":[`+eventJSON+`,`+eventJSON+`]}`, "application/json"); rec.Code != http.StatusOK {
+		t.Fatalf("append = %d %s", rec.Code, rec.Body)
+	}
+	file, _ := os.ReadFile(path)
+
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/progress/export", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != string(file) ||
+		!strings.Contains(rec.Header().Get("Content-Disposition"), "jlpt-progress-20261117.jsonl") {
+		t.Fatalf("export = %d %v", rec.Code, rec.Header())
+	}
+
+	reset := func(body string, headers ...string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		req := newRequest(http.MethodPost, "/api/progress/reset", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		for i := 0; i+1 < len(headers); i += 2 {
+			req.Header.Set(headers[i], headers[i+1])
+		}
+		srv.Handler().ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := reset(`{}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("reset without confirm = %d", rec.Code)
+	}
+	if rec := reset(`{"confirm":true}`, "Sec-Fetch-Site", "cross-site"); rec.Code != http.StatusForbidden {
+		t.Fatalf("cross-site reset = %d", rec.Code)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal("events file gone before a confirmed reset")
+	}
+	rec = reset(`{"confirm":true}`)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "20261117-083000-events.jsonl") {
+		t.Fatalf("reset = %d %s", rec.Code, rec.Body)
+	}
+	backup, err := os.ReadFile(filepath.Join(backups, "20261117-083000-events.jsonl"))
+	if err != nil || string(backup) != string(file) {
+		t.Fatalf("backup differs: %v", err)
+	}
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, newRequest(http.MethodGet, "/api/events", nil))
+	var res events.ReadResult
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil || len(res.Events) != 0 {
+		t.Fatalf("events after reset: %s", rec.Body)
 	}
 }

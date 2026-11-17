@@ -95,12 +95,13 @@ func run() int {
 	}
 
 	srv := server.New(server.Options{
-		Info:     server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
-		Static:   webui.FS(),
-		Content:  store,
-		MediaDir: mediaDir,
-		Events:   events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
-		Settings: settingsStore,
+		Info:       server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
+		Static:     webui.FS(),
+		Content:    store,
+		MediaDir:   mediaDir,
+		Events:     events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
+		BackupsDir: filepath.Join(cfg.DataDir, datadir.Backups),
+		Settings:   settingsStore,
 		Editor: editor.New(editor.Options{
 			SetsDir:    filepath.Join(cfg.DataDir, datadir.Sets),
 			MediaDir:   mediaDir,
