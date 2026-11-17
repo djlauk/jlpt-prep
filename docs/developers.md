@@ -112,7 +112,7 @@ internal/config/       config resolution (CLI > env > file > default)
 internal/content/      set parser, validator, loader, IDs (format: question-format.md)
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
-internal/editor/       admin writes: set files via YAML nodes, media upload and delete
+internal/editor/       admin writes: set files via YAML nodes, media upload and delete, export, import
 internal/events/       progress/events.jsonl: append, read, validation
 internal/fsutil/       atomic file writes (temp file, then rename)
 internal/settings/     settings.yaml: user preferences, validation
@@ -127,7 +127,7 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   src/pages/sprint/    sprint phases (setup, run, result) and their state
   src/pages/admin/     admin views below #/library (set page, item page)
   src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
-  src/lib/admin/       admin form model (pure, Vitest), form parts, media upload
+  src/lib/admin/       admin form model (pure, Vitest), form parts, media upload, export and import
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
   src/lib/router/      hash router (#/, #/sprint, #/library, #/settings; parameters after the route)
   src/lib/session/     session logic: selection, shuffling, answers, events (pure, Vitest)
@@ -194,11 +194,15 @@ Changes sets and media (`internal/editor`). Server mode only.
 | `GET /api/admin/media` | `{files: [{name, kind, size, usedBy: [{set, id}]}], unscanned}`. Empty `usedBy`: orphaned. |
 | `POST /api/admin/media` | `multipart/form-data`: `name`, `onConflict` (empty, `rename`, `replace`), then `file`. Response `{name, reused}`. |
 | `DELETE /api/admin/media/{name}` | Deletes an orphaned file. |
+| `GET /api/admin/export?set=a.yaml&set=b.yaml` | ZIP: `sets/<file>` (original bytes) and `media/<file>` for the media they use. With `format=yaml` (one set): the set file as it is. |
+| `POST /api/admin/import` | `multipart/form-data` with `file` (ZIP or set file). Checks and stages the import; writes nothing. Response: preview with `token` (see below). |
+| `POST /api/admin/import/{token}` | Applies a staged import: `{"validOnly": bool, "media": {"<file>": "keep-both" \| "replace" \| "skip"}}`. Response `{files, media, counts}`. |
+| `DELETE /api/admin/import/{token}` | Drops a staged import. 204. |
 
 - Bodies are JSON in the YAML field names of [`question-format.md`](question-format.md) (`default_language`, not camelCase). Key order is kept.
 - Writes to an existing set need `If-Match: <revision>` (from the last response), else 428. A changed file gives 409.
 - Write responses return the new set (`{set}`), so the client needs no second request.
-- Errors: `{error, code}`. Codes: `bad-request` 400, `not-found` 404, `exists`, `revision`, `read-only`, `media-exists` (with `suggestion`) 409, `invalid` 422 (with `problems`), `too-large` 413, `revision-required` 428.
+- Errors: `{error, code}`. Codes: `bad-request` 400, `not-found` 404, `exists`, `revision`, `read-only`, `media-exists` (with `suggestion`), `stale` 409, `invalid` 422 (with `problems`), `too-large` 413, `revision-required` 428.
 
 **Writing set files** (`internal/editor/yamlio.go`):
 
@@ -210,6 +214,19 @@ Changes sets and media (`internal/editor`). Server mode only.
 - IDs come from `content.NewID`. Every write reloads the library.
 
 **Media:** names must pass `content.ValidMediaName` (no renaming on the server; the UI suggests a clean name). Content must match the extension (magic bytes; SVG: well-formed, `<svg>` root, no scripts, event attributes, `javascript:` links, or entities). Limits: images 10 MiB, audio 50 MiB. Usage is scanned from the raw files, so broken items still count; while a set has a syntax error (`unscanned`), nothing can be deleted.
+
+**Export and import** (`internal/editor/export.go`, `import.go`, `importfile.go`):
+
+- Export refuses a set with a YAML syntax error (its media can't be found). Referenced media that are missing are left out; the load problems list them.
+- Import file: a ZIP (detected by its first bytes) or one set file (named by the upload's base name). ZIP entries: only `sets/<set file>` and `media/<media name>`. An entry with `..`, `.`, an empty segment, an absolute path, `\`, `:`, or a control character rejects the whole file. Other entries (deeper paths, other folders, bad names, names differing only in case, too large, media whose content doesn't match) are left out and listed as problems. Limits: 500 MiB upload and 500 MiB unpacked, 10 000 entries, per-file limits as for uploads and set files. Standard library only (`archive/zip`).
+- A local set file with a YAML syntax error blocks the import: its IDs are unknown.
+- Each incoming file runs through `content.ParseSet`. Items with problems are skipped; a group only comes complete (all questions valid). Duplicate IDs inside the import: the first wins. Items with YAML aliases are skipped.
+- Matching by ID across all local sets. Unknown: `new`, goes to the local set file of the same name (created from the incoming file if missing; only then is the header taken over). Known: replaced where it lives, `updated` or `unchanged` (compared as JSON of the node tree). A question can't become a group; a group question can't move out of its group.
+- An item placed into a file with other `level`/`section` defaults gets its effective values written out, so its meaning doesn't change.
+- A new set file whose items all come in unchanged is written byte for byte; otherwise it is re-encoded without the items that went elsewhere.
+- Media: only files used by imported items. Same content: `unchanged`. Other content: `conflict`; apply needs a choice per file. `keep-both` saves under a free name (`-2`) and rewrites the imported items' references.
+- Every changed set file is validated like an edit (no new problems). Problems found here go to `blocked`; while not empty, apply is refused.
+- Staging: in memory, 30 minutes, at most 3 at a time. Apply rechecks a fingerprint of all local set and media files; any change gives 409 `stale` (check again). Skipped items need `validOnly: true`. Media are written first, then set files, each atomically, then one reload. Not a transaction across files.
 
 ### Question content
 
@@ -259,7 +276,7 @@ Changes sets and media (`internal/editor`). Server mode only.
 - **Data access only through the repository** (`src/lib/repository`). Components get it with `getRepository()` from context. ESLint forbids `fetch` everywhere else.
 - `Repository.detectBackend()` is the feature detection for server mode.
 - Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav. Segments after the route are parameters (`router.params`, each URI-encoded; build links with `routeHref(route, ...params)`).
-- Admin (`src/lib/admin`, `src/pages/admin`): `#/library/<set>` set page, `#/library/<set>/<id>` edit, `#/library/<set>/+question`, `#/library/<set>/+group`, `#/library/<set>/<group>/+question` (`view.ts`). Forms work on raw item data (YAML field names): `model.ts` converts to form state and back, leaving out empty fields. Validation stays on the server; the forms show its problems. Every write sends the last `revision`; on 409 the item page offers to load the latest file and save the form again. Form controls use the `.control` class from `base.css`.
+- Admin (`src/lib/admin`, `src/pages/admin`): `#/library/<set>` set page, `#/library/<set>/<id>` edit, `#/library/<set>/+question`, `#/library/<set>/+group`, `#/library/<set>/<group>/+question` (`view.ts`). Forms work on raw item data (YAML field names): `model.ts` converts to form state and back, leaving out empty fields. Validation stays on the server; the forms show its problems. Every write sends the last `revision`; on 409 the item page offers to load the latest file and save the form again. Form controls use the `.control` class from `base.css`. Export and import live on `#/library` (`ExchangePanel`); the preview logic is in `exchange.ts` (Vitest). Downloads go through `download.ts` (object URL), so components never build API URLs.
 - Text with furigana: always render with `<Furigana text={...} />`, never `{@html}`. Without `show` it follows the global toggle (`furiganaPreference`, synced from settings in `App.svelte`).
 - User settings (theme, language, furigana, sprint count) go through `getSettings()`/`saveSettings()`; `RestRepository` uses `api/settings` (`settings.yaml`). `App.svelte` holds them, applies changes at once, and saves in the background. A failed save keeps the change for the visit; `#/settings` explains it. The setup page saves the last used question count as the new default.
 - Migration: milestones 1 to 3 kept settings in `localStorage` (`jlpt.settings`). `getSettings()` writes them to the server once if it has no `settings.yaml`, then removes the key. If the file exists, the key is just removed. If the write fails, the key stays and the next start tries again. `LocalSettingsStore` stays for static mode.

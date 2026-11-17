@@ -77,6 +77,20 @@ The **Media** section on **Question sets** lists every file in `data/media/` and
 
 You can also upload right in a question form, next to **Image** or **Audio**.
 
+### Share and back up
+
+On **Question sets**, under **Share and back up**:
+
+- **Export:** tick the sets you want and click **Export ZIP**. The ZIP holds the sets and the images and audio they use. A set's own page can export just that set, as ZIP or as YAML file.
+- **Import:** click **Choose file…** and pick a ZIP or YAML file. The app checks it and shows what would happen. Nothing is saved yet.
+  - **New questions** go into the set with the same file name. If you don't have it, it's created.
+  - **Changed questions** replace your version, wherever you keep it. Questions are matched by their ID.
+  - **Problems** are listed with file, line, and reason. Those questions are skipped. Click **Import valid questions only** for the rest, or **Cancel**.
+  - **An image or audio file with the same name but different content?** You choose: keep both (the new one gets a new name), replace yours, or keep yours. Nothing is overwritten without asking.
+- Changed something in the meantime? The app notices and asks you to check again.
+
+Comments and formatting in your files stay as they are. A regular export also makes a good backup.
+
 ### Writing questions by hand
 
 Writing your own questions: see the [question format](question-format.md). Every question needs a new ID; get some with:

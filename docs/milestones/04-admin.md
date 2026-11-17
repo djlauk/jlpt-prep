@@ -1,6 +1,6 @@
 # Milestone 4: Admin UI
 
-**Status:** in progress (4a and 4b done)
+**Status:** in progress (4a and 4b done, 4c in review)
 
 Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 5, 6, and 9.
 
@@ -79,9 +79,9 @@ Three parts, one branch each. Each part is merged before the next starts.
 
 4c:
 
-- [ ] Export followed by import into an empty data directory yields identical questions and media.
-- [ ] Import with collisions and with faulty entries behaves as described in the SPEC and never overwrites silently.
-- [ ] Malicious ZIP paths (`..`, absolute paths) are rejected (tests).
+- [x] Export followed by import into an empty data directory yields identical questions and media. Go test (`TestExportImportRoundTrip`: set file and media byte-identical) and a run of the real binary.
+- [x] Import with collisions and with faulty entries behaves as described in the SPEC and never overwrites silently. Go tests for media conflicts (each choice), skipped items with file and line, consent for "valid only", ID conflicts, changed files between check and import.
+- [x] Malicious ZIP paths (`..`, absolute paths) are rejected (tests).
 
 ## Assumptions
 
@@ -120,6 +120,17 @@ Found during the work (4b):
 - Values appended to a flow list take the quoting of their neighbours (`[a, b]` stays unquoted).
 - Ordering alternatives are edited as token numbers (`2 1 3 4`) with a live preview.
 - Output uses LF line ends; files with other indentation are normalized on their first edit.
+
+Found during the work (4c):
+
+- An unsafe ZIP entry (`..`, `.`, empty segment, absolute path, `\`, `:`, control character) rejects the whole file. Other entries that don't fit (deeper paths, other folders, bad names, case-only duplicates, too large, wrong content) are left out and listed, so archives from Finder or Explorer with extra files still import.
+- A group is imported only complete: one invalid question skips the whole group.
+- A local set file with a YAML syntax error blocks every import: its IDs are unknown, so "new" could be wrong.
+- An item that lands in a file with other `level`/`section` defaults gets its effective values written out.
+- Only media used by imported items are imported. Unused ones are listed and left out.
+- "Abort" is Cancel (drops the staged import). Applying with skipped items needs an explicit `validOnly`, so the server never imports a partial file without consent.
+- Apply rechecks all local set and media files; any change since the check gives "check again". Writes are atomic per file, not across files.
+- Export refuses a set with a YAML syntax error (its media can't be determined).
 
 ## Open follow-ups
 
