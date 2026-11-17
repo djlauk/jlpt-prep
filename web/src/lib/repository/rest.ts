@@ -1,14 +1,23 @@
 import { isSettings, LocalSettingsStore } from './settings-store';
 import {
   RepositoryError,
+  type AdminErrorCode,
   type AnswerEvent,
   type AppInfo,
   type EventLog,
   type Library,
+  type LoadProblem,
+  type MediaList,
+  type OnConflict,
   type QuestionSet,
+  type RawData,
+  type RawSet,
   type Repository,
+  type RepositoryErrorDetails,
+  type SetHeader,
   type Settings,
   type SettingsState,
+  type UploadResult,
 } from './types';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -97,26 +106,148 @@ export class RestRepository implements Repository {
     await this.#json('events', 'POST', { events });
   }
 
-  async #json(path: string, method: 'GET' | 'POST' | 'PUT' = 'GET', body?: unknown): Promise<unknown> {
+  // Admin (server mode). Set and media names are encoded as one path segment.
+
+  async getRawSet(set: string): Promise<RawSet> {
+    return asRawSet(await this.#json(adminSet(set)));
+  }
+
+  async createSet(name: string, header: SetHeader): Promise<RawSet> {
+    return asWriteResult(await this.#json('admin/sets', 'POST', { name, header })).set;
+  }
+
+  async updateSetHeader(set: string, revision: string, header: SetHeader): Promise<RawSet> {
+    return asWriteResult(await this.#json(adminSet(set), 'PUT', header, revision)).set;
+  }
+
+  async deleteSet(set: string, revision: string): Promise<string> {
+    const body = await this.#json(adminSet(set), 'DELETE', undefined, revision);
+    if (!isObject(body) || typeof body['backup'] !== 'string') throw new RepositoryError('unexpected response from delete set');
+    return body['backup'];
+  }
+
+  async addQuestion(set: string, revision: string, data: RawData, groupId?: string): Promise<{ set: RawSet; id: string }> {
+    const path = groupId ? `${adminSet(set)}/groups/${encodeURIComponent(groupId)}/questions` : `${adminSet(set)}/questions`;
+    return asCreated(await this.#json(path, 'POST', data, revision));
+  }
+
+  async addGroup(set: string, revision: string, data: RawData): Promise<{ set: RawSet; id: string }> {
+    return asCreated(await this.#json(`${adminSet(set)}/groups`, 'POST', data, revision));
+  }
+
+  async updateItem(set: string, revision: string, id: string, data: RawData): Promise<RawSet> {
+    return asWriteResult(await this.#json(`${adminSet(set)}/items/${encodeURIComponent(id)}`, 'PUT', data, revision)).set;
+  }
+
+  async deleteItem(set: string, revision: string, id: string): Promise<RawSet> {
+    return asWriteResult(await this.#json(`${adminSet(set)}/items/${encodeURIComponent(id)}`, 'DELETE', undefined, revision)).set;
+  }
+
+  async listMedia(): Promise<MediaList> {
+    const body = await this.#json('admin/media');
+    if (!isObject(body) || !Array.isArray(body['files']) || !Array.isArray(body['unscanned'])) {
+      throw new RepositoryError('unexpected response from api/admin/media');
+    }
+    return body as unknown as MediaList;
+  }
+
+  async uploadMedia(file: Blob, name: string, onConflict: OnConflict = ''): Promise<UploadResult> {
+    const form = new FormData();
+    form.append('name', name);
+    if (onConflict) form.append('onConflict', onConflict);
+    form.append('file', file, name); // the file part comes last (server reads fields first)
+    const body = await this.#json('admin/media', 'POST', form);
+    if (!isObject(body) || typeof body['name'] !== 'string' || typeof body['reused'] !== 'boolean') {
+      throw new RepositoryError('unexpected response from upload');
+    }
+    return body as unknown as UploadResult;
+  }
+
+  async deleteMedia(name: string): Promise<void> {
+    await this.#json('admin/media/' + encodeURIComponent(name), 'DELETE');
+  }
+
+  async #json(
+    path: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
+    body?: unknown,
+    revision?: string,
+  ): Promise<unknown> {
     let res: Response;
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    let payload: BodyInit | null = null;
+    if (body instanceof FormData) {
+      payload = body; // the browser sets the multipart boundary
+    } else if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      payload = JSON.stringify(body);
+    }
+    if (revision !== undefined) headers['If-Match'] = `"${revision}"`;
     try {
-      res = await this.#fetch(API + path, {
-        method,
-        headers,
-        body: body === undefined ? null : JSON.stringify(body),
-      });
+      res = await this.#fetch(API + path, { method, headers, body: payload });
     } catch (err) {
       throw new RepositoryError(`network error: ${err instanceof Error ? err.message : String(err)}`);
     }
-    if (!res.ok) throw new RepositoryError(`api/${path}: HTTP ${res.status}`, res.status);
+    if (!res.ok) throw await httpError(path, res);
     try {
       return await res.json();
     } catch {
       throw new RepositoryError(`api/${path}: invalid JSON`, res.status);
     }
   }
+}
+
+function adminSet(set: string): string {
+  return 'admin/sets/' + encodeURIComponent(set);
+}
+
+/** Builds an error from an HTTP error response, with admin details if present. */
+async function httpError(path: string, res: Response): Promise<RepositoryError> {
+  const details: RepositoryErrorDetails = {};
+  try {
+    const body: unknown = await res.json();
+    if (isObject(body)) {
+      if (typeof body['code'] === 'string') details.code = body['code'] as AdminErrorCode;
+      if (typeof body['error'] === 'string') details.serverMessage = body['error'];
+      if (isProblemList(body['problems'])) details.problems = body['problems'] as LoadProblem[];
+      if (typeof body['suggestion'] === 'string') details.suggestion = body['suggestion'];
+    }
+  } catch {
+    // Not JSON: status only.
+  }
+  const msg = details.serverMessage ? `api/${path}: ${details.serverMessage}` : `api/${path}: HTTP ${res.status}`;
+  return new RepositoryError(msg, res.status, details);
+}
+
+function isRawItem(v: unknown): boolean {
+  return isObject(v) && typeof v['id'] === 'string' && isObject(v['data']) && typeof v['editable'] === 'boolean' && isProblemList(v['problems']);
+}
+
+function asRawSet(v: unknown): RawSet {
+  const ok =
+    isObject(v) &&
+    typeof v['id'] === 'string' &&
+    typeof v['revision'] === 'string' &&
+    typeof v['editable'] === 'boolean' &&
+    isObject(v['header']) &&
+    Array.isArray(v['questions']) &&
+    v['questions'].every(isRawItem) &&
+    Array.isArray(v['groups']) &&
+    v['groups'].every((g) => isRawItem(g) && Array.isArray((g as Record<string, unknown>)['questions'])) &&
+    isProblemList(v['problems']);
+  if (!ok) throw new RepositoryError('unexpected set from api/admin/sets');
+  return v as unknown as RawSet;
+}
+
+function asWriteResult(v: unknown): { set: RawSet } {
+  if (!isObject(v)) throw new RepositoryError('unexpected response from the admin API');
+  return { set: asRawSet(v['set']) };
+}
+
+function asCreated(v: unknown): { set: RawSet; id: string } {
+  const { set } = asWriteResult(v);
+  if (!isObject(v) || typeof v['id'] !== 'string') throw new RepositoryError('unexpected response from the admin API');
+  return { set, id: v['id'] };
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {

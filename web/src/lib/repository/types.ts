@@ -171,7 +171,7 @@ export interface EventLog {
  * The only way the frontend reaches data. Components never call fetch.
  * Implementations: RestRepository now, IndexedDB-backed later (static mode).
  */
-export interface Repository {
+export interface Repository extends AdminRepository {
   /** Feature detection: is a backend running? Never throws. */
   detectBackend(): Promise<boolean>;
   getInfo(): Promise<AppInfo>;
@@ -198,12 +198,130 @@ export interface Repository {
   appendEvents(events: AnswerEvent[]): Promise<void>;
 }
 
+/** Error codes of the admin API (docs/developers.md, "Admin API"). */
+export type AdminErrorCode =
+  | 'bad-request'
+  | 'not-found'
+  | 'exists'
+  | 'revision'
+  | 'revision-required'
+  | 'read-only'
+  | 'invalid'
+  | 'media-exists'
+  | 'too-large'
+  | 'internal';
+
+export interface RepositoryErrorDetails {
+  /** Admin API error code. */
+  code?: AdminErrorCode;
+  /** The server's message. */
+  serverMessage?: string;
+  /** For code "invalid": what is wrong. */
+  problems?: LoadProblem[];
+  /** For code "media-exists": a free file name. */
+  suggestion?: string;
+}
+
 export class RepositoryError extends Error {
   readonly status: number | undefined;
+  readonly details: RepositoryErrorDetails;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, details: RepositoryErrorDetails = {}) {
     super(message);
     this.name = 'RepositoryError';
     this.status = status;
+    this.details = details;
   }
+}
+
+// Admin: set files as written (no defaults applied), for editing.
+// Field names are the YAML names of docs/question-format.md.
+
+/** Fields of a question or group as written in the file. */
+export type RawData = Record<string, unknown>;
+
+export interface RawItem {
+  /** Empty when missing or invalid. */
+  id: string;
+  line: number;
+  data: RawData;
+  /** False without a usable id: fix by hand. */
+  editable: boolean;
+  problems: LoadProblem[];
+}
+
+export interface RawGroup extends RawItem {
+  questions: RawItem[];
+}
+
+export interface RawSet {
+  /** File name. */
+  id: string;
+  /** Send back with every write (If-Match). */
+  revision: string;
+  /** False on a YAML syntax error. */
+  editable: boolean;
+  readOnlyReason?: string;
+  /** Top-level fields except questions and groups. */
+  header: RawData;
+  questions: RawItem[];
+  groups: RawGroup[];
+  problems: LoadProblem[];
+}
+
+export interface SetHeader {
+  title: string;
+  level: string;
+  section?: Section;
+  default_language: string;
+}
+
+export interface MediaUse {
+  set: string;
+  /** Question or group id; empty if it has none. */
+  id: string;
+}
+
+export interface MediaFile {
+  name: string;
+  kind: 'image' | 'audio';
+  size: number;
+  /** Empty: orphaned. */
+  usedBy: MediaUse[];
+}
+
+export interface MediaList {
+  files: MediaFile[];
+  /** Set files that couldn't be scanned (syntax errors); deleting is blocked. */
+  unscanned: string[];
+}
+
+/** What to do when an upload's name exists with different content. */
+export type OnConflict = '' | 'rename' | 'replace';
+
+export interface UploadResult {
+  /** Stored name (differs after a rename). */
+  name: string;
+  /** Same name and content existed; nothing written. */
+  reused: boolean;
+}
+
+/** Admin operations (server mode only). */
+export interface AdminRepository {
+  getRawSet(set: string): Promise<RawSet>;
+  createSet(name: string, header: SetHeader): Promise<RawSet>;
+  updateSetHeader(set: string, revision: string, header: SetHeader): Promise<RawSet>;
+  /** Moves the set file to backups/. Returns the backup file name. */
+  deleteSet(set: string, revision: string): Promise<string>;
+  /** Appends a question (to a group if groupId is given). Returns the new set and id. */
+  addQuestion(set: string, revision: string, data: RawData, groupId?: string): Promise<{ set: RawSet; id: string }>;
+  /** Appends a group with its questions (data.questions, without ids). */
+  addGroup(set: string, revision: string, data: RawData): Promise<{ set: RawSet; id: string }>;
+  /** Replaces the fields of a question or group (group: without questions). */
+  updateItem(set: string, revision: string, id: string, data: RawData): Promise<RawSet>;
+  deleteItem(set: string, revision: string, id: string): Promise<RawSet>;
+  listMedia(): Promise<MediaList>;
+  uploadMedia(file: Blob, name: string, onConflict?: OnConflict): Promise<UploadResult>;
+  /** Deletes an orphaned media file. */
+  deleteMedia(name: string): Promise<void>;
 }

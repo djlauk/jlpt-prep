@@ -368,3 +368,87 @@ describe('RestRepository events', () => {
     await expect(repo.appendEvents([{ ...event, chosen: [1], order: [2, 1, 3] }])).rejects.toMatchObject({ status: 400 });
   });
 });
+
+describe('RestRepository admin', () => {
+  const rawSet = {
+    id: 'week 3.yaml',
+    revision: 'r1',
+    editable: true,
+    header: { schema: 1, title: 'Week 3', level: 'N4', default_language: 'en' },
+    questions: [{ id: 'q1', line: 7, data: { id: 'q1', prompt: 'x' }, editable: true, problems: [] }],
+    groups: [],
+    problems: [],
+  };
+
+  function repoWith(...responses: Response[]) {
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(responses.shift() ?? jsonResponse({}, 500)));
+    return { repo: new RestRepository(fetchFn, new LocalSettingsStore(null)), fetchFn };
+  }
+
+  it('gets a raw set by encoded name', async () => {
+    const { repo, fetchFn } = repoWith(jsonResponse(rawSet));
+    await expect(repo.getRawSet('week 3.yaml')).resolves.toEqual(rawSet);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/admin/sets/week%203.yaml');
+  });
+
+  it('rejects a malformed raw set', async () => {
+    const { repo } = repoWith(jsonResponse({ ...rawSet, questions: [{ id: 1 }] }));
+    await expect(repo.getRawSet('x.yaml')).rejects.toBeInstanceOf(RepositoryError);
+  });
+
+  it('sends the revision as If-Match and the data as JSON', async () => {
+    const { repo, fetchFn } = repoWith(jsonResponse({ set: rawSet }));
+    await repo.updateItem('week 3.yaml', 'r1', 'q1', { prompt: 'y', explanation: { de: 'D', en: 'E' } });
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    const headers = init?.headers as Record<string, string>;
+    expect(url).toBe('api/admin/sets/week%203.yaml/items/q1');
+    expect(init?.method).toBe('PUT');
+    expect(headers['If-Match']).toBe('"r1"');
+    expect(String(init?.body)).toBe('{"prompt":"y","explanation":{"de":"D","en":"E"}}');
+  });
+
+  it('adds questions to the set or a group and returns the new id', async () => {
+    const { repo, fetchFn } = repoWith(jsonResponse({ set: rawSet, id: 'new1' }, 201), jsonResponse({ set: rawSet, id: 'new2' }, 201));
+    await expect(repo.addQuestion('a.yaml', 'r1', { prompt: 'x' })).resolves.toMatchObject({ id: 'new1' });
+    await expect(repo.addQuestion('a.yaml', 'r1', { prompt: 'x' }, 'g 1')).resolves.toMatchObject({ id: 'new2' });
+    expect(fetchFn.mock.calls.map((c) => c[0])).toEqual(['api/admin/sets/a.yaml/questions', 'api/admin/sets/a.yaml/groups/g%201/questions']);
+  });
+
+  it('creates and deletes sets', async () => {
+    const { repo, fetchFn } = repoWith(jsonResponse({ set: rawSet }, 201), jsonResponse({ backup: '20261117-deleted-a.yaml' }));
+    const header = { title: 'A', level: 'N4', default_language: 'en' };
+    await repo.createSet('a.yaml', header);
+    expect(JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body))).toEqual({ name: 'a.yaml', header });
+    await expect(repo.deleteSet('a.yaml', 'r1')).resolves.toBe('20261117-deleted-a.yaml');
+    expect(fetchFn.mock.calls[1]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('turns admin errors into details', async () => {
+    const problems = [{ file: 'a.yaml', line: 9, message: 'answer 5 is out of range' }];
+    const { repo } = repoWith(jsonResponse({ error: 'the change has problems', code: 'invalid', problems }, 422));
+    await expect(repo.updateItem('a.yaml', 'r1', 'q1', {})).rejects.toMatchObject({
+      status: 422,
+      details: { code: 'invalid', problems, serverMessage: 'the change has problems' },
+    });
+  });
+
+  it('uploads media as multipart with the file last', async () => {
+    const { repo, fetchFn } = repoWith(jsonResponse({ error: 'exists', code: 'media-exists', suggestion: 'park-2.png' }, 409), jsonResponse({ name: 'park-2.png', reused: false }));
+    const file = new Blob(['png']);
+    await expect(repo.uploadMedia(file, 'park.png')).rejects.toMatchObject({ details: { code: 'media-exists', suggestion: 'park-2.png' } });
+    await expect(repo.uploadMedia(file, 'park.png', 'rename')).resolves.toEqual({ name: 'park-2.png', reused: false });
+    const init = fetchFn.mock.calls[1]?.[1];
+    const form = init?.body as FormData;
+    expect([...form.keys()]).toEqual(['name', 'onConflict', 'file']);
+    expect(form.get('onConflict')).toBe('rename');
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+  });
+
+  it('lists and deletes media', async () => {
+    const list = { files: [{ name: 'a.png', kind: 'image', size: 3, usedBy: [] }], unscanned: [] };
+    const { repo, fetchFn } = repoWith(jsonResponse(list), jsonResponse({ deleted: 'a b.png' }));
+    await expect(repo.listMedia()).resolves.toEqual(list);
+    await repo.deleteMedia('a b.png');
+    expect(fetchFn.mock.calls[1]?.[0]).toBe('api/admin/media/a%20b.png');
+  });
+});
