@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/djlauk/jlpt-prep/internal/content"
+	"github.com/djlauk/jlpt-prep/internal/editor"
 	"github.com/djlauk/jlpt-prep/internal/events"
 	"github.com/djlauk/jlpt-prep/internal/settings"
 )
@@ -49,7 +50,9 @@ type Options struct {
 	Events *events.Log
 	// Settings holds the user preferences. nil disables the settings API.
 	Settings *settings.Store
-	Logger   *slog.Logger // nil discards
+	// Editor changes sets and media (admin API). nil disables the admin API.
+	Editor *editor.Editor
+	Logger *slog.Logger // nil discards
 }
 
 // Server serves the API and frontend.
@@ -61,6 +64,7 @@ type Server struct {
 	mediaDir string
 	events   *events.Log
 	settings *settings.Store
+	editor   *editor.Editor
 }
 
 // New creates a Server.
@@ -69,7 +73,7 @@ func New(opts Options) *Server {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir, events: opts.Events, settings: opts.Settings}
+	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir, events: opts.Events, settings: opts.Settings, editor: opts.Editor}
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
 	if s.content != nil {
@@ -81,6 +85,9 @@ func New(opts Options) *Server {
 	if s.events != nil {
 		s.mux.HandleFunc("GET /api/events", s.handleEvents)
 		s.mux.HandleFunc("POST /api/events", s.handleAppendEvents)
+	}
+	if s.editor != nil {
+		s.routeAdmin()
 	}
 	if s.settings != nil {
 		s.mux.HandleFunc("GET /api/settings", s.handleSettings)

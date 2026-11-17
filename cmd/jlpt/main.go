@@ -15,6 +15,7 @@ import (
 	"github.com/djlauk/jlpt-prep/internal/config"
 	"github.com/djlauk/jlpt-prep/internal/content"
 	"github.com/djlauk/jlpt-prep/internal/datadir"
+	"github.com/djlauk/jlpt-prep/internal/editor"
 	"github.com/djlauk/jlpt-prep/internal/events"
 	"github.com/djlauk/jlpt-prep/internal/server"
 	"github.com/djlauk/jlpt-prep/internal/settings"
@@ -100,7 +101,13 @@ func run() int {
 		MediaDir: mediaDir,
 		Events:   events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
 		Settings: settingsStore,
-		Logger:   log,
+		Editor: editor.New(editor.Options{
+			SetsDir:    filepath.Join(cfg.DataDir, datadir.Sets),
+			MediaDir:   mediaDir,
+			BackupsDir: filepath.Join(cfg.DataDir, datadir.Backups),
+			Store:      store,
+		}),
+		Logger: log,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

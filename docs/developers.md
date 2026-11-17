@@ -112,6 +112,7 @@ internal/config/       config resolution (CLI > env > file > default)
 internal/content/      set parser, validator, loader, IDs (format: question-format.md)
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
+internal/editor/       admin writes: set files via YAML nodes, media upload and delete
 internal/events/       progress/events.jsonl: append, read, validation
 internal/fsutil/       atomic file writes (temp file, then rename)
 internal/settings/     settings.yaml: user preferences, validation
@@ -159,6 +160,10 @@ docs/                  SPEC, milestones, guides
   - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
   - `GET /api/settings`: `{settings, exists, problems}`. `exists` is false while there is no `settings.yaml`.
   - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
+  - Admin endpoints under `/api/admin/`: see [Admin API](#admin-api).
+- Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
+- The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
+- Logging: `log/slog` text format to stderr.
 
 ### Settings
 
@@ -168,9 +173,41 @@ docs/                  SPEC, milestones, guides
 - A file with problems is never overwritten without `?overwrite=true`.
 - Written atomically by the app. Comments are not kept.
 - Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`). Keep both in sync.
-- Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
-- The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
-- Logging: `log/slog` text format to stderr.
+
+### Admin API
+
+Changes sets and media (`internal/editor`). Server mode only.
+
+| Endpoint | Does |
+|---|---|
+| `GET /api/admin/sets/{set}` | One set file as written (no defaults): `revision`, `editable`, `header`, `questions`, `groups` (each item: `id`, `line`, `data`, `editable`, `problems`), all `problems`. |
+| `POST /api/admin/sets` | New set: `{"name": "week-3.yaml", "header": {title, level, section?, default_language}}`. 201. |
+| `PUT /api/admin/sets/{set}` | Header fields (`title`, `level`, `section`, `default_language`). Missing fields are removed. |
+| `DELETE /api/admin/sets/{set}` | Moves the file to `backups/<UTC time>-deleted-<name>`. Response `{backup}`. |
+| `POST /api/admin/sets/{set}/questions` | Appends a single question. Body: question fields without `id`. 201 `{set, id}`. |
+| `POST /api/admin/sets/{set}/groups` | Appends a group with its `questions`, all without `id`. 201 `{set, id}`. |
+| `POST /api/admin/sets/{set}/groups/{group}/questions` | Appends a question to a group. |
+| `PUT /api/admin/sets/{set}/items/{id}` | Replaces a question's or group's fields (group: without `questions`). Missing fields are removed. |
+| `DELETE /api/admin/sets/{set}/items/{id}` | Removes a question or a whole group. The last question of a group can't be removed. |
+| `GET /api/admin/media` | `{files: [{name, kind, size, usedBy: [{set, id}]}], unscanned}`. Empty `usedBy`: orphaned. |
+| `POST /api/admin/media` | `multipart/form-data`: `name`, `onConflict` (empty, `rename`, `replace`), then `file`. Response `{name, reused}`. |
+| `DELETE /api/admin/media/{name}` | Deletes an orphaned file. |
+
+- Bodies are JSON in the YAML field names of [`question-format.md`](question-format.md) (`default_language`, not camelCase). Key order is kept.
+- Writes to an existing set need `If-Match: <revision>` (from the last response), else 428. A changed file gives 409.
+- Write responses return the new set (`{set}`), so the client needs no second request.
+- Errors: `{error, code}`. Codes: `bad-request` 400, `not-found` 404, `exists`, `revision`, `read-only`, `media-exists` (with `suggestion`) 409, `invalid` 422 (with `problems`), `too-large` 413, `revision-required` 428.
+
+**Writing set files** (`internal/editor/yamlio.go`):
+
+- The file is parsed into a `yaml.Node` tree. A change replaces only the nodes it changes: unchanged values keep their node (comments, quoting); new keys go in the order of `fieldOrder`. Then the whole file is encoded (2-space indent) and the blank lines yaml.v3 drops are restored between top-level items and before `questions:`/`groups:`. `TestRoundTripSampleIsByteIdentical` keeps the sample set unchanged by a round trip.
+- New values: double-quoted strings, literal blocks (`|`) for multi-line text, flow lists (`[a, b]`) when short.
+- Output uses LF line ends. Hand-made files with other indentation are normalized on their first edit.
+- **Validation:** the new file runs through `content.ParseSet`. Rejected when the edited item (or the header) has any problem, or when the file has a problem it didn't have before (compared by message, since line numbers shift). Problems elsewhere in the file don't block.
+- Not editable (`read-only`): files with a YAML syntax error, items without a valid or with a duplicate `id`. Fix those by hand.
+- IDs come from `content.NewID`. Every write reloads the library.
+
+**Media:** names must pass `content.ValidMediaName` (no renaming on the server; the UI suggests a clean name). Content must match the extension (magic bytes; SVG: well-formed, `<svg>` root, no scripts, event attributes, `javascript:` links, or entities). Limits: images 10 MiB, audio 50 MiB. Usage is scanned from the raw files, so broken items still count; while a set has a syntax error (`unscanned`), nothing can be deleted.
 
 ### Question content
 
