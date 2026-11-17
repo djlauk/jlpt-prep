@@ -1,6 +1,6 @@
 # Milestone 4: Admin UI
 
-**Status:** in progress (4a and 4b done, 4c in review)
+**Status:** done
 
 Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 5, 6, and 9.
 
@@ -79,8 +79,8 @@ Three parts, one branch each. Each part is merged before the next starts.
 
 4c:
 
-- [x] Export followed by import into an empty data directory yields identical questions and media. Go test (`TestExportImportRoundTrip`: set file and media byte-identical) and a run of the real binary.
-- [x] Import with collisions and with faulty entries behaves as described in the SPEC and never overwrites silently. Go tests for media conflicts (each choice), skipped items with file and line, consent for "valid only", ID conflicts, changed files between check and import.
+- [x] Export followed by import into an empty data directory yields identical questions and media. Go test (`TestExportImportRoundTrip`: set file and media byte-identical) and a run of the real binary. Checked by the user in the browser.
+- [x] Import with collisions and with faulty entries behaves as described in the SPEC and never overwrites silently. Go tests for media conflicts (each choice), skipped items with file and line, consent for "valid only", ID conflicts, changed files between check and import. Checked by the user in the browser.
 - [x] Malicious ZIP paths (`..`, absolute paths) are rejected (tests).
 
 ## Assumptions
