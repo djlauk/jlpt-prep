@@ -123,4 +123,4 @@ Found during the work (4b):
 
 ## Open follow-ups
 
-- **Status messages ignore a language switch** (found by the user in 4b). Messages such as "… deleted" are translated once, when the action happens, and stored as text (`status` in `MediaManager` and `SetPage`, `flash.message` in `ItemPage` and `SetPage`). Fix: store key and parameters, translate when rendering. Also check the whole UI for other text translated outside the template (for example error texts from `errorInfo`). Planned for 4c, as its own commit.
+- [x] **Status messages ignore a language switch** (found by the user in 4b). Messages such as "… deleted" were translated once and stored as text. Fixed in 4c: stored messages are a `Message` (key and parameters), translated when shown. Checked the whole UI: the same applied to error texts from `errorInfo`, the upload dialog, and the item page; all fixed. Translations in templates, `$derived`, and `$effect` were already reactive.

@@ -19,7 +19,7 @@
   import { adminHref, type AdminView } from '../../lib/admin/view';
   import Button from '../../lib/components/Button.svelte';
   import Furigana from '../../lib/furigana/Furigana.svelte';
-  import { i18n } from '../../lib/i18n/i18n.svelte';
+  import { i18n, message, type Message } from '../../lib/i18n/i18n.svelte';
   import { getRepository, type MediaFile, type RawGroup, type RawItem, type RawSet } from '../../lib/repository';
   import { router } from '../../lib/router/router.svelte';
 
@@ -40,7 +40,7 @@
   let raw = $state<RawSet | null>(null);
   let media = $state<MediaFile[]>([]);
   let target = $state<Target | null>(null);
-  let loadError = $state('');
+  let loadError = $state<Message | null>(null);
   let question = $state<QuestionForm>(emptyQuestion());
   let group = $state<GroupForm>(emptyGroup());
   let error = $state<ErrorInfo | null>(null);
@@ -91,7 +91,7 @@
       raw = rs;
       const t = find(rs);
       target = t;
-      loadError = t ? '' : i18n.t('admin.error.notFound');
+      loadError = t ? null : message('admin.error.notFound');
       if (t && !keepForm) {
         if (t.kind === 'group') group = t.item ? groupFromRaw(t.item.data) : emptyGroup();
         else question = t.item ? questionFromRaw(t.item.data) : emptyQuestion();
@@ -116,7 +116,7 @@
     if (target.kind === 'question' || !target.item) {
       badAlternatives = q.badAlternatives;
       if (badAlternatives.length > 0) {
-        error = { message: i18n.t('admin.error.alternatives'), problems: [], stale: false };
+        error = { message: message('admin.error.alternatives'), problems: [], stale: false };
         return;
       }
     }
@@ -131,7 +131,7 @@
       } else {
         await repository.addQuestion(set, rev, q.data, target.group?.id);
       }
-      flash.message = i18n.t('admin.saved');
+      flash.message = message('admin.saved');
       router.go('library', set);
     } catch (err) {
       error = errorInfo(err);
@@ -152,7 +152,7 @@
 </p>
 
 {#if loadError}
-  <p role="alert">{loadError}</p>
+  <p role="alert">{i18n.m(loadError)}</p>
 {:else if !raw || !target}
   <p aria-busy="true">{i18n.t('home.loading')}</p>
 {:else if !raw.editable || (target.item && !target.item.editable)}
@@ -209,7 +209,7 @@
 
     {#if error}
       <section class="card notice" role="alert">
-        <p>{error.message}</p>
+        <p>{i18n.m(error.message)}</p>
         {#if error.problems.length > 0}<ProblemList problems={error.problems} />{/if}
         {#if badAlternatives.length > 0}
           <p>{i18n.t('admin.error.alternativeRows', { rows: badAlternatives.map((i) => i + 1).join(', ') })}</p>

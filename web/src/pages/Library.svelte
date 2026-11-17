@@ -145,7 +145,7 @@
       <span class="muted">{i18n.t('library.loadedAt', { time: formatTime(current.library.loadedAt) })}</span>
     </div>
   {/if}
-  <p class="status" role="status">{statusText || flashMessage}</p>
+  <p class="status" role="status">{statusText || (flashMessage ? i18n.m(flashMessage) : '')}</p>
 </section>
 
 {#if current.kind === 'loading'}
@@ -268,7 +268,7 @@
     <TextField label={i18n.t('admin.header.language')} bind:value={newLanguage} hint={i18n.t('admin.header.languageHint')} />
     {#if createError}
       <div role="alert">
-        <p>{createError.message}</p>
+        <p>{i18n.m(createError.message)}</p>
         {#if createError.problems.length > 0}<ProblemList problems={createError.problems} />{/if}
       </div>
     {/if}

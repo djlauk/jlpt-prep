@@ -8,7 +8,7 @@
   import Dialog from '../components/Dialog.svelte';
   import FileInput from '../components/FileInput.svelte';
   import TextField from '../components/TextField.svelte';
-  import { i18n } from '../i18n/i18n.svelte';
+  import { i18n, message, type Message } from '../i18n/i18n.svelte';
   import { getRepository, RepositoryError, type OnConflict } from '../repository';
   import { sanitizeMediaName } from './model';
 
@@ -33,12 +33,12 @@
   let file = $state<File | null>(null);
   let name = $state('');
   let suggestion = $state('');
-  let error = $state('');
+  let error = $state<Message | null>(null);
 
   function pick(f: File) {
     file = f;
     name = sanitizeMediaName(f.name);
-    error = name === '' ? i18n.t('admin.media.badType') : '';
+    error = name === '' ? message('admin.media.badType') : null;
     step = 'name';
   }
 
@@ -51,7 +51,7 @@
   async function upload(onConflict: OnConflict) {
     if (!file || name.trim() === '') return;
     busy = true;
-    error = '';
+    error = null;
     try {
       const res = await repository.uploadMedia(file, name.trim(), onConflict);
       close();
@@ -66,8 +66,8 @@
       step = 'name';
       error =
         err instanceof RepositoryError && err.details.code === 'too-large'
-          ? i18n.t('admin.media.tooLarge')
-          : i18n.t('admin.media.uploadFailed', { message: err instanceof RepositoryError ? (err.details.serverMessage ?? err.message) : String(err) });
+          ? message('admin.media.tooLarge')
+          : message('admin.media.uploadFailed', { message: err instanceof RepositoryError ? (err.details.serverMessage ?? err.message) : String(err) });
     }
   }
 </script>
@@ -76,7 +76,7 @@
 
 <Dialog open={step === 'name'} title={i18n.t('admin.media.uploadTitle')} oncancel={close}>
   <p class="muted">{file?.name}</p>
-  <TextField label={i18n.t('admin.media.name')} bind:value={name} hint={i18n.t('admin.media.nameHint')} error={error || undefined} />
+  <TextField label={i18n.t('admin.media.name')} bind:value={name} hint={i18n.t('admin.media.nameHint')} error={error ? i18n.m(error) : undefined} />
   {#snippet actions()}
     <Button onclick={() => upload('')} disabled={busy || name.trim() === ''}>{i18n.t('admin.media.save')}</Button>
     <Button variant="secondary" onclick={close}>{i18n.t('admin.cancel')}</Button>

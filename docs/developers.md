@@ -282,7 +282,7 @@ Changes sets and media (`internal/editor`). Server mode only.
 - Focus moves to the question on every change, so `Enter` reaches the session after a mouse click elsewhere.
 - Buttons show the key with `<Kbd>` (hidden from screen readers) and carry `aria-keyshortcuts`.
 - Dialogs use native `<dialog>` (`Dialog.svelte`): focus trap, `Esc` cancels.
-- **UI texts** live in `src/lib/i18n/locales/{en,de}.json` as flat keys. English is the reference and fallback. A test requires every catalog to have exactly the English keys. Use `i18n.t('key', { param })`.
+- **UI texts** live in `src/lib/i18n/locales/{en,de}.json` as flat keys. English is the reference and fallback. A test requires every catalog to have exactly the English keys. Use `i18n.t('key', { param })`. Translate in the template or in `$derived`, never into stored state: a status or error kept in `$state` is a `Message` (`message('key', params)`), shown with `i18n.m(msg)`, so it follows a language switch.
 - **Styling:** plain CSS, component styles scoped in `.svelte` files. Use only variables from `tokens.css`. Dark mode: `data-theme` on `<html>` (`light`/`dark`); without it the system setting applies. The dark palette exists twice in `tokens.css` (manual and system); a test keeps both identical.
 - Relative URLs everywhere (`api/info`, Vite `base: './'`). No assumptions about hosting.
 - No external requests: no CDN, no external fonts.

@@ -3,7 +3,7 @@
   import Checkbox from '../components/Checkbox.svelte';
   import Dialog from '../components/Dialog.svelte';
   import Table from '../components/Table.svelte';
-  import { i18n } from '../i18n/i18n.svelte';
+  import { i18n, message, type Message } from '../i18n/i18n.svelte';
   import { getRepository, RepositoryError, type MediaFile, type MediaList } from '../repository';
   import { routeHref } from '../router/router.svelte';
   import MediaUpload from './MediaUpload.svelte';
@@ -14,7 +14,7 @@
   let loadError = $state('');
   let orphansOnly = $state(false);
   let confirm = $state<MediaFile | null>(null);
-  let status = $state('');
+  let status = $state<Message | null>(null);
 
   const files = $derived(list ? list.files.filter((f) => !orphansOnly || f.usedBy.length === 0) : []);
   const orphanCount = $derived(list ? list.files.filter((f) => f.usedBy.length === 0).length : 0);
@@ -37,9 +37,9 @@
     confirm = null;
     try {
       await repository.deleteMedia(f.name);
-      status = i18n.t('admin.media.deleted', { name: f.name });
+      status = message('admin.media.deleted', { name: f.name });
     } catch (err) {
-      status = i18n.t('admin.media.deleteFailed', {
+      status = message('admin.media.deleteFailed', {
         message: err instanceof RepositoryError ? (err.details.serverMessage ?? err.message) : String(err),
       });
     }
@@ -47,7 +47,7 @@
   }
 
   async function uploaded(name: string) {
-    status = i18n.t('admin.media.uploaded', { name });
+    status = message('admin.media.uploaded', { name });
     await load();
   }
 
@@ -69,7 +69,7 @@
         {i18n.t('admin.media.orphansOnly', { count: orphanCount })}
       </Checkbox>
     </div>
-    <p class="status" role="status">{status}</p>
+    <p class="status" role="status">{status ? i18n.m(status) : ''}</p>
     {#if list.unscanned.length > 0}
       <p class="notice">{i18n.t('admin.media.unscanned', { files: list.unscanned.join(', ') })}</p>
     {/if}

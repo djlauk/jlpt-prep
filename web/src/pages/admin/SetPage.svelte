@@ -24,7 +24,7 @@
   import Table from '../../lib/components/Table.svelte';
   import TextField from '../../lib/components/TextField.svelte';
   import Furigana from '../../lib/furigana/Furigana.svelte';
-  import { i18n } from '../../lib/i18n/i18n.svelte';
+  import { i18n, message, type Message } from '../../lib/i18n/i18n.svelte';
   import { getRepository, SECTIONS, type RawSet, type Section } from '../../lib/repository';
   import { router, routeHref } from '../../lib/router/router.svelte';
 
@@ -40,7 +40,7 @@
   let header = $state<HeaderForm>({ title: '', level: '', section: '', defaultLanguage: '' });
   let headerError = $state<ErrorInfo | null>(null);
   let busy = $state(false);
-  let status = $state(takeFlash());
+  let status = $state<Message | null>(takeFlash());
   let filter = $state<Filter>({ ...NO_FILTER });
   let confirmItem = $state<Row | null>(null);
   let confirmSet = $state(false);
@@ -75,7 +75,7 @@
     try {
       raw = await repository.updateSetHeader(set, raw.revision, headerToRaw(header));
       header = headerFromRaw(raw.header);
-      status = i18n.t('admin.saved');
+      status = message('admin.saved');
     } catch (err) {
       headerError = errorInfo(err);
     } finally {
@@ -89,7 +89,7 @@
     actionError = null;
     try {
       raw = await repository.deleteItem(set, raw.revision, r.id);
-      status = i18n.t(r.kind === 'group' ? 'admin.groupDeleted' : 'admin.questionDeleted');
+      status = message(r.kind === 'group' ? 'admin.groupDeleted' : 'admin.questionDeleted');
     } catch (err) {
       actionError = errorInfo(err);
     }
@@ -100,7 +100,7 @@
     if (!raw) return;
     try {
       const backup = await repository.deleteSet(set, raw.revision);
-      flash.message = i18n.t('admin.setDeleted', { name: set, backup });
+      flash.message = message('admin.setDeleted', { name: set, backup });
       router.go('library');
     } catch (err) {
       actionError = errorInfo(err);
@@ -114,14 +114,14 @@
 <p class="crumbs"><a href={routeHref('library')}>{i18n.t('admin.backToLibrary')}</a></p>
 
 {#if loadError}
-  <p role="alert">{loadError.message}</p>
+  <p role="alert">{i18n.m(loadError.message)}</p>
 {:else if !raw}
   <p aria-busy="true">{i18n.t('home.loading')}</p>
 {:else}
   <section class="intro">
     <h1><Furigana text={header.title || set} /></h1>
     <p class="muted"><code>{set}</code></p>
-    <p class="status" role="status">{status}</p>
+    <p class="status" role="status">{status ? i18n.m(status) : ''}</p>
   </section>
 
   {#if !raw.editable}
@@ -142,7 +142,7 @@
 
   {#if actionError}
     <section class="card notice" role="alert">
-      <p>{actionError.message}</p>
+      <p>{i18n.m(actionError.message)}</p>
       {#if actionError.problems.length > 0}<ProblemList problems={actionError.problems} />{/if}
       {#if actionError.stale}<Button variant="secondary" onclick={load}>{i18n.t('admin.reloadFile')}</Button>{/if}
     </section>
@@ -172,7 +172,7 @@
       </div>
       {#if headerError}
         <div role="alert">
-          <p>{headerError.message}</p>
+          <p>{i18n.m(headerError.message)}</p>
           {#if headerError.problems.length > 0}<ProblemList problems={headerError.problems} />{/if}
           {#if headerError.stale}<Button variant="secondary" onclick={load}>{i18n.t('admin.reloadFile')}</Button>{/if}
         </div>
