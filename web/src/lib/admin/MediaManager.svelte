@@ -8,6 +8,12 @@
   import { routeHref } from '../router/router.svelte';
   import MediaUpload from './MediaUpload.svelte';
 
+  interface Props {
+    /** Changing it lists the media folder again (Reload, after an import). */
+    version?: number | undefined;
+  }
+
+  let { version = 0 }: Props = $props();
   const repository = getRepository();
 
   let list = $state<MediaList | null>(null);
@@ -30,6 +36,7 @@
   }
 
   $effect(() => {
+    void version;
     void load();
   });
 

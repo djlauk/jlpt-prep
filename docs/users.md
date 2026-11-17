@@ -47,7 +47,7 @@ Your settings are saved in `settings.yaml` in your data folder, so they're the s
 Questions live in YAML files in `data/sets/`, one file per set. Images and audio go into `data/media/`. A small sample set (`sample-n4.yaml`) ships with the app.
 
 - **See your sets:** open **Question sets** in the top menu. It lists every set with its question count per section.
-- **Changed a file?** Click **Reload**. No restart needed.
+- **Changed a file, or added or removed images and audio?** Click **Reload**. No restart needed.
 - **Mistakes in a file?** They show at the top of **Question sets** with file, line, and reason. Only the broken parts are skipped; everything else still loads. Your files are never changed. The start page shows a hint when there are problems.
 
 ### Editing in the app

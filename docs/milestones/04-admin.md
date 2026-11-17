@@ -131,6 +131,7 @@ Found during the work (4c):
 - "Abort" is Cancel (drops the staged import). Applying with skipped items needs an explicit `validOnly`, so the server never imports a partial file without consent.
 - Apply rechecks all local set and media files; any change since the check gives "check again". Writes are atomic per file, not across files.
 - Export refuses a set with a YAML syntax error (its media can't be determined).
+- Found by the user: **Reload** on Question sets didn't list the media folder again. Fixed: Reload and a finished import refresh the media list too.
 
 ## Open follow-ups
 

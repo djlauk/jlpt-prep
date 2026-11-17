@@ -65,6 +65,8 @@
     | { kind: 'failed'; message: string };
 
   let current = $state<State>({ kind: 'loading' });
+  // Bumped to make the media list scan the folder again.
+  let mediaVersion = $state(0);
   let reloading = $state(false);
   let status = $state<Status>({ kind: 'none' });
   // Corrupt lines in progress/events.jsonl. null: could not be checked.
@@ -105,6 +107,7 @@
   async function reload() {
     reloading = true;
     status = { kind: 'none' };
+    mediaVersion++;
     try {
       const library = await repository.reload();
       current = { kind: 'ready', library };
@@ -121,7 +124,6 @@
   });
 
   // After an import: show the new sets and media (the server reloaded).
-  let mediaVersion = $state(0);
   async function afterImport() {
     mediaVersion++;
     try {
@@ -251,7 +253,7 @@
 
   <ExchangePanel {sets} onimported={afterImport} />
 
-  {#key mediaVersion}<MediaManager />{/key}
+  <MediaManager version={mediaVersion} />
 {/if}
 
 <Dialog open={creating} title={i18n.t('admin.newSet')} oncancel={() => (creating = false)}>
