@@ -1,6 +1,6 @@
 # Milestone 4: Admin UI
 
-**Status:** in progress (part 4a)
+**Status:** in progress (4a done, 4b next)
 
 Prerequisite: milestone 3 done. Read `docs/SPEC.md` sections 5, 6, and 9.
 
@@ -66,9 +66,9 @@ Three parts, one branch each. Each part is merged before the next starts.
 
 - [x] Write endpoints (and `POST /api/reload`) reject cross-site requests from other websites open in the browser. Deferred from milestone 2.
 - [x] Settings survive a browser change: they live in `settings.yaml` and are read back from it (Go tests for API and validation).
-- [ ] Settings stored in `localStorage` by milestones 1 to 3 are migrated on first start, then no longer used.
+- [x] Settings stored in `localStorage` by milestones 1 to 3 are migrated on first start, then no longer used. Checked by the user in the browser.
 - [x] A broken `settings.yaml` does not block the app and is reported.
-- [ ] Every setting can be changed on the settings page; changes apply at once and survive a reload.
+- [x] Every setting can be changed on the settings page; changes apply at once and survive a reload. Checked by the user in the browser.
 
 4b:
 

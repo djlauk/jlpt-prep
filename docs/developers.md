@@ -55,6 +55,24 @@ What the tasks run, if you need a single step:
 
 Build the frontend before any Go command.
 
+### Windows Smart App Control
+
+Smart App Control blocks `go tool task` ("An Application Control policy has blocked this file"): Go builds `task.exe` into its cache, unsigned and unknown to Windows. There is no exception for a single file. Either turn Smart App Control off, or skip Task and use the plain commands above. Dev start without Task, two PowerShell windows in the repository root:
+
+```powershell
+# Window 1: backend (go:embed needs a frontend build once)
+npm --prefix web run build
+go run ./cmd/jlpt --data ./data
+```
+
+```powershell
+# Window 2: Vite with hot reload
+cd web
+node node_modules/vite/bin/vite.js
+```
+
+Pre-commit gate without Task: frontend build, `go vet ./...`, `go test ./...`, then `npm --prefix web run check`, `lint`, and `test`.
+
 ## Dev start
 
 ```powershell
