@@ -17,6 +17,7 @@
   } from '../../lib/admin/model';
   import ProblemList from '../../lib/admin/ProblemList.svelte';
   import { adminHref } from '../../lib/admin/view';
+  import { saveFile } from '../../lib/admin/download';
   import Button from '../../lib/components/Button.svelte';
   import Checkbox from '../../lib/components/Checkbox.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
@@ -107,6 +108,15 @@
     }
   }
 
+  async function exportAs(format: 'zip' | 'yaml') {
+    actionError = null;
+    try {
+      saveFile(await repository.exportSets([set], format));
+    } catch (err) {
+      actionError = errorInfo(err);
+    }
+  }
+
   const sectionName = (s: string) => ((SECTIONS as readonly string[]).includes(s) ? i18n.t(`section.${s as Section}`) : s);
   const formatName = (f: Row['format']) => (f === 'ordering' ? i18n.t('admin.q.ordering') : f === 'choice' ? i18n.t('admin.q.choice') : '');
 </script>
@@ -121,6 +131,10 @@
   <section class="intro">
     <h1><Furigana text={header.title || set} /></h1>
     <p class="muted"><code>{set}</code></p>
+    <div class="toolbar">
+      <Button variant="secondary" disabled={!raw.editable} onclick={() => exportAs('zip')}>{i18n.t('admin.export.zip')}</Button>
+      <Button variant="secondary" onclick={() => exportAs('yaml')}>{i18n.t('admin.export.yaml')}</Button>
+    </div>
     <p class="status" role="status">{status ? i18n.m(status) : ''}</p>
   </section>
 
@@ -323,6 +337,12 @@
   .muted {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 
   .status {

@@ -5,6 +5,7 @@
   import { getRepository, SECTIONS, type Library, type LoadProblem, type SetSummary } from '../lib/repository';
   import { errorInfo, type ErrorInfo } from '../lib/admin/errors';
   import { takeFlash } from '../lib/admin/flash.svelte';
+  import ExchangePanel from '../lib/admin/ExchangePanel.svelte';
   import MediaManager from '../lib/admin/MediaManager.svelte';
   import { isValidSetName, LEVELS, suggestSetName } from '../lib/admin/model';
   import ProblemList from '../lib/admin/ProblemList.svelte';
@@ -118,6 +119,17 @@
   $effect(() => {
     void load();
   });
+
+  // After an import: show the new sets and media (the server reloaded).
+  let mediaVersion = $state(0);
+  async function afterImport() {
+    mediaVersion++;
+    try {
+      current = { kind: 'ready', library: await repository.listSets() };
+    } catch (err) {
+      status = { kind: 'failed', message: message(err) };
+    }
+  }
 
   function formatTime(iso: string): string {
     const d = new Date(iso);
@@ -237,7 +249,9 @@
     {/if}
   </section>
 
-  <MediaManager />
+  <ExchangePanel {sets} onimported={afterImport} />
+
+  {#key mediaVersion}<MediaManager />{/key}
 {/if}
 
 <Dialog open={creating} title={i18n.t('admin.newSet')} oncancel={() => (creating = false)}>

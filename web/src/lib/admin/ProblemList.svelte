@@ -4,15 +4,18 @@
 
   interface Props {
     problems: LoadProblem[];
+    /** Show the file name too (problems from several files). */
+    showFile?: boolean | undefined;
   }
 
-  let { problems }: Props = $props();
+  let { problems, showFile = false }: Props = $props();
 </script>
 
 <ul class="problems">
   {#each problems as p, i (i)}
     <li>
       <span class="where">
+        {#if showFile}<code>{p.file}</code>{/if}
         {p.line > 0 ? i18n.t('library.problems.line', { line: p.line }) : i18n.t('library.problems.wholeFile')}
       </span>
       <!-- Validator messages are English (they quote YAML field names). -->

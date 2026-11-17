@@ -10,6 +10,11 @@ export interface ErrorInfo {
   stale: boolean;
 }
 
+/** The server's message of a failed call, or the error text. */
+export function serverMessage(err: unknown): string {
+  return err instanceof RepositoryError ? (err.details.serverMessage ?? err.message) : String(err);
+}
+
 /** Turns a failed admin call into a message for the user. */
 export function errorInfo(err: unknown): ErrorInfo {
   if (!(err instanceof RepositoryError)) return { message: msg('admin.error.unknown', { message: String(err) }), problems: [], stale: false };
@@ -19,6 +24,8 @@ export function errorInfo(err: unknown): ErrorInfo {
       return { message: msg('admin.error.invalid'), problems: err.details.problems ?? [], stale: false };
     case 'revision':
       return { message: msg('admin.error.revision'), problems: [], stale: true };
+    case 'stale':
+      return { message: msg('admin.error.stale'), problems: [], stale: true };
     case 'read-only':
       return { message: msg('admin.error.readOnly', { message: server }), problems: [], stale: false };
     case 'not-found':
