@@ -261,3 +261,46 @@ describe('Session suspend', () => {
     expect(session.finish()[0]?.ms).toBe(1500);
   });
 });
+
+describe('audio plays', () => {
+  function audioSession(audioPlays: number | null = null) {
+    const units = buildUnits([set('a.yaml', [choice('l1', 'listening')], [group('lg', 'listening', [choice('l2', 'listening')])])]);
+    return new Session({ id: 'sess0001', mode: 'mini_exam', feedback: 'end', units, rng: seededRng(1), audioPlays });
+  }
+
+  it('is unlimited without a limit', () => {
+    const s = audioSession();
+    for (let i = 0; i < 5; i++) expect(s.startPlay('lg')).toBe(true);
+    expect(s.playsLeft('lg')).toBeNull();
+  });
+
+  it('counts plays per audio owner and stops at the limit', () => {
+    const s = audioSession(2);
+    expect(s.playsLeft('lg')).toBe(2);
+    expect(s.startPlay('lg')).toBe(true);
+    expect(s.playsLeft('lg')).toBe(1);
+    expect(s.startPlay('lg')).toBe(true);
+    expect(s.playsLeft('lg')).toBe(0);
+    expect(s.startPlay('lg')).toBe(false);
+    expect(s.playsLeft('lg')).toBe(0);
+    // Another audio has its own count.
+    expect(s.playsLeft('l1')).toBe(2);
+  });
+
+  it('keeps the count when going back and forth', () => {
+    const s = audioSession(1);
+    expect(s.startPlay('l1')).toBe(true);
+    s.next();
+    s.prev();
+    expect(s.playsLeft('l1')).toBe(0);
+    expect(s.startPlay('l1')).toBe(false);
+  });
+
+  it('lifts the limit for the review after finishing', () => {
+    const s = audioSession(1);
+    s.startPlay('lg');
+    s.finish();
+    expect(s.playsLeft('lg')).toBeNull();
+    expect(s.startPlay('lg')).toBe(true);
+  });
+});

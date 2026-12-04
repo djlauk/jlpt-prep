@@ -45,6 +45,8 @@ export interface SessionOptions {
   feedback: FeedbackMode;
   units: readonly Unit[];
   rng: Rng;
+  /** Plays per audio file while the session runs. Missing or null: unlimited. */
+  audioPlays?: number | null;
   /** Epoch ms. Injected for tests. */
   now?: () => number;
 }
@@ -89,7 +91,10 @@ export class Session {
   readonly id: string;
   readonly mode: SessionMode;
   readonly feedback: FeedbackMode;
+  readonly audioPlays: number | null;
   items = $state<SessionItem[]>([]);
+  /** Plays started per audio owner (group or question ID). */
+  plays = $state<Record<string, number>>({});
   index = $state(0);
   finished = $state(false);
 
@@ -101,6 +106,7 @@ export class Session {
     this.id = opts.id;
     this.mode = opts.mode;
     this.feedback = opts.feedback;
+    this.audioPlays = opts.audioPlays ?? null;
     this.#now = opts.now ?? (() => Date.now());
     this.#shownAt = this.#now();
     this.items = opts.units.flatMap((u) =>
@@ -151,6 +157,24 @@ export class Session {
     const c: Counts = { correct: 0, wrong: 0, unknown: 0, unanswered: 0 };
     for (const it of this.items) c[this.result(it)]++;
     return c;
+  }
+
+  /**
+   * Plays left for the audio of a group or question (its ID). null:
+   * unlimited, also once the session is finished (review).
+   */
+  playsLeft(owner: string): number | null {
+    if (this.audioPlays === null || this.finished) return null;
+    return Math.max(0, this.audioPlays - (this.plays[owner] ?? 0));
+  }
+
+  /** Records a play that starts from the beginning. False if none is left. */
+  startPlay(owner: string): boolean {
+    const left = this.playsLeft(owner);
+    if (left === null) return true;
+    if (left === 0) return false;
+    this.plays[owner] = (this.plays[owner] ?? 0) + 1;
+    return true;
   }
 
   /** Choice: pick the option at display position pos (1-based). */

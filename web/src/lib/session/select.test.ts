@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnswerEvent, Result } from '../repository';
 import { seededRng } from './random';
-import { buildUnits, filterUnits, levelsOf, seenCounts, selectUnits, type Unit } from './select';
+import { buildUnits, filterUnits, levelsOf, poolSize, seenCounts, selectExam, selectUnits, type Unit } from './select';
 import { choice, group, set } from './test-fixtures';
 
 function event(question: string, result: Result = 'correct'): AnswerEvent {
@@ -116,5 +116,91 @@ describe('selectUnits', () => {
     const flat = rounds.flat();
     expect(new Set(flat.slice(0, 3)).size).toBe(3);
     expect(new Set(flat.slice(3, 6)).size).toBe(3);
+  });
+});
+
+describe('selectUnits counting units', () => {
+  const grammar = filterUnits(buildUnits(library), { section: 'grammar', level: 'N4' }); // g1 g2 g3 grp(3)
+
+  it('stops after count units, whatever their size', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      expect(selectUnits(grammar, new Map(), 2, seededRng(seed), 'units')).toHaveLength(2);
+    }
+  });
+
+  it('measures pools in questions or units', () => {
+    expect(poolSize(grammar, 'questions')).toBe(6);
+    expect(poolSize(grammar, 'units')).toBe(4);
+  });
+});
+
+describe('selectExam', () => {
+  const exam = [
+    set(
+      'e.yaml',
+      [
+        choice('v1', 'vocabulary'),
+        choice('v2', 'vocabulary'),
+        choice('v3', 'vocabulary'),
+        choice('g1'),
+        choice('g2'),
+        choice('l1', 'listening'),
+        { ...choice('v5', 'vocabulary'), level: 'N5' },
+      ],
+      [
+        group('r1', 'reading', [choice('r1a', 'reading'), choice('r1b', 'reading'), choice('r1c', 'reading')]),
+        group('r2', 'reading', [choice('r2a', 'reading'), choice('r2b', 'reading')]),
+        group('l2', 'listening', [choice('l2a', 'listening'), choice('l2b', 'listening')]),
+      ],
+    ),
+  ];
+  const units = buildUnits(exam);
+  const setup = { order: ['reading', 'vocabulary', 'grammar', 'listening'] as const, vocabulary: 2, grammar: 5, reading: 1, listening: 2 };
+
+  it('follows the section order and leaves out sections with count 0', () => {
+    const parts = selectExam(units, { ...setup, order: [...setup.order], grammar: 0 }, 'N4', new Map(), seededRng(1));
+    expect(parts.map((p) => p.section)).toEqual(['reading', 'vocabulary', 'listening']);
+  });
+
+  it('counts reading and listening in units, the rest in questions', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const parts = selectExam(units, { ...setup, order: [...setup.order] }, 'N4', new Map(), seededRng(seed));
+      const by = Object.fromEntries(parts.map((p) => [p.section, p]));
+      expect(by['reading']?.units).toHaveLength(1);
+      expect(by['reading']?.by).toBe('units');
+      expect(questionIds(by['vocabulary']?.units ?? [])).toHaveLength(2);
+      expect(by['listening']?.units).toHaveLength(2);
+    }
+  });
+
+  it('reports what is available and gives what there is', () => {
+    const parts = selectExam(units, { ...setup, order: [...setup.order] }, 'N4', new Map(), seededRng(2));
+    const grammar = parts.find((p) => p.section === 'grammar');
+    expect(grammar).toMatchObject({ wanted: 5, available: 2, by: 'questions' });
+    expect(questionIds(grammar?.units ?? []).sort()).toEqual(['g1', 'g2']);
+    expect(parts.find((p) => p.section === 'reading')).toMatchObject({ wanted: 1, available: 2 });
+  });
+
+  it('applies the level filter', () => {
+    const parts = selectExam(units, { ...setup, order: [...setup.order], vocabulary: 10 }, 'N5', new Map(), seededRng(3));
+    expect(parts.find((p) => p.section === 'vocabulary')).toMatchObject({ available: 1 });
+    expect(parts.find((p) => p.section === 'reading')).toMatchObject({ available: 0, units: [] });
+  });
+
+  it('prefers unseen units, like a sprint', () => {
+    const seen = seenCounts([event('r1a'), event('r1b'), event('r1c')]);
+    for (let seed = 0; seed < 20; seed++) {
+      const parts = selectExam(units, { ...setup, order: [...setup.order] }, null, seen, seededRng(seed));
+      expect(parts.find((p) => p.section === 'reading')?.units.map((u) => u.id)).toEqual(['r2']);
+    }
+  });
+
+  it('shuffles within a section', () => {
+    const orders = new Set<string>();
+    for (let seed = 0; seed < 30; seed++) {
+      const parts = selectExam(units, { ...setup, order: [...setup.order], vocabulary: 3 }, 'N4', new Map(), seededRng(seed));
+      orders.add(questionIds(parts.find((p) => p.section === 'vocabulary')?.units ?? []).join(','));
+    }
+    expect(orders.size).toBeGreaterThan(1);
   });
 });

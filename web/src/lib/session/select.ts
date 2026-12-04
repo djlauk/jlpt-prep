@@ -1,4 +1,4 @@
-import type { AnswerEvent, Group, Question, QuestionSet, Section } from '../repository';
+import type { AnswerEvent, Group, MiniExamSetup, Question, QuestionSet, Section } from '../repository';
 import { shuffle, type Rng } from './random';
 
 /** A drawable unit: a whole group or a single question. */
@@ -51,8 +51,24 @@ export function seenCounts(events: readonly AnswerEvent[]): Map<string, number> 
   return counts;
 }
 
+/** What a count means: questions, or units (a group or a single question). */
+export type CountBy = 'questions' | 'units';
+
+/** Mini exam: reading and listening count passages and pieces, the rest questions. */
+export const EXAM_COUNT_BY: Readonly<Record<Section, CountBy>> = {
+  vocabulary: 'questions',
+  grammar: 'questions',
+  reading: 'units',
+  listening: 'units',
+};
+
+/** Size of a pool in the given measure. */
+export function poolSize(units: readonly Unit[], by: CountBy): number {
+  return by === 'units' ? units.length : units.reduce((n, u) => n + u.questions.length, 0);
+}
+
 /**
- * Draws units at random until at least count questions are selected.
+ * Draws units at random until at least count questions (or units) are selected.
  * Units seen least often come first, so nothing repeats before every unit
  * has been seen once more (a full round). A unit's seen count is the
  * minimum over its questions, so a partly seen group counts as unseen.
@@ -63,6 +79,7 @@ export function selectUnits(
   seen: ReadonlyMap<string, number>,
   count: number,
   rng: Rng,
+  by: CountBy = 'questions',
 ): Unit[] {
   const tiers = new Map<number, Unit[]>();
   for (const u of units) {
@@ -75,8 +92,48 @@ export function selectUnits(
     for (const u of shuffle(tiers.get(n) ?? [], rng)) {
       if (total >= count) return picked;
       picked.push(u);
-      total += u.questions.length;
+      total += by === 'units' ? 1 : u.questions.length;
     }
   }
   return picked;
+}
+
+export interface ExamPart {
+  section: Section;
+  by: CountBy;
+  /** Requested count. */
+  wanted: number;
+  /** What the pool holds, in the same measure. */
+  available: number;
+  /** Drawn units, shuffled. */
+  units: Unit[];
+}
+
+/**
+ * Mini exam selection: per section in the setup's order, as many units as
+ * requested (least seen first, like a sprint), shuffled within the section.
+ * Sections with a count of 0 are left out. A section with too little
+ * material gives what it has.
+ */
+export function selectExam(
+  units: readonly Unit[],
+  setup: MiniExamSetup,
+  level: string | null,
+  seen: ReadonlyMap<string, number>,
+  rng: Rng,
+): ExamPart[] {
+  return setup.order
+    .filter((section) => setup[section] > 0)
+    .map((section) => {
+      const by = EXAM_COUNT_BY[section];
+      const pool = filterUnits(units, { section, level });
+      const wanted = setup[section];
+      return {
+        section,
+        by,
+        wanted,
+        available: poolSize(pool, by),
+        units: shuffle(selectUnits(pool, seen, wanted, rng, by), rng),
+      };
+    });
 }
