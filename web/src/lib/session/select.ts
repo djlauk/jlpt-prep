@@ -98,7 +98,8 @@ export function selectUnits(
   return picked;
 }
 
-export interface ExamPart {
+/** The draw for one section of an exam. */
+export interface SectionDraw {
   section: Section;
   by: CountBy;
   /** Requested count. */
@@ -121,19 +122,28 @@ export function selectExam(
   level: string | null,
   seen: ReadonlyMap<string, number>,
   rng: Rng,
-): ExamPart[] {
+): SectionDraw[] {
   return setup.order
     .filter((section) => setup[section] > 0)
-    .map((section) => {
-      const by = EXAM_COUNT_BY[section];
-      const pool = filterUnits(units, { section, level });
-      const wanted = setup[section];
-      return {
-        section,
-        by,
-        wanted,
-        available: poolSize(pool, by),
-        units: shuffle(selectUnits(pool, seen, wanted, rng, by), rng),
-      };
-    });
+    .map((section) => drawSection(units, section, setup[section], EXAM_COUNT_BY[section], level, seen, rng));
+}
+
+/** Draws one section of an exam: least seen first, shuffled. */
+export function drawSection(
+  units: readonly Unit[],
+  section: Section,
+  wanted: number,
+  by: CountBy,
+  level: string | null,
+  seen: ReadonlyMap<string, number>,
+  rng: Rng,
+): SectionDraw {
+  const pool = filterUnits(units, { section, level });
+  return {
+    section,
+    by,
+    wanted,
+    available: poolSize(pool, by),
+    units: shuffle(selectUnits(pool, seen, wanted, rng, by), rng),
+  };
 }

@@ -374,6 +374,7 @@
   "progress.filter.all": "Alle",
   "progress.mode.sprint": "Sprint",
   "progress.mode.mini_exam": "Mini-Prüfung",
+  "progress.mode.full_exam": "Prüfungssimulation",
   "progress.feedback.immediate": "nach jeder Frage",
   "progress.feedback.end": "am Ende",
   "progress.empty": "Noch keine Antworten.",

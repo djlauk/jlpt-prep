@@ -5,6 +5,7 @@ import {
   type AnswerEvent,
   type AppInfo,
   type EventLog,
+  type ExamList,
   type ExportFile,
   type ImportOptions,
   type ImportPreview,
@@ -81,6 +82,18 @@ export class RestRepository implements Repository {
 
   async reload(): Promise<Library> {
     return asLibrary(await this.#json('reload', 'POST'), 'reload');
+  }
+
+  async listExams(): Promise<ExamList> {
+    const body = await this.#json('exams');
+    // The server validated every exam; only the outer shape is checked here.
+    const ok =
+      isObject(body) &&
+      Array.isArray(body['exams']) &&
+      body['exams'].every((e) => isObject(e) && typeof e['id'] === 'string' && Array.isArray(e['parts']) && isObject(e['scoring'])) &&
+      isProblemList(body['problems']);
+    if (!ok) throw new RepositoryError('unexpected response from api/exams');
+    return body as unknown as ExamList;
   }
 
   async getSet(id: string): Promise<QuestionSet> {

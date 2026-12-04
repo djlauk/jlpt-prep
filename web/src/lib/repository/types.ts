@@ -148,6 +148,48 @@ export interface Library {
   loadedAt: string;
 }
 
+// Full exam structures. Mirrors internal/content (exam.go); file format in
+// docs/exam-format.md.
+
+export interface SectionCount {
+  section: Section;
+  count: number;
+}
+
+/** One timed part (a JLPT test section). */
+export interface ExamPart {
+  id: string;
+  title: LangMap;
+  minutes: number;
+  /** Questions per section, in file order. */
+  questions: SectionCount[];
+}
+
+export interface ScoringSection {
+  id: string;
+  title: LangMap;
+  sections: Section[];
+  max: number;
+  pass: number;
+}
+
+export interface Exam {
+  /** File name in exams/. */
+  id: string;
+  schema: number;
+  title: LangMap;
+  level: string;
+  audioPlays: number;
+  parts: ExamPart[];
+  scoring: { passTotal: number; sections: ScoringSection[] };
+}
+
+export interface ExamList {
+  exams: Exam[];
+  /** File is "exams/<name>". */
+  problems: LoadProblem[];
+}
+
 // Answer events. Mirrors internal/events; schema in docs/developers.md.
 
 export const EVENT_SCHEMA_VERSION = 1;
@@ -155,7 +197,7 @@ export const EVENT_SCHEMA_VERSION = 1;
 export const RESULTS = ['correct', 'wrong', 'unknown', 'unanswered'] as const;
 export type Result = (typeof RESULTS)[number];
 
-export type SessionMode = 'sprint' | 'mini_exam';
+export type SessionMode = 'sprint' | 'mini_exam' | 'full_exam';
 export type FeedbackMode = 'immediate' | 'end';
 
 /** The result of one question in one session (one line in events.jsonl). */
@@ -208,8 +250,10 @@ export interface Repository extends AdminRepository {
   /** Loaded sets (summaries) and load problems. */
   listSets(): Promise<Library>;
   getSet(id: string): Promise<QuestionSet>;
-  /** Reads all set files again. Returns the new state. */
+  /** Reads all set and exam files again. Returns the new state. */
   reload(): Promise<Library>;
+  /** Loaded full exam structures and their load problems. */
+  listExams(): Promise<ExamList>;
   /** URL for a media file name (image or audio). */
   mediaUrl(file: string): string;
   /** All valid events in file order, plus skipped corrupt lines. */
