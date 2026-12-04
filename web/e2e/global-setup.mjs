@@ -1,4 +1,4 @@
-// Builds the binary, copies the sample sets and media into a temporary data
+// Builds the binary, copies the sample sets, media, and exams into a temporary data
 // directory, and starts the server on 127.0.0.1:4797. The real data/ is
 // never touched. Returns the teardown: stop the server, delete the directory.
 import { execFileSync, spawn } from 'node:child_process';
@@ -18,6 +18,7 @@ export default async function globalSetup() {
   execFileSync('go', ['build', '-o', bin, './cmd/jlpt'], { cwd: root, stdio: 'inherit' });
   await cp(join(root, 'data', 'sets'), join(data, 'sets'), { recursive: true });
   await cp(join(root, 'data', 'media'), join(data, 'media'), { recursive: true });
+  await cp(join(root, 'data', 'exams'), join(data, 'exams'), { recursive: true });
 
   const server = spawn(bin, ['--data', data, '--port', String(PORT)], { stdio: ['ignore', 'ignore', 'inherit'] });
   const exited = new Promise((resolveExit) => server.once('exit', resolveExit));
