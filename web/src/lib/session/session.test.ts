@@ -304,3 +304,21 @@ describe('audio plays', () => {
     expect(s.startPlay('lg')).toBe(true);
   });
 });
+
+describe('countsBySection', () => {
+  it('counts results per section in order of appearance', () => {
+    const units = buildUnits([set('a.yaml', [choice('v1', 'vocabulary'), choice('v2', 'vocabulary'), choice('g1'), choice('l1', 'listening')])]);
+    const s = new Session({ id: 'sess0001', mode: 'mini_exam', feedback: 'end', units, rng: seededRng(1) });
+    s.choose(posOf(s, 2)); // v1 correct
+    s.next();
+    s.unknown(); // v2
+    s.next();
+    s.choose(posOf(s, 1)); // g1 wrong
+    s.finish();
+    expect(s.countsBySection()).toEqual([
+      { section: 'vocabulary', counts: { correct: 1, wrong: 0, unknown: 1, unanswered: 0 } },
+      { section: 'grammar', counts: { correct: 0, wrong: 1, unknown: 0, unanswered: 0 } },
+      { section: 'listening', counts: { correct: 0, wrong: 0, unknown: 0, unanswered: 1 } },
+    ]);
+  });
+});

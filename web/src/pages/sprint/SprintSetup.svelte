@@ -13,7 +13,8 @@
   } from '../../lib/repository';
   import { isSprintCount, SPRINT_COUNT_MAX, SPRINT_COUNT_MIN } from '../../lib/repository/settings-store';
   import { defaultRng, newSessionId } from '../../lib/session/random';
-  import { buildUnits, filterUnits, levelsOf, seenCounts, selectUnits, type Unit } from '../../lib/session/select';
+  import { loadPool } from '../../lib/session/pool';
+  import { filterUnits, levelsOf, seenCounts, selectUnits, type Unit } from '../../lib/session/select';
   import { Session } from '../../lib/session/session.svelte';
   import { routeHref } from '../../lib/router/router.svelte';
   import { sprint } from './state.svelte';
@@ -48,23 +49,15 @@
 
   async function fetchAll() {
     load = { kind: 'loading' };
-    if (!(await repository.detectBackend())) {
-      load = { kind: 'missing' };
-      return;
-    }
     try {
-      const [library, log] = await Promise.all([repository.listSets(), repository.listEvents()]);
-      const sets = await Promise.all(library.sets.map((s) => repository.getSet(s.id)));
-      const units = buildUnits(sets);
-      load = {
-        kind: 'ready',
-        units,
-        events: log.events,
-        eventProblems: log.problems,
-        setProblems: library.problems.length,
-      };
+      const pool = await loadPool(repository);
+      if (!pool) {
+        load = { kind: 'missing' };
+        return;
+      }
+      load = { kind: 'ready', ...pool };
       if (!last) {
-        const first = SECTIONS.find((s) => units.some((u) => u.section === s));
+        const first = SECTIONS.find((s) => pool.units.some((u) => u.section === s));
         if (first) section = first;
       }
     } catch (err) {

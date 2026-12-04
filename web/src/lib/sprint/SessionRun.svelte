@@ -45,6 +45,13 @@
   const editable = $derived(item ? session.editable(item) : false);
   const result = $derived(item ? session.result(item) : 'unanswered');
   const needsConfirm = $derived(session.feedback === 'immediate' && item !== undefined && !item.locked);
+  // Sessions across sections (mini exam) name the current section.
+  const mixed = $derived(new Set(session.items.map((it) => it.question.section)).size > 1);
+  const abortTexts = $derived(
+    session.mode === 'mini_exam'
+      ? { title: i18n.t('miniExam.abortDialog.title'), body: i18n.t('miniExam.abortDialog.body') }
+      : { title: i18n.t('sprint.abortDialog.title'), body: i18n.t('sprint.abortDialog.body') },
+  );
 
   onMount(() => {
     session.resume();
@@ -125,6 +132,7 @@
   <div class="run">
     <header class="bar">
       <p class="progress" aria-live="polite">
+        {#if mixed}<span class="section">{i18n.t(`section.${item.question.section}`)}</span>{/if}
         {i18n.t('sprint.progress', { current: session.index + 1, total })}
       </p>
       <Button variant="secondary" onclick={() => (dialog = 'abort')} aria-keyshortcuts="Escape">
@@ -159,6 +167,8 @@
             defaultLanguage={item.set.defaultLanguage}
             {revealed}
             bind:player={groupPlayer}
+            playsLeft={session.playsLeft(item.group.id)}
+            onplaystart={() => session.startPlay(item.group?.id ?? '')}
           />
         </div>
       {/if}
@@ -170,6 +180,8 @@
             defaultLanguage={item.set.defaultLanguage}
             {revealed}
             bind:player={questionPlayer}
+            playsLeft={session.playsLeft(item.question.id)}
+            onplaystart={() => session.startPlay(item.question.id)}
           />
         </div>
       {/if}
@@ -243,8 +255,8 @@
   </div>
 {/if}
 
-<Dialog open={dialog === 'abort'} title={i18n.t('sprint.abortDialog.title')} oncancel={() => (dialog = 'none')}>
-  <p>{i18n.t('sprint.abortDialog.body')}</p>
+<Dialog open={dialog === 'abort'} title={abortTexts.title} oncancel={() => (dialog = 'none')}>
+  <p>{abortTexts.body}</p>
   {#snippet actions()}
     <Button variant="secondary" onclick={() => (dialog = 'none')}>{i18n.t('sprint.keepGoing')}</Button>
     <Button
@@ -297,6 +309,15 @@
   .progress {
     margin: 0;
     font-weight: var(--font-weight-bold);
+  }
+
+  .section {
+    margin-right: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .steps ol {

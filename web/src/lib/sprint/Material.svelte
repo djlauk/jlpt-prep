@@ -17,9 +17,12 @@
     revealed: boolean;
     /** The audio player, for keyboard shortcuts. */
     player?: AudioPlayer | undefined;
+    /** Audio play limit, see AudioPlayer. */
+    playsLeft?: number | null;
+    onplaystart?: (() => boolean) | undefined;
   }
 
-  let { text, image, audio, defaultLanguage, revealed, player = $bindable() }: Props = $props();
+  let { text, image, audio, defaultLanguage, revealed, player = $bindable(), playsLeft = null, onplaystart = () => true }: Props = $props();
 
   const repository = getRepository();
   const alt = $derived(pickLanguage(image?.alt, i18n.locale, defaultLanguage));
@@ -35,7 +38,7 @@
 {/if}
 {#if audio}
   {#key audio.file}
-    <AudioPlayer bind:this={player} src={repository.mediaUrl(audio.file)} />
+    <AudioPlayer bind:this={player} src={repository.mediaUrl(audio.file)} {playsLeft} {onplaystart} />
   {/key}
   {#if revealed && audio.transcript}
     <details class="transcript" open>

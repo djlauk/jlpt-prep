@@ -7,6 +7,7 @@ import {
   type Question,
   type QuestionSet,
   type Result,
+  type Section,
   type SessionMode,
 } from '../repository';
 import { identity, isoTime, shuffle, type Rng } from './random';
@@ -175,6 +176,21 @@ export class Session {
     if (left === 0) return false;
     this.plays[owner] = (this.plays[owner] ?? 0) + 1;
     return true;
+  }
+
+  /** Counts per section, in the order sections first appear. */
+  countsBySection(): { section: Section; counts: Counts }[] {
+    const out: { section: Section; counts: Counts }[] = [];
+    for (const it of this.items) {
+      const section = it.question.section;
+      let entry = out.find((e) => e.section === section);
+      if (!entry) {
+        entry = { section, counts: { correct: 0, wrong: 0, unknown: 0, unanswered: 0 } };
+        out.push(entry);
+      }
+      entry.counts[this.result(it)]++;
+    }
+    return out;
   }
 
   /** Choice: pick the option at display position pos (1-based). */
