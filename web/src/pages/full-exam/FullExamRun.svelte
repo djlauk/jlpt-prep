@@ -1,9 +1,9 @@
 <!--
   A running full exam: the current part with its clock, or the pause
-  between parts. Saves a draft regularly, so a reload can continue it.
+  between parts. Saves a draft after every change, so a reload can continue it.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Button from '../../lib/components/Button.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
   import Kbd from '../../lib/components/Kbd.svelte';
@@ -21,7 +21,7 @@
   let { run }: Props = $props();
 
   const repository = getRepository();
-  /** Saves every few seconds; answers in between are saved on leaving the page. */
+  /** Seconds between saves of the time spent on screen. */
   const SAVE_EVERY = 5;
 
   let beat = $state(0);
@@ -84,6 +84,14 @@
 
   $effect(() => {
     if (run.phase === 'pause') continueButton?.focus();
+  });
+
+  // Saves after every change (SPEC section 10): answers, position, plays, phase.
+  // The timer above only adds the time spent on screen.
+  $effect(() => {
+    const s = run.session;
+    void JSON.stringify([run.phase, run.part, s.index, s.plays, s.items.map((it) => [it.answer, it.draft, it.locked])]);
+    untrack(() => void save());
   });
 
   function onbeforeunload(e: BeforeUnloadEvent) {

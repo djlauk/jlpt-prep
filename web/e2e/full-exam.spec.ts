@@ -68,7 +68,6 @@ test('a running exam survives a reload and can be continued', async ({ page }) =
   await page.keyboard.press('Enter');
   await answerByKeyboard(page);
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(1100); // let a clock tick pass
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your exam is still running' })).toBeVisible();
