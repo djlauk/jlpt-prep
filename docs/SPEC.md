@@ -139,12 +139,16 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 | Mode | Duration (guide) | Length | Feedback | Time limit | Audio |
 |---|---|---|---|---|---|
 | Drill/sprint (by type) | about 5 min | fixed, configurable question count | immediate or at end, **flag per session** | none | unlimited |
-| Mini exam | about 15 min | fixed, configurable question count | at end only: first aggregated by section, then detail on request | none | max 2x (default in settings) |
+| Mini exam | about 15 min | count per section, configurable | at end only: first aggregated by section, then detail on request | none | max 2x per audio file (limit in settings) |
 | Full exam | original JLPT | JLPT structure | at end | **hard** | max 2x |
 
 - **Selection:** purely random. Repeats only once all matching questions have been seen. "Seen" is derived from stored events, so logging runs from the first drill. `unanswered` does not count as seen.
 - **Groups** are always drawn completely.
-- **Mini exam:** composition (share per type) is adjustable at start, default from settings.
+- **Mini exam composition** (decided in milestone 6): a count per section, adjustable at start. Vocabulary and grammar count questions; reading and listening count units (a group, or a single question with its own material). Standard: 8 vocabulary, 8 grammar, 1 reading, 3 listening (about 15 min).
+- **Mini exam section order:** sections follow each other in a chosen order, shuffled within each section. Standard is the JLPT order: vocabulary, grammar, reading, listening.
+- **Mini exam setup is remembered:** the counts and order of the last start are stored in `settings.yaml` and preset next time. One stored value, no separate default. "Reset to standard" restores the standard counts and order.
+- **Not enough material:** the exam uses what is available and shows what was missing. Start is disabled only when nothing is available.
+- **Audio limit:** counted per audio file (group or question) within a session. A play starts from the beginning; pause and resume stay within the same play.
 - **Going back and changing answers:** allowed.
 - **Abort:** the app asks whether to evaluate or discard. Unanswered questions are not counted.
 - **Regular finish with open questions:** warning ("3 questions open"). Finishing anyway stores them as `unanswered`.
@@ -167,7 +171,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 ## 12. Tracking
 
 - **Storage:** `progress/events.jsonl`, append-only, one JSON line per event, with a schema version field in every line.
-- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (sprint/mini exam/...), feedback mode, question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
+- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (`sprint`, `mini_exam`; full exam later), feedback mode (a mini exam always has `end`), question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
 - **Writing:** one batch per session, at its end. Discarding an aborted session writes nothing.
 - **Robustness:** Corrupt lines are skipped and reported in the admin area.
 - **Orphaned events** (question deleted or replaced) stay unchanged. Evaluation lists them as "question no longer exists" or ignores them. Nothing is silently deleted.
