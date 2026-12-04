@@ -82,7 +82,7 @@ tasks:
 
   check:
     desc: All checks that must pass before a commit
-    deps: [check:go, check:web]
+    deps: [check:go, check:web, e2e]
 
   check:go:
     desc: Go vet and tests
@@ -98,6 +98,14 @@ tasks:
       - npm --prefix web run check
       - npm --prefix web run lint
       - npm --prefix web run test
+
+  e2e:
+    desc: End-to-end tests (Playwright) against the binary with a copy of the sample data
+    deps: [web:build]
+    cmds:
+      # Downloads Chromium once; afterwards a quick check.
+      - npm --prefix web exec -- playwright install chromium
+      - npm --prefix web run e2e
 
   newid:
     desc: Print new question IDs, e.g. go tool task newid -- -n 10
