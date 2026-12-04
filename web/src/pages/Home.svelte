@@ -44,6 +44,7 @@
   <p class="ctas">
     <a class="cta" href={routeHref('sprint')}>{i18n.t('home.startSprint')}</a>
     <a class="cta secondary" href={routeHref('mini-exam')}>{i18n.t('home.startMiniExam')}</a>
+    <a class="cta secondary" href={routeHref('full-exam')}>{i18n.t('home.startFullExam')}</a>
   </p>
 </section>
 
