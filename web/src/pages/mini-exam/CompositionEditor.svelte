@@ -121,15 +121,18 @@
 
   .sections {
     display: grid;
+    grid-template-columns: minmax(7rem, 1fr) auto minmax(9rem, 1.5fr) auto;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* Rows share the list's columns, so inputs line up. */
   .section {
+    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(7rem, 1fr) auto minmax(9rem, 1.5fr) auto;
+    grid-template-columns: subgrid;
     align-items: center;
     gap: var(--space-2) var(--space-4);
     padding: var(--space-2) var(--space-3);
@@ -197,7 +200,7 @@
   }
 
   @media (max-width: 36rem) {
-    .section {
+    .sections {
       grid-template-columns: 1fr auto;
     }
   }
