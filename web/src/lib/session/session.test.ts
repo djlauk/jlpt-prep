@@ -322,3 +322,51 @@ describe('countsBySection', () => {
     ]);
   });
 });
+
+describe('window', () => {
+  it('limits navigation and answers to [from, to)', () => {
+    const { session: s } = makeSession('end', [choice('q1'), choice('q2'), choice('q3'), choice('q4')]);
+    s.setWindow({ from: 1, to: 3 });
+    expect(s.index).toBe(1);
+    expect(s.prev()).toBe(false);
+    expect(s.goTo(3)).toBe(false);
+    expect(s.next()).toBe(true);
+    expect(s.choose(1)).toBe(true);
+    expect(s.editable(at(s, 0))).toBe(false);
+    expect(s.editable(at(s, 3))).toBe(false);
+  });
+
+  it('locks everything with an empty window and frees navigation after finishing', () => {
+    const { session: s } = makeSession('end');
+    s.setWindow({ from: 3, to: 3 });
+    expect(s.choose(1)).toBe(false);
+    expect(s.goTo(1)).toBe(false);
+    s.finish();
+    expect(s.goTo(1)).toBe(true);
+  });
+});
+
+describe('snapshot', () => {
+  it('restores answers, position, plays, window, and time', () => {
+    let t = 1_000_000;
+    const clock = { now: () => t, advance: (ms: number) => void (t += ms) };
+    const units = buildUnits([set('a.yaml', [choice('q1'), choice('q2'), choice('q3')])]);
+    const s = new Session({ id: 'sess0001', mode: 'full_exam', feedback: 'end', units, rng: seededRng(5), audioPlays: 2, now: clock.now });
+    s.setWindow({ from: 0, to: 2 });
+    s.choose(posOf(s, 2));
+    clock.advance(4000);
+    s.next();
+    s.startPlay('x');
+    clock.advance(1000);
+    const snap = JSON.parse(JSON.stringify(s.snapshot())) as ReturnType<Session['snapshot']>;
+
+    const r = Session.restore(snap, clock.now);
+    expect(r.index).toBe(1);
+    expect(r.window).toEqual({ from: 0, to: 2 });
+    expect(r.playsLeft('x')).toBe(1);
+    expect(at(r, 1).ms).toBe(1000);
+    expect(r.goTo(2)).toBe(false);
+    expect(r.finish().map((e) => e.result)).toEqual(['correct', 'unanswered', 'unanswered']);
+    expect(r.id).toBe('sess0001');
+  });
+});

@@ -1,3 +1,4 @@
+import { LocalDraftStore } from './draft-store';
 import { RestRepository, type FetchFn } from './rest';
 import { browserStorage, LocalSettingsStore } from './settings-store';
 import type { Repository } from './types';
@@ -13,5 +14,5 @@ export * from './types';
 export function createRepository(
   fetchFn: FetchFn = (input, init) => globalThis.fetch(input, init),
 ): Repository {
-  return new RestRepository(fetchFn, new LocalSettingsStore(browserStorage()));
+  return new RestRepository(fetchFn, new LocalSettingsStore(browserStorage()), new LocalDraftStore(browserStorage()));
 }

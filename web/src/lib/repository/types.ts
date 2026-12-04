@@ -254,6 +254,11 @@ export interface Repository extends AdminRepository {
   reload(): Promise<Library>;
   /** Loaded full exam structures and their load problems. */
   listExams(): Promise<ExamList>;
+  /** The saved running full exam (opaque JSON, checked by the session layer), or null. */
+  getExamDraft(): Promise<unknown>;
+  /** Saves the running full exam. False if it could not be stored. */
+  saveExamDraft(draft: unknown): Promise<boolean>;
+  clearExamDraft(): Promise<void>;
   /** URL for a media file name (image or audio). */
   mediaUrl(file: string): string;
   /** All valid events in file order, plus skipped corrupt lines. */

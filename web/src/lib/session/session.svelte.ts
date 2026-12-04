@@ -40,6 +40,24 @@ export interface SessionItem {
 
 export type Counts = Record<Result, number>;
 
+/** Items to work on: [from, to). Empty when from === to. */
+export interface ItemWindow {
+  from: number;
+  to: number;
+}
+
+/** What it takes to continue a session later (plain JSON). */
+export interface SessionSnapshot {
+  id: string;
+  mode: SessionMode;
+  feedback: FeedbackMode;
+  audioPlays: number | null;
+  items: SessionItem[];
+  plays: Record<string, number>;
+  index: number;
+  window: ItemWindow | null;
+}
+
 export interface SessionOptions {
   id: string;
   mode: SessionMode;
@@ -98,6 +116,8 @@ export class Session {
   plays = $state<Record<string, number>>({});
   index = $state(0);
   finished = $state(false);
+  /** Only these items can be visited and answered. null: all. */
+  window = $state<ItemWindow | null>(null);
 
   readonly #now: () => number;
   #shownAt: number;
@@ -126,8 +146,52 @@ export class Session {
     );
   }
 
+  /** Continues a session from snapshot(). */
+  static restore(snap: SessionSnapshot, now?: () => number): Session {
+    const s = new Session({
+      id: snap.id,
+      mode: snap.mode,
+      feedback: snap.feedback,
+      units: [],
+      rng: Math.random,
+      audioPlays: snap.audioPlays,
+      ...(now ? { now } : {}),
+    });
+    s.items = snap.items;
+    s.plays = snap.plays;
+    s.index = snap.index;
+    s.window = snap.window;
+    return s;
+  }
+
+  snapshot(): SessionSnapshot {
+    this.#flush();
+    return $state.snapshot({
+      id: this.id,
+      mode: this.mode,
+      feedback: this.feedback,
+      audioPlays: this.audioPlays,
+      items: this.items,
+      plays: this.plays,
+      index: this.index,
+      window: this.window,
+    });
+  }
+
   get current(): SessionItem | undefined {
     return this.items[this.index];
+  }
+
+  /** Inside the window: may be visited. */
+  inWindow(index: number): boolean {
+    return this.window === null || (index >= this.window.from && index < this.window.to);
+  }
+
+  /** Limits work to [from, to). Moves to from if the current item is outside. */
+  setWindow(window: ItemWindow | null) {
+    this.#flush();
+    this.window = window;
+    if (window && !this.inWindow(this.index) && window.from < window.to) this.index = window.from;
   }
 
   /** The answer counts: confirmed (immediate feedback) or given (feedback at end). */
@@ -136,7 +200,7 @@ export class Session {
   }
 
   editable(item: SessionItem): boolean {
-    return !this.finished && !item.locked;
+    return !this.finished && !item.locked && this.inWindow(this.items.indexOf(item));
   }
 
   /** Correct answer, explanation, and transcript may be shown. */
@@ -246,6 +310,7 @@ export class Session {
 
   goTo(index: number): boolean {
     if (index < 0 || index >= this.items.length || index === this.index) return false;
+    if (!this.finished && !this.inWindow(index)) return false;
     this.#flush();
     this.index = index;
     return true;

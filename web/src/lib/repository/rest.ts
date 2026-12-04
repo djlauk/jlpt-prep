@@ -1,3 +1,4 @@
+import { LocalDraftStore } from './draft-store';
 import { isSettings, LocalSettingsStore } from './settings-store';
 import {
   RepositoryError,
@@ -34,10 +35,27 @@ const API = 'api/';
 export class RestRepository implements Repository {
   readonly #fetch: FetchFn;
   readonly #settings: LocalSettingsStore;
+  readonly #drafts: LocalDraftStore;
 
-  constructor(fetchFn: FetchFn, settings: LocalSettingsStore) {
+  constructor(fetchFn: FetchFn, settings: LocalSettingsStore, drafts = new LocalDraftStore(null)) {
     this.#fetch = fetchFn;
     this.#settings = settings;
+    this.#drafts = drafts;
+  }
+
+  // The running full exam stays in the browser: it belongs to this tab's
+  // session, not to the progress data.
+  getExamDraft(): Promise<unknown> {
+    return Promise.resolve(this.#drafts.load());
+  }
+
+  saveExamDraft(draft: unknown): Promise<boolean> {
+    return Promise.resolve(this.#drafts.save(draft));
+  }
+
+  clearExamDraft(): Promise<void> {
+    this.#drafts.clear();
+    return Promise.resolve();
   }
 
   detectBackend(): Promise<boolean> {
