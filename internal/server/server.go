@@ -46,6 +46,9 @@ type Options struct {
 	Content *content.Store
 	// MediaDir is the media folder of the data directory.
 	MediaDir string
+	// Exams holds the loaded exam structures. nil disables GET /api/exams;
+	// with Content set, reload and set lists also cover exam problems.
+	Exams *content.ExamStore
 	// Events is the answer log. nil disables the events API.
 	Events *events.Log
 	// BackupsDir receives the events file on a progress reset. Empty
@@ -66,6 +69,7 @@ type Server struct {
 	log        *slog.Logger
 	mux        *http.ServeMux
 	content    *content.Store
+	exams      *content.ExamStore
 	mediaDir   string
 	events     *events.Log
 	backupsDir string
@@ -84,7 +88,7 @@ func New(opts Options) *Server {
 	if now == nil {
 		now = time.Now
 	}
-	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, mediaDir: opts.MediaDir,
+	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, exams: opts.Exams, mediaDir: opts.MediaDir,
 		events: opts.Events, backupsDir: opts.BackupsDir, now: now, settings: opts.Settings, editor: opts.Editor}
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
@@ -93,6 +97,9 @@ func New(opts Options) *Server {
 		s.mux.HandleFunc("GET /api/sets/{id}", s.handleSet)
 		s.mux.HandleFunc("POST /api/reload", s.handleReload)
 		s.mux.HandleFunc("GET /api/media/{name}", s.handleMedia)
+	}
+	if s.exams != nil {
+		s.mux.HandleFunc("GET /api/exams", s.handleExams)
 	}
 	if s.events != nil {
 		s.mux.HandleFunc("GET /api/events", s.handleEvents)

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/djlauk/jlpt-prep/internal/content"
@@ -29,8 +30,14 @@ type LibraryResponse struct {
 	LoadedAt time.Time         `json:"loadedAt"`
 }
 
-func summarize(lib *content.Library) LibraryResponse {
-	out := LibraryResponse{Sets: make([]SetSummary, 0, len(lib.Sets)), Problems: lib.Problems, LoadedAt: lib.LoadedAt}
+// summarize lists the sets. Exam problems (File "exams/...") join the set
+// problems, so the UI shows all load errors in one place.
+func summarize(lib *content.Library, exams *content.Exams) LibraryResponse {
+	problems := lib.Problems
+	if exams != nil && len(exams.Problems) > 0 {
+		problems = append(slices.Clip(problems), exams.Problems...)
+	}
+	out := LibraryResponse{Sets: make([]SetSummary, 0, len(lib.Sets)), Problems: problems, LoadedAt: lib.LoadedAt}
 	for _, s := range lib.Sets {
 		sum := SetSummary{
 			ID: s.ID, Title: s.Title, Level: s.Level, DefaultLanguage: s.DefaultLanguage,
@@ -48,7 +55,19 @@ func summarize(lib *content.Library) LibraryResponse {
 }
 
 func (s *Server) handleSets(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, summarize(s.content.Library()))
+	writeJSON(w, http.StatusOK, summarize(s.content.Library(), s.currentExams()))
+}
+
+func (s *Server) currentExams() *content.Exams {
+	if s.exams == nil {
+		return nil
+	}
+	return s.exams.Exams()
+}
+
+// handleExams returns all loaded exam structures with their problems.
+func (s *Server) handleExams(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.exams.Exams())
 }
 
 func (s *Server) handleSet(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +82,12 @@ func (s *Server) handleSet(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleReload(w http.ResponseWriter, _ *http.Request) {
 	lib := s.content.Reload()
 	s.log.Info("sets reloaded", "sets", len(lib.Sets), "problems", len(lib.Problems))
-	writeJSON(w, http.StatusOK, summarize(lib))
+	var exams *content.Exams
+	if s.exams != nil {
+		exams = s.exams.Reload()
+		s.log.Info("exams reloaded", "exams", len(exams.Exams), "problems", len(exams.Problems))
+	}
+	writeJSON(w, http.StatusOK, summarize(lib, exams))
 }
 
 var mediaTypes = map[string]string{

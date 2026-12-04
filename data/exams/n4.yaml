@@ -1,0 +1,37 @@
+# JLPT N4 full exam structure. Format: docs/exam-format.md.
+# Times and counts researched in milestone 7 (December 2020 format).
+# Check them against https://www.jlpt.jp/e/guideline/testsections.html.
+schema: 1
+title: { en: "JLPT N4 (simulation)", de: "JLPT N4 (Simulation)" }
+level: N4
+audio_plays: 1
+
+parts:
+  - id: vocabulary
+    title: { en: "Vocabulary", de: "Wortschatz" }
+    minutes: 25
+    questions: { vocabulary: 28 }
+
+  - id: grammar-reading
+    title: { en: "Grammar · Reading", de: "Grammatik · Lesen" }
+    minutes: 55
+    questions: { grammar: 21, reading: 8 }
+
+  - id: listening
+    title: { en: "Listening", de: "Hören" }
+    minutes: 35
+    questions: { listening: 28 }
+
+scoring:
+  pass_total: 90
+  sections:
+    - id: language
+      title: { en: "Language knowledge · Reading", de: "Sprachwissen · Lesen" }
+      sections: [vocabulary, grammar, reading]
+      max: 120
+      pass: 38
+    - id: listening
+      title: { en: "Listening", de: "Hören" }
+      sections: [listening]
+      max: 60
+      pass: 19

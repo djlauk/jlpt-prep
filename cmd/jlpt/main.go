@@ -85,6 +85,9 @@ func run() int {
 	store := content.NewStore(filepath.Join(cfg.DataDir, datadir.Sets), mediaDir)
 	lib := store.Library()
 	log.Info("sets loaded", "sets", len(lib.Sets), "problems", len(lib.Problems))
+	examStore := content.NewExamStore(filepath.Join(cfg.DataDir, datadir.Exams))
+	exams := examStore.Exams()
+	log.Info("exams loaded", "exams", len(exams.Exams), "problems", len(exams.Problems))
 	for _, p := range lib.Problems {
 		log.Warn("set problem", "problem", p.String())
 	}
@@ -98,6 +101,7 @@ func run() int {
 		Info:       server.Info{Version: version, DataDir: cfg.DataDir, Mode: server.ModeServer},
 		Static:     webui.FS(),
 		Content:    store,
+		Exams:      examStore,
 		MediaDir:   mediaDir,
 		Events:     events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
 		BackupsDir: filepath.Join(cfg.DataDir, datadir.Backups),

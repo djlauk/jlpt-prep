@@ -11,12 +11,13 @@ import (
 const (
 	Sets     = "sets"
 	Media    = "media"
+	Exams    = "exams"
 	Progress = "progress"
 	Backups  = "backups"
 )
 
 // Subdirs lists all subdirectories in creation order.
-var Subdirs = []string{Sets, Media, Progress, Backups}
+var Subdirs = []string{Sets, Media, Exams, Progress, Backups}
 
 // Ensure creates dir and its subdirectories if missing and checks that dir is
 // writable. Existing content is never touched.

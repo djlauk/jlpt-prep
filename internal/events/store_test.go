@@ -53,6 +53,8 @@ func TestValidate(t *testing.T) {
 		{"mini exam", func(e *Event) { e.Mode = "mini_exam"; e.Feedback = "end" }, true},
 		{"bad mode", func(e *Event) { e.Mode = "exam" }, false},
 		{"mini exam immediate", func(e *Event) { e.Mode = "mini_exam"; e.Feedback = "immediate" }, false},
+		{"full exam", func(e *Event) { e.Mode = "full_exam"; e.Feedback = "end" }, true},
+		{"full exam immediate", func(e *Event) { e.Mode = "full_exam"; e.Feedback = "immediate" }, false},
 		{"bad feedback", func(e *Event) { e.Feedback = "never" }, false},
 		{"bad question", func(e *Event) { e.Question = "a b" }, false},
 		{"bad group", func(e *Event) { e.Group = &bad }, false},
