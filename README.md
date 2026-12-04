@@ -2,7 +2,7 @@
 
 Local web app for JLPT preparation. N4 first; the architecture supports N5 to N1. Runs on your own computer, fully offline.
 
-Status: milestone 6 (mini exam) done. The full exam follows in a later milestone.
+Status: milestone 7 (full exam) done.
 
 ## Quick start
 
@@ -18,9 +18,10 @@ Developing? `go tool task dev` runs backend and frontend with live reload. All t
 
 ## Documentation
 
-- [User guide](docs/users.md): start, data folder, settings, question sets, sprint, keyboard, mini exam, progress
+- [User guide](docs/users.md): start, data folder, settings, question sets, sprint, keyboard, mini exam, full exam, progress
 - [Developer guide](docs/developers.md): tasks, structure, dev start, conventions
 - [Question format](docs/question-format.md): how to write question sets
+- [Exam format](docs/exam-format.md): how to describe a full exam (parts, minutes, scoring)
 - [Specification](docs/SPEC.md): decisions and their reasons
 - [Milestones](docs/milestones/)
 

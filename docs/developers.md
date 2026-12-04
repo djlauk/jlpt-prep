@@ -111,7 +111,7 @@ Missing data directories (`sets/`, `media/`, `progress/`, `backups/`) are create
 ```
 cmd/jlpt/              entry point: config, data dir, server, signals
 internal/config/       config resolution (CLI > env > file > default)
-internal/content/      set parser, validator, loader, IDs (format: question-format.md)
+internal/content/      set and exam parsers, validators, loaders, IDs (formats: question-format.md, exam-format.md)
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
 internal/editor/       admin writes: set files via YAML nodes, media upload and delete, export, import
@@ -125,14 +125,15 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   public/              copied as-is into the build (favicon.svg)
   src/main.ts          bootstrap: repository, settings, mount
   src/App.svelte       app root: settings, theme, language
-  src/pages/           pages (Home, Sprint, MiniExam, Progress, Library, Settings)
+  src/pages/           pages (Home, Sprint, MiniExam, FullExam, Progress, Library, Settings)
   src/pages/sprint/    sprint setup, result, and flow state
   src/pages/mini-exam/ mini exam setup, result, flow state, composition editor (also on Settings)
+  src/pages/full-exam/ full exam setup, run (clock, pause), result, state with the draft
   src/pages/admin/     admin views below #/library (set page, item page)
   src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
   src/lib/admin/       admin form model (pure, Vitest), form parts, media upload, export and import
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/router/      hash router (#/, #/sprint, #/mini-exam, #/progress, #/library, #/settings; parameters after the route)
+  src/lib/router/      hash router (#/, #/sprint, #/mini-exam, #/full-exam, #/progress, #/library, #/settings; parameters after the route)
   src/lib/session/     session logic: selection, shuffling, answers, events, audio limit, flow (pure, Vitest)
   src/lib/stats/       progress calculations from raw events (pure, Vitest), section card, trend chart
   src/lib/sprint/      run view for all modes (SessionRun), question views, review list, key bindings
@@ -143,7 +144,7 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   src/assets/fonts/    Klee One WOFF2 + OFL license
   e2e/                 Playwright tests and their global setup (server with a temp data directory)
   playwright.config.ts Playwright configuration
-data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map)
+data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map), exams/n4.yaml
 docs/                  SPEC, milestones, guides
 ```
 
@@ -259,6 +260,12 @@ Changes sets and media (`internal/editor`). Server mode only.
 - Furigana: `web/src/lib/furigana/parse.ts` is the one parser for rendering. `internal/content/furigana.go` checks the same rules on load, for line-numbered errors. Keep both in sync.
 - IDs: `content.NewID` (UUIDv4, base62, 22 characters), exposed as `jlpt newid`.
 
+### Exam structures
+
+- Format and rules: [`exam-format.md`](exam-format.md). The parser (`content/exam.go`) sits next to the set parser to share its YAML node helpers.
+- `content.ParseExam` reports every problem with its line; any problem skips the whole file. `content.LoadExams` reads `exams/*.yaml` and `*.yml` in name order. `content.ExamStore` holds them; `POST /api/reload` reloads sets and exams.
+- `GET /api/exams` returns `{exams, problems}`. Exam problems carry `File: "exams/<name>"` and also appear in `GET /api/sets` problems, so Question sets and Home show them.
+
 ### Events
 
 `progress/events.jsonl`: one JSON object per line, one line per question per session. Written by `events.Log`.
@@ -274,8 +281,8 @@ Changes sets and media (`internal/editor`). Server mode only.
 | `v` | Schema version, `1`. |
 | `ts` | ISO 8601. Time of the last answer change; for `unanswered` the session end. |
 | `session` | Random ID per session (same shape as question IDs). |
-| `mode` | `sprint` or `mini_exam` (later: full exam). |
-| `feedback` | `immediate` or `end`. A `mini_exam` event always has `end`. |
+| `mode` | `sprint`, `mini_exam`, or `full_exam`. |
+| `feedback` | `immediate` or `end`. Exam modes (`mini_exam`, `full_exam`) always have `end`. |
 | `question`, `group` | IDs. `group` is `null` for single questions. |
 | `set`, `section`, `format` | Copied from the question, so orphaned events stay evaluable. |
 | `result` | `correct`, `wrong`, `unknown`, `unanswered`. |
@@ -325,10 +332,15 @@ Computed in the frontend (`src/lib/stats/stats.ts`) from all events and the curr
 - **Display order:** options are shuffled when `shuffle` is true (false for listening by default). Ordering tokens are reshuffled until they don't form a correct order (up to 50 tries).
 - **Immediate feedback:** an answer counts once confirmed (`locked`). **Feedback at end:** a given answer counts and can change until finish.
 - **Flow** (`session/flow.svelte.ts`): `SessionFlow` holds a mode's phase (setup, run, result), ends the session, and saves its events. One instance per mode at module level (`pages/sprint/state.svelte.ts`, `pages/mini-exam/state.svelte.ts`), so leaving the page keeps the session. The clock stops while the page is not shown (`suspend`/`resume`).
-- **Run view** (`sprint/SessionRun.svelte`) is shared by all modes: it gets the session and its flow. Sessions across sections show the current section. The mini exam has its own abort dialog text.
+- **Run view** (`sprint/SessionRun.svelte`) is shared by all modes: it gets the session and its flow. Sessions across sections show the current section. Exams have their own abort dialog texts. With a session window (full exam part) it shows, numbers, and visits only the window's items; `onfinish` ends the part instead of the session, and `bar` adds the part and clock.
 - **Mini exam selection** (`selectExam` in `session/select.ts`): per section in the setup's order, `selectUnits` with that section's measure (`EXAM_COUNT_BY`: vocabulary and grammar in questions, reading and listening in units), then shuffled within the section. A section with too little material gives what it has; the setup shows "Only n available". Sections with 0 are left out. Setup and run load the pool through `session/pool.ts`.
 - **Audio limit** (`session/audio.ts`, `Session.playsLeft`/`startPlay`): plays counted per audio owner (group or question ID) for the whole session, so going back keeps the count. A play starts with play from the beginning (start, after the end) or `R`; pause and resume are free. `AudioPlayer` asks `onplaystart` first and disables its buttons when no play is left. Unlimited when `audioPlays` is null (sprint) and after finishing (review).
 - **Mini exam result** (`pages/mini-exam/MiniExamResult.svelte`): `Session.countsBySection()` as a table first; the review list (`sprint/ReviewList.svelte`, shared with the sprint) only after **Show answers**.
+- **Full exam assembly** (`session/fullexam.ts`, `assembleExam`): per part and section in file order, `drawSection` (shared with the mini exam) counting questions, from the exam's level only. Groups stay whole. `examUnits` and `partSizes` turn the draws into one `Session`.
+- **Session window** (`Session.window`, `setWindow`): only items in `[from, to)` can be visited and answered; an empty window locks all. Lifted after finishing (review).
+- **`ExamRun`** (`session/exam.svelte.ts`): parts over one session. Phases `part`, `pause`, `done`. Each part gets a wall-clock deadline (epoch ms, `now` injected); `tick()` ends the part when it has passed. Ending a part locks it (empty window); the pause has no limit; `continue()` starts the next part. After the last part: `done`, then the page evaluates.
+- **Draft:** `ExamRun.draft()` holds the exam, the part bounds, phase, deadline, and `Session.snapshot()` (items with their questions, so sets may change meanwhile). Stored through the repository (`getExamDraft`, `saveExamDraft`, `clearExamDraft`; `LocalDraftStore` in browser storage, key `jlpt.examDraft`). `ExamRun.restore` checks the shape and calls `tick()`, so a deadline that passed while away ends that part. `FullExamRun.svelte` saves after every change (an effect over answers, position, plays, phase), every 5 seconds for time on screen, and on `pagehide`/hidden. `beforeunload` warns while the exam runs. Evaluating or discarding clears the draft first and blocks late saves.
+- **Full exam score** (`scoreExam`): per scoring section, `floor(correct / drawn × max)`; open questions count 0 points (SPEC section 11). Passed when the total and every section reach their pass marks.
 - **Random numbers** are injected (`Rng`); tests use `seededRng`.
 
 ### Keyboard
@@ -364,12 +376,12 @@ Open the app, then the browser dev tools, Network tab, reload. All requests go t
 
 Playwright in `web/e2e/`, Chromium only. `go tool task e2e` builds the frontend, installs Chromium if missing, and runs `playwright test`. Part of `go tool task check`.
 
-- `e2e/global-setup.mjs` builds the binary into a temporary directory, copies `data/sets/` and `data/media/` there, and starts the server on `127.0.0.1:4797`. The teardown stops it and deletes the directory. The real `data/` is never touched.
+- `e2e/global-setup.mjs` builds the binary into a temporary directory, copies `data/sets/`, `data/media/`, and `data/exams/` there, and starts the server on `127.0.0.1:4797`. The teardown stops it and deletes the directory. The real `data/` is never touched.
 - One server for all tests: `workers: 1`. Tests must not depend on each other's events or settings.
 - The binary embeds the frontend, so build it first when running `npm --prefix web run e2e` directly.
 - Port 4797 in use: setup fails with "e2e server exited during startup".
 - Failures keep a trace in `web/test-results/` (gitignored): `npm --prefix web exec -- playwright show-trace <file>`.
-- Tests: sprint and mini exam entirely by keyboard, no feedback during the exam, events with the right mode, audio limit, remembered composition and reset.
+- Tests: sprint and mini exam entirely by keyboard, no feedback during the exam, events with the right mode, audio limit, remembered composition and reset. Full exam by keyboard with `page.clock` (a part times out, the pause has no limit, earlier parts are locked) and continuing after a reload.
 
 ## Fonts
 

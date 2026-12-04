@@ -1,6 +1,6 @@
 # Milestone 7: Full exam
 
-**Status:** in progress
+**Status:** done
 
 Prerequisite: milestone 6 done. Read `docs/SPEC.md` sections 7, 10, 11 and `docs/exam-format.md`.
 
@@ -12,7 +12,7 @@ Branch: `m7-full-exam`.
 
 ## Scope
 
-- **Exam files** in `data/exams/` (format: `docs/exam-format.md`). Go package `internal/exams`: parser and validator with line numbers; `GET /api/exams`; "Reload" covers them; load problems shown on Question sets. Ships `data/exams/n4.yaml`.
+- **Exam files** in `data/exams/` (format: `docs/exam-format.md`). Go parser and validator (`internal/content`, see Assumptions) with line numbers; `GET /api/exams`; "Reload" covers them; load problems shown on Question sets. Ships `data/exams/n4.yaml`.
 - **Route** `#/full-exam` (menu "Full exam"). Phases: setup, run (parts with pauses in between), result.
 - **Setup:** pick the exam. Shows needed vs. available material per part and section. Too little: a warning, start still possible.
 - **Assembly** per part and section from the exam's level, least-seen units first, groups whole.
@@ -42,15 +42,20 @@ Branch: `m7-full-exam`.
 
 ## Acceptance criteria
 
-- [ ] Exam structure exists as a file and is hand-editable. Errors show with file, line, and reason.
-- [ ] Time expiry ends a part reliably. Answers given so far are scored (tests with simulated time).
-- [ ] Earlier parts can't be changed; a part can't be entered before its turn.
-- [ ] A reload or closed browser doesn't lose the exam; time keeps running.
-- [ ] Result by section and by scoring section, labelled as a simulation. Events carry mode `full_exam`.
-- [ ] Playwright test for a complete run.
+- [x] Exam structure exists as a file and is hand-editable. Errors show with file, line, and reason.
+- [x] Time expiry ends a part reliably. Answers given so far are scored (tests with simulated time).
+- [x] Earlier parts can't be changed; a part can't be entered before its turn.
+- [x] A reload or closed browser doesn't lose the exam; time keeps running.
+- [x] Result by section and by scoring section, labelled as a simulation. Events carry mode `full_exam`.
+- [x] Playwright test for a complete run.
 
 ## Assumptions
 
 - The exam ID is the file name, like a set.
 - Any error in an exam file skips the whole file.
 - Questions come from the exam's level only.
+- The exam parser lives in `internal/content` (`exam.go`), not in a separate `internal/exams` package: it reuses the set parser's YAML node helpers and line-numbered problems.
+- A part without any available questions blocks the start (its clock would run down on nothing). Parts with too few questions only warn.
+- Question numbers in the run count within the current part.
+- The draft stores the drawn questions themselves, so an exam can be continued even if the sets changed meanwhile.
+- After the last part ends by time while the app is closed, the setup offers only "See the result".

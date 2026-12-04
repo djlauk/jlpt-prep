@@ -127,7 +127,7 @@ Left the sprint page by accident? Come back to **Sprint** and carry on where you
 
 ### Keyboard
 
-Everything works without a mouse, in sprints and mini exams. Shortcuts are shown on the buttons.
+Everything works without a mouse, in sprints and exams. Shortcuts are shown on the buttons.
 
 | Key | Action |
 |---|---|
@@ -139,7 +139,7 @@ Everything works without a mouse, in sprints and mini exams. Shortcuts are shown
 | `←` / `→` | Previous / next question |
 | `Space` | Play or pause audio |
 | `R` | Audio from the start |
-| `Esc` | End the sprint or mini exam |
+| `Esc` | End the sprint or exam |
 
 ## Mini exam
 
@@ -162,6 +162,29 @@ During the exam:
 
 The result first shows a table by section: correct, wrong, "don't know", and open. **Show answers** opens every question with your answer, the right answer, the explanation, and the transcript.
 
+## Full exam
+
+A full exam simulates the real test: all parts, one after another, with their time limits. Open **Full exam** in the top menu.
+
+The setup shows the parts with their questions and minutes. Press **Start the exam**. Not enough questions yet? The setup says which sections fall short, and the exam uses what's there.
+
+During a part:
+
+- The **clock** at the top shows the time left. At 5 minutes you get a warning.
+- Go back and change answers **within the part** as often as you like. You see no feedback until the end.
+- **Audio** plays once per piece, like in the real test.
+- **End part** (`Enter` on the last question) or **End this part now** finishes the part early. Open questions get 0 points.
+- When the time is up, the part ends by itself. Your answers so far count.
+- Once a part has ended, you can't go back to it.
+
+Between parts you get a **break** without a time limit. Press `Enter` to start the next part.
+
+**Closed the browser or reloaded the page?** Your exam is kept in this browser. Open **Full exam** again and choose **Continue** or **End and evaluate**. The clock kept running while you were away: a part whose time ran out has ended.
+
+The result shows **estimated points** for each scoring section and the total, with the pass marks, and whether you would have passed. It's a simulation: points are estimated from your share of correct answers, and open questions count 0 points. The real JLPT scores differently. Below that: the table by section, and your answers on request.
+
+The exam structure (parts, minutes, questions, pass marks) is a file in `data/exams/`. You can edit it by hand; the format is in [exam-format.md](exam-format.md). Mistakes show on **Question sets**, with file and line.
+
 ## Your progress
 
 Open **Progress** in the top menu.
@@ -172,8 +195,8 @@ Open **Progress** in the top menu.
 - **Solid, shaky, new:** every question has a state. Three right in a row make it solid. A wrong answer makes it shaky; "don't know" makes it new again.
 - **Trend:** a small chart per section shows the last 8 weeks.
 - **Weakest tags** and **Questions to practise** show where to look next. For a question you keep getting wrong, you see which wrong option you picked most often. Click a question to open it.
-- **Sessions** lists your past sprints and mini exams.
-- Done both sprints and mini exams? Use the **Mode** filter to look at them separately. The **Feedback** filter separates feedback after each question from feedback at the end.
+- **Sessions** lists your past sprints and exams.
+- Done sprints and exams? Use the **Mode** filter to look at them separately. The **Feedback** filter separates feedback after each question from feedback at the end.
 
 Answers to questions you deleted still count for their section. The page says how many there are.
 
@@ -183,5 +206,3 @@ Every answer is saved in `data/progress/events.jsonl`. The app only ever adds to
 
 - **Export progress** (on **Progress**) saves a copy of that file.
 - **Reset progress** starts from zero. The app asks first, then moves the file to `data/backups/`. Nothing is deleted, and you can put the file back by hand. After a reset, all questions count as unseen again.
-
-Coming soon: full exams.
