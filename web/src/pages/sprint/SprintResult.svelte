@@ -66,7 +66,7 @@
 {/if}
 
 <div class="actions">
-  <button bind:this={againButton} type="button" class="again" onclick={() => sprint.newSprint()} disabled={save.kind === 'saving'}>
+  <button bind:this={againButton} type="button" class="again" onclick={() => sprint.restart()} disabled={save.kind === 'saving'}>
     {i18n.t('result.again')}
     <Kbd key="Enter" />
   </button>

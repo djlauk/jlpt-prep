@@ -1,25 +1,35 @@
+<!--
+  A running session (sprint or mini exam): question, navigation, keyboard,
+  abort and finish dialogs. The mode's SessionFlow ends it.
+-->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import type AudioPlayer from '../../lib/components/AudioPlayer.svelte';
-  import Button from '../../lib/components/Button.svelte';
-  import Dialog from '../../lib/components/Dialog.svelte';
-  import Kbd from '../../lib/components/Kbd.svelte';
-  import Furigana from '../../lib/furigana/Furigana.svelte';
-  import { i18n } from '../../lib/i18n/i18n.svelte';
-  import { getRepository } from '../../lib/repository';
-  import type { Session } from '../../lib/session/session.svelte';
-  import ChoiceView from '../../lib/sprint/ChoiceView.svelte';
-  import { focusKind, keyAction, type KeyAction } from '../../lib/sprint/keys';
-  import Material from '../../lib/sprint/Material.svelte';
-  import OrderingView from '../../lib/sprint/OrderingView.svelte';
-  import Reveal from '../../lib/sprint/Reveal.svelte';
-  import { sprint } from './state.svelte';
+  import type AudioPlayer from '../components/AudioPlayer.svelte';
+  import Button from '../components/Button.svelte';
+  import Dialog from '../components/Dialog.svelte';
+  import Kbd from '../components/Kbd.svelte';
+  import Furigana from '../furigana/Furigana.svelte';
+  import { i18n } from '../i18n/i18n.svelte';
+  import { getRepository } from '../repository';
+  import type { EventStore } from '../session/flow.svelte';
+  import type { Session } from '../session/session.svelte';
+  import ChoiceView from './ChoiceView.svelte';
+  import { focusKind, keyAction, type KeyAction } from './keys';
+  import Material from './Material.svelte';
+  import OrderingView from './OrderingView.svelte';
+  import Reveal from './Reveal.svelte';
+
+  interface Flow {
+    evaluate(store: EventStore): Promise<void>;
+    discard(store: EventStore): Promise<void>;
+  }
 
   interface Props {
     session: Session;
+    flow: Flow;
   }
 
-  let { session }: Props = $props();
+  let { session, flow }: Props = $props();
 
   const repository = getRepository();
 
@@ -60,7 +70,7 @@
 
   function finish() {
     if (session.openCount > 0) dialog = 'open';
-    else void sprint.evaluate(repository);
+    else void flow.evaluate(repository);
   }
 
   function player(): AudioPlayer | undefined {
@@ -240,14 +250,14 @@
     <Button
       onclick={() => {
         dialog = 'none';
-        void sprint.evaluate(repository);
+        void flow.evaluate(repository);
       }}>{i18n.t('sprint.abortDialog.evaluate')}</Button
     >
     <Button
       variant="secondary"
       onclick={() => {
         dialog = 'none';
-        void sprint.discard(repository);
+        void flow.discard(repository);
       }}>{i18n.t('sprint.abortDialog.discard')}</Button
     >
   {/snippet}
@@ -264,7 +274,7 @@
     <Button
       onclick={() => {
         dialog = 'none';
-        void sprint.evaluate(repository);
+        void flow.evaluate(repository);
       }}>{i18n.t('sprint.openDialog.finish')}</Button
     >
   {/snippet}

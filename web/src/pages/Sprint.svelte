@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Settings } from '../lib/repository';
   import SprintResult from './sprint/SprintResult.svelte';
-  import SprintRun from './sprint/SprintRun.svelte';
+  import SessionRun from '../lib/sprint/SessionRun.svelte';
   import SprintSetup from './sprint/SprintSetup.svelte';
   import { sprint } from './sprint/state.svelte';
 
@@ -15,7 +15,7 @@
 
 {#if sprint.phase.kind === 'run'}
   {#key sprint.phase.session}
-    <SprintRun session={sprint.phase.session} />
+    <SessionRun session={sprint.phase.session} flow={sprint} />
   {/key}
 {:else if sprint.phase.kind === 'result'}
   <SprintResult session={sprint.phase.session} save={sprint.phase.save} />
