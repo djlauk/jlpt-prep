@@ -43,6 +43,18 @@ interface RunState {
   lastEnd: PartEnd | null;
 }
 
+/** Time left before the warning: 5 minutes, like the announcement in the real test. */
+export const WARN_MS = 5 * MINUTE;
+
+/** Remaining time as m:ss or h:mm:ss, rounded up to whole seconds. */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
 /** All drawn units in exam order: the units for the Session. */
 export function examUnits(draws: readonly PartDraw[]): Unit[] {
   return draws.flatMap((d) => d.sections.flatMap((s) => s.units));

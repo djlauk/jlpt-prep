@@ -1,9 +1,10 @@
 <!--
-  A running session (sprint or mini exam): question, navigation, keyboard,
-  abort and finish dialogs. The mode's SessionFlow ends it.
+  A running session (sprint, mini exam, full exam part): question,
+  navigation, keyboard, abort and finish dialogs. The mode's SessionFlow ends
+  it; a full exam part ends through onfinish instead.
 -->
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import type AudioPlayer from '../components/AudioPlayer.svelte';
   import Button from '../components/Button.svelte';
   import Dialog from '../components/Dialog.svelte';
@@ -27,9 +28,15 @@
   interface Props {
     session: Session;
     flow: Flow;
+    /** Extra content in the top bar (full exam: part and clock). */
+    bar?: Snippet | undefined;
+    /** Replaces evaluating at the end (full exam: ends the part). */
+    onfinish?: (() => void) | undefined;
+    /** Label of the finish button with onfinish. */
+    finishLabel?: string | undefined;
   }
 
-  let { session, flow }: Props = $props();
+  let { session, flow, bar, onfinish, finishLabel }: Props = $props();
 
   const repository = getRepository();
 
@@ -40,7 +47,11 @@
 
   const item = $derived(session.current);
   const total = $derived(session.items.length);
-  const isLast = $derived(session.index === total - 1);
+  // A full exam part only shows and visits its own items.
+  const first = $derived(session.window?.from ?? 0);
+  const last = $derived((session.window?.to ?? total) - 1);
+  const isLast = $derived(session.index >= last);
+  const visible = $derived(session.items.map((it, i) => ({ it, i })).filter(({ i }) => i >= first && i <= last));
   const revealed = $derived(item ? session.revealed(item) : false);
   const editable = $derived(item ? session.editable(item) : false);
   const result = $derived(item ? session.result(item) : 'unanswered');
@@ -48,10 +59,19 @@
   // Sessions across sections (mini exam) name the current section.
   const mixed = $derived(new Set(session.items.map((it) => it.question.section)).size > 1);
   const abortTexts = $derived(
-    session.mode === 'mini_exam'
-      ? { title: i18n.t('miniExam.abortDialog.title'), body: i18n.t('miniExam.abortDialog.body') }
-      : { title: i18n.t('sprint.abortDialog.title'), body: i18n.t('sprint.abortDialog.body') },
+    session.mode === 'full_exam'
+      ? { title: i18n.t('fullExam.abortDialog.title'), body: i18n.t('fullExam.abortDialog.body') }
+      : session.mode === 'mini_exam'
+        ? { title: i18n.t('miniExam.abortDialog.title'), body: i18n.t('miniExam.abortDialog.body') }
+        : { title: i18n.t('sprint.abortDialog.title'), body: i18n.t('sprint.abortDialog.body') },
   );
+  // Open questions in this part (full exam) or the whole session.
+  const openCount = $derived(visible.filter(({ it }) => !session.committed(it)).length);
+
+  function done() {
+    if (onfinish) onfinish();
+    else void flow.evaluate(repository);
+  }
 
   onMount(() => {
     session.resume();
@@ -76,8 +96,8 @@
   }
 
   function finish() {
-    if (session.openCount > 0) dialog = 'open';
-    else void flow.evaluate(repository);
+    if (openCount > 0) dialog = 'open';
+    else done();
   }
 
   function player(): AudioPlayer | undefined {
@@ -133,8 +153,9 @@
     <header class="bar">
       <p class="progress" aria-live="polite">
         {#if mixed}<span class="section">{i18n.t(`section.${item.question.section}`)}</span>{/if}
-        {i18n.t('sprint.progress', { current: session.index + 1, total })}
+        {i18n.t('sprint.progress', { current: session.index - first + 1, total: visible.length })}
       </p>
+      {@render bar?.()}
       <Button variant="secondary" onclick={() => (dialog = 'abort')} aria-keyshortcuts="Escape">
         {i18n.t('sprint.abort')}
         <Kbd key="Esc" />
@@ -143,21 +164,21 @@
 
     <nav class="steps" aria-label={i18n.t('sprint.nav.label')}>
       <ol>
-        {#each session.items as it, i (i)}
+        {#each visible as { it, i } (i)}
           <li>
             <button
               type="button"
               class={['step', session.committed(it) && 'done']}
               aria-current={i === session.index ? 'step' : undefined}
-              aria-label={i18n.t('sprint.nav.item', { n: i + 1, state: stateLabel(i) })}
-              onclick={() => session.goTo(i)}>{i + 1}</button
+              aria-label={i18n.t('sprint.nav.item', { n: i - first + 1, state: stateLabel(i) })}
+              onclick={() => session.goTo(i)}>{i - first + 1}</button
             >
           </li>
         {/each}
       </ol>
     </nav>
 
-    <section class="question card" bind:this={questionEl} tabindex="-1" aria-label={i18n.t('sprint.progress', { current: session.index + 1, total })}>
+    <section class="question card" bind:this={questionEl} tabindex="-1" aria-label={i18n.t('sprint.progress', { current: session.index - first + 1, total: visible.length })}>
       {#if item.group}
         <div class="material">
           <Material
@@ -231,7 +252,7 @@
     </section>
 
     <div class="controls">
-      <Button variant="secondary" onclick={() => session.prev()} disabled={session.index === 0} aria-keyshortcuts="ArrowLeft">
+      <Button variant="secondary" onclick={() => session.prev()} disabled={session.index <= first} aria-keyshortcuts="ArrowLeft">
         <Kbd key="←" />
         {i18n.t('sprint.prev')}
       </Button>
@@ -243,13 +264,13 @@
       {/if}
       <span class="spacer"></span>
       <Button onclick={primary} disabled={needsConfirm && !item.answer} aria-keyshortcuts="Enter">
-        {needsConfirm ? i18n.t('sprint.check') : isLast ? i18n.t('sprint.finish') : i18n.t('sprint.continue')}
+        {needsConfirm ? i18n.t('sprint.check') : isLast ? (finishLabel ?? i18n.t('sprint.finish')) : i18n.t('sprint.continue')}
         <Kbd key="Enter" />
       </Button>
     </div>
     {#if !isLast}
       <p class="finish-early">
-        <button type="button" class="link" onclick={finish}>{i18n.t('sprint.finishNow')}</button>
+        <button type="button" class="link" onclick={finish}>{onfinish ? i18n.t('fullExam.endPartNow') : i18n.t('sprint.finishNow')}</button>
       </p>
     {/if}
   </div>
@@ -277,17 +298,17 @@
 
 <Dialog
   open={dialog === 'open'}
-  title={i18n.t('sprint.openDialog.title', { count: session.openCount })}
+  title={i18n.t('sprint.openDialog.title', { count: openCount })}
   oncancel={() => (dialog = 'none')}
 >
-  <p>{i18n.t('sprint.openDialog.body')}</p>
+  <p>{onfinish ? i18n.t('fullExam.openDialog.body') : i18n.t('sprint.openDialog.body')}</p>
   {#snippet actions()}
     <Button variant="secondary" onclick={() => (dialog = 'none')}>{i18n.t('sprint.keepGoing')}</Button>
     <Button
       onclick={() => {
         dialog = 'none';
-        void flow.evaluate(repository);
-      }}>{i18n.t('sprint.openDialog.finish')}</Button
+        done();
+      }}>{onfinish ? i18n.t('fullExam.openDialog.endPart') : i18n.t('sprint.openDialog.finish')}</Button
     >
   {/snippet}
 </Dialog>

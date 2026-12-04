@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Exam } from '../repository';
-import { ExamRun, examUnits, partSizes } from './exam.svelte';
+import { ExamRun, examUnits, formatClock, partSizes } from './exam.svelte';
 import { assembleExam } from './fullexam';
 import { seededRng } from './random';
 import { buildUnits } from './select';
@@ -52,6 +52,17 @@ function start() {
   const run = ExamRun.start({ exam, session, partSizes: partSizes(draws), now: clock.now });
   return { run, session, clock };
 }
+
+describe('formatClock', () => {
+  it('shows m:ss, or h:mm:ss from one hour, rounding up', () => {
+    expect(formatClock(0)).toBe('0:00');
+    expect(formatClock(1)).toBe('0:01');
+    expect(formatClock(59_001)).toBe('1:00');
+    expect(formatClock(25 * MIN)).toBe('25:00');
+    expect(formatClock(65 * MIN + 5000)).toBe('1:05:05');
+    expect(formatClock(-5)).toBe('0:00');
+  });
+});
 
 describe('ExamRun', () => {
   it('runs the first part with its deadline and only its items', () => {

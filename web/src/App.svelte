@@ -20,6 +20,7 @@
   import Progress from './pages/Progress.svelte';
   import AdminRoute from './pages/admin/AdminRoute.svelte';
   import SettingsPage from './pages/Settings.svelte';
+  import FullExam from './pages/FullExam.svelte';
   import MiniExam from './pages/MiniExam.svelte';
   import Sprint from './pages/Sprint.svelte';
 
@@ -82,6 +83,8 @@
     <Sprint {settings} onsettings={update} />
   {:else if router.route === 'mini-exam'}
     <MiniExam {settings} onsettings={update} />
+  {:else if router.route === 'full-exam'}
+    <FullExam />
   {:else if router.route === 'library'}
     {#if router.params.length === 0}
       <Library />
