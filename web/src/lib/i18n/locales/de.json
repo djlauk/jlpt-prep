@@ -437,5 +437,10 @@
   "miniExam.result.total": "Gesamt",
   "miniExam.result.again": "Noch eine Mini-Prüfung",
   "miniExam.result.showDetails": "Antworten zeigen",
-  "miniExam.result.hideDetails": "Antworten ausblenden"
+  "miniExam.result.hideDetails": "Antworten ausblenden",
+  "home.startMiniExam": "Mini-Prüfung machen",
+  "settings.miniExam.heading": "Mini-Prüfung",
+  "settings.miniExam.intro": "Die Auswahl, mit der du startest, bleibt fürs nächste Mal. Du kannst sie auch direkt vor jeder Prüfung ändern.",
+  "settings.miniExam.plays": "Abspielungen pro Audio",
+  "settings.miniExam.playsHint": "{min} bis {max}. Im echten JLPT läuft jedes Stück einmal; 2 ist ein sanfter Einstieg."
 }

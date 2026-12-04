@@ -41,7 +41,10 @@
 <section class="hero">
   <h1>{i18n.t('home.title')}</h1>
   <p>{i18n.t('home.intro')}</p>
-  <p><a class="cta" href={routeHref('sprint')}>{i18n.t('home.startSprint')}</a></p>
+  <p class="ctas">
+    <a class="cta" href={routeHref('sprint')}>{i18n.t('home.startSprint')}</a>
+    <a class="cta secondary" href={routeHref('mini-exam')}>{i18n.t('home.startMiniExam')}</a>
+  </p>
 </section>
 
 {#if problemCount > 0}
@@ -98,6 +101,23 @@
   .hero .cta:hover {
     background: var(--color-primary-hover);
     color: var(--color-on-primary);
+  }
+
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .hero .cta.secondary {
+    border: var(--border-width) solid var(--color-primary);
+    background: transparent;
+    color: var(--color-primary);
+  }
+
+  .hero .cta.secondary:hover {
+    background: var(--color-surface);
+    color: var(--color-primary);
   }
 
   .notice {

@@ -437,5 +437,10 @@
   "miniExam.result.total": "Total",
   "miniExam.result.again": "Another mini exam",
   "miniExam.result.showDetails": "Show answers",
-  "miniExam.result.hideDetails": "Hide answers"
+  "miniExam.result.hideDetails": "Hide answers",
+  "home.startMiniExam": "Take a mini exam",
+  "settings.miniExam.heading": "Mini exam",
+  "settings.miniExam.intro": "The mix you start with is kept for next time. You can also change it right before each exam.",
+  "settings.miniExam.plays": "Plays per audio",
+  "settings.miniExam.playsHint": "{min} to {max}. The real JLPT plays each piece once; 2 is a gentle start."
 }

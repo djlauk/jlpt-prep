@@ -1,14 +1,15 @@
 <script lang="ts">
   import Button from '../../lib/components/Button.svelte';
   import Kbd from '../../lib/components/Kbd.svelte';
-  import { i18n, type MessageKey } from '../../lib/i18n/i18n.svelte';
+  import { i18n } from '../../lib/i18n/i18n.svelte';
   import { getRepository, type MiniExamSetup, type Section, type Settings } from '../../lib/repository';
-  import { isMiniExamCount, MINI_EXAM_LIMITS, miniExamTotal, standardMiniExam } from '../../lib/repository/settings-store';
+  import { isMiniExamCount, miniExamTotal } from '../../lib/repository/settings-store';
   import { loadPool, type Pool } from '../../lib/session/pool';
   import { defaultRng, newSessionId } from '../../lib/session/random';
   import { EXAM_COUNT_BY, filterUnits, levelsOf, poolSize, seenCounts, selectExam } from '../../lib/session/select';
   import { Session } from '../../lib/session/session.svelte';
   import { routeHref } from '../../lib/router/router.svelte';
+  import CompositionEditor from './CompositionEditor.svelte';
   import { miniExam } from './state.svelte';
 
   interface Props {
@@ -36,13 +37,6 @@
     return { ...m, order: [...m.order] };
   }
 
-  const unitLabel: Record<Section, MessageKey> = {
-    vocabulary: 'miniExam.setup.unit.questions',
-    grammar: 'miniExam.setup.unit.questions',
-    reading: 'miniExam.setup.unit.passages',
-    listening: 'miniExam.setup.unit.pieces',
-  };
-
   async function fetchAll() {
     load = { kind: 'loading' };
     try {
@@ -66,7 +60,6 @@
 
   const countsOk = $derived(setup.order.every((s) => isMiniExamCount(s, setup[s])) && miniExamTotal(setup) > 0);
   const usable = $derived(setup.order.reduce((n, s) => n + Math.min(isMiniExamCount(s, setup[s]) ? setup[s] : 0, available(s)), 0));
-  const isStandard = $derived(JSON.stringify(setup) === JSON.stringify(standardMiniExam()));
 
   // A level that no longer exists falls back to "all levels".
   $effect(() => {
@@ -76,21 +69,6 @@
   $effect(() => {
     if (load.kind === 'ready') startButton?.focus();
   });
-
-  function move(index: number, delta: -1 | 1) {
-    const order = [...setup.order];
-    const other = index + delta;
-    const a = order[index];
-    const b = order[other];
-    if (a === undefined || b === undefined) return;
-    order[index] = b;
-    order[other] = a;
-    setup.order = order;
-  }
-
-  function reset() {
-    setup = standardMiniExam();
-  }
 
   function start(e: SubmitEvent) {
     e.preventDefault();
@@ -143,61 +121,7 @@
       </select>
     </div>
 
-    <fieldset>
-      <legend>{i18n.t('miniExam.setup.sections')}</legend>
-      <p class="muted" id="{id}-hint">{i18n.t('miniExam.setup.hint')}</p>
-      <ol class="sections">
-        {#each setup.order as s, i (s)}
-          {@const avail = available(s)}
-          {@const ok = isMiniExamCount(s, setup[s])}
-          {@const name = i18n.t(`section.${s}`)}
-          <li class="section">
-            <label class="name" for="{id}-{s}">{name}</label>
-            <span class="count">
-              <input
-                id="{id}-{s}"
-                type="number"
-                min="0"
-                max={MINI_EXAM_LIMITS[s]}
-                step="1"
-                bind:value={setup[s]}
-                aria-invalid={!ok}
-                aria-describedby="{id}-{s}-info {id}-hint"
-              />
-              <span class="muted">{i18n.t(unitLabel[s])}</span>
-            </span>
-            <span id="{id}-{s}-info" class={['info', ok && setup[s] > avail && 'short']}>
-              {#if !ok}
-                {i18n.t('miniExam.setup.range', { max: MINI_EXAM_LIMITS[s] })}
-              {:else if setup[s] > avail}
-                {i18n.t('miniExam.setup.short', { count: avail })}
-              {:else}
-                {i18n.t('miniExam.setup.available', { count: avail })}
-              {/if}
-            </span>
-            <span class="move">
-              <button
-                type="button"
-                class="icon"
-                onclick={() => move(i, -1)}
-                disabled={i === 0}
-                aria-label={i18n.t('miniExam.setup.moveUp', { section: name })}>↑</button
-              >
-              <button
-                type="button"
-                class="icon"
-                onclick={() => move(i, 1)}
-                disabled={i === setup.order.length - 1}
-                aria-label={i18n.t('miniExam.setup.moveDown', { section: name })}>↓</button
-              >
-            </span>
-          </li>
-        {/each}
-      </ol>
-      <p class="reset">
-        <Button variant="secondary" onclick={reset} disabled={isStandard}>{i18n.t('miniExam.setup.reset')}</Button>
-      </p>
-    </fieldset>
+    <CompositionEditor bind:value={setup} {available} />
 
     <p class="available" role="status">
       {#if !countsOk}
@@ -220,13 +144,8 @@
     font-size: var(--font-size-xl);
   }
 
-  .intro p,
-  .muted {
+  .intro p {
     color: var(--color-text-muted);
-  }
-
-  .muted {
-    font-size: var(--font-size-sm);
   }
 
   .notice {
@@ -247,83 +166,6 @@
     border-radius: var(--radius-lg);
   }
 
-  fieldset {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-bottom: var(--space-2);
-    font-weight: var(--font-weight-bold);
-  }
-
-  fieldset > .muted {
-    margin: 0 0 var(--space-3);
-  }
-
-  .sections {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .section {
-    display: grid;
-    grid-template-columns: minmax(7rem, 1fr) auto minmax(9rem, 1.5fr) auto;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-  }
-
-  .name {
-    font-weight: var(--font-weight-bold);
-  }
-
-  .count {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .info {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
-  .info.short {
-    color: var(--color-danger);
-  }
-
-  .move {
-    display: inline-flex;
-    gap: var(--space-1);
-  }
-
-  .icon {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .icon:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .reset {
-    margin: var(--space-3) 0 0;
-  }
-
   .field {
     display: grid;
     gap: var(--space-1);
@@ -334,27 +176,15 @@
     font-weight: var(--font-weight-bold);
   }
 
-  select,
-  input[type='number'] {
+  select {
     min-height: 2.5rem;
+    min-width: 8rem;
     padding: var(--space-1) var(--space-2);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
-  }
-
-  select {
-    min-width: 8rem;
-  }
-
-  input[type='number'] {
-    width: 5rem;
-  }
-
-  input[aria-invalid='true'] {
-    border-color: var(--color-danger);
   }
 
   .available {
@@ -393,10 +223,6 @@
   @media (max-width: 36rem) {
     .card {
       padding: var(--space-4);
-    }
-
-    .section {
-      grid-template-columns: 1fr auto;
     }
   }
 </style>

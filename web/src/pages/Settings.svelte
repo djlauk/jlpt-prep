@@ -1,11 +1,16 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Button from '../lib/components/Button.svelte';
   import Checkbox from '../lib/components/Checkbox.svelte';
   import LanguageSwitcher from '../lib/components/LanguageSwitcher.svelte';
   import ThemeSwitcher from '../lib/components/ThemeSwitcher.svelte';
   import { i18n } from '../lib/i18n/i18n.svelte';
-  import type { LoadProblem, Settings } from '../lib/repository';
+  import type { LoadProblem, MiniExamSetup, Settings } from '../lib/repository';
   import {
+    AUDIO_PLAYS_MAX,
+    AUDIO_PLAYS_MIN,
+    isAudioPlays,
+    isMiniExamSetup,
     isSprintCount,
     isStatsWindow,
     SPRINT_COUNT_MAX,
@@ -13,6 +18,7 @@
     STATS_WINDOW_MAX,
     STATS_WINDOW_MIN,
   } from '../lib/repository/settings-store';
+  import CompositionEditor from './mini-exam/CompositionEditor.svelte';
 
   interface Props {
     settings: Settings;
@@ -44,6 +50,31 @@
   function applyWindow() {
     if (windowOk && windowSize !== settings.statsWindow) onchange({ statsWindow: windowSize });
   }
+
+  let plays = $derived<number>(settings.audioPlays);
+  const playsOk = $derived(isAudioPlays(plays));
+
+  function applyPlays() {
+    if (playsOk && plays !== settings.audioPlays) onchange({ audioPlays: plays });
+  }
+
+  // Draft of the composition: saved while valid, follows outside changes
+  // (the mini exam setup saves what it starts with).
+  const sameExam = (a: MiniExamSetup, b: MiniExamSetup) => JSON.stringify(a) === JSON.stringify(b);
+  // svelte-ignore state_referenced_locally
+  let exam = $state<MiniExamSetup>({ ...settings.miniExam, order: [...settings.miniExam.order] });
+
+  $effect(() => {
+    const outside = settings.miniExam;
+    untrack(() => {
+      if (!sameExam(outside, $state.snapshot(exam))) exam = { ...outside, order: [...outside.order] };
+    });
+  });
+
+  $effect(() => {
+    const draft = $state.snapshot(exam);
+    if (isMiniExamSetup(draft) && !sameExam(draft, untrack(() => settings.miniExam))) onchange({ miniExam: draft });
+  });
 </script>
 
 <section class="intro">
@@ -103,6 +134,29 @@
     />
     <span id="{id}-count-hint" class="muted">
       {i18n.t('sprint.setup.countHint', { min: SPRINT_COUNT_MIN, max: SPRINT_COUNT_MAX })}
+    </span>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="{id}-exam">
+  <h2 id="{id}-exam">{i18n.t('settings.miniExam.heading')}</h2>
+  <p class="muted">{i18n.t('settings.miniExam.intro')}</p>
+  <CompositionEditor bind:value={exam} />
+  <div class="field">
+    <label for="{id}-plays">{i18n.t('settings.miniExam.plays')}</label>
+    <input
+      id="{id}-plays"
+      type="number"
+      min={AUDIO_PLAYS_MIN}
+      max={AUDIO_PLAYS_MAX}
+      step="1"
+      bind:value={plays}
+      oninput={applyPlays}
+      aria-invalid={!playsOk}
+      aria-describedby="{id}-plays-hint"
+    />
+    <span id="{id}-plays-hint" class="muted">
+      {i18n.t('settings.miniExam.playsHint', { min: AUDIO_PLAYS_MIN, max: AUDIO_PLAYS_MAX })}
     </span>
   </div>
 </section>
