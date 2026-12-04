@@ -85,6 +85,7 @@ At startup the server prints which value came from which source.
 data/
   sets/          one YAML file per set, freely named
   media/         images and audio, referenced by relative file name
+  exams/         one YAML file per full exam structure (decided in milestone 7)
   progress/
     events.jsonl append-only
   backups/       automatic backups (for example before reset)
@@ -140,7 +141,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 |---|---|---|---|---|---|
 | Drill/sprint (by type) | about 5 min | fixed, configurable question count | immediate or at end, **flag per session** | none | unlimited |
 | Mini exam | about 15 min | count per section, configurable | at end only: first aggregated by section, then detail on request | none | max 2x per audio file (limit in settings) |
-| Full exam | original JLPT | JLPT structure | at end | **hard** | max 2x |
+| Full exam | original JLPT | structure from an exam file | at end | **hard**, per part | per exam file, default 1x |
 
 - **Selection:** purely random. Repeats only once all matching questions have been seen. "Seen" is derived from stored events, so logging runs from the first drill. `unanswered` does not count as seen.
 - **Groups** are always drawn completely.
@@ -149,7 +150,11 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 - **Mini exam setup is remembered:** the counts and order of the last start are stored in `settings.yaml` and preset next time. One stored value, no separate default. "Reset to standard" restores the standard counts and order.
 - **Not enough material:** the exam uses what is available and shows what was missing. Start is disabled only when nothing is available.
 - **Audio limit:** counted per audio file (group or question) within a session. A play starts from the beginning; pause and resume stay within the same play.
-- **Going back and changing answers:** allowed.
+- **Full exam structure** (decided in milestone 7): one YAML file per exam in `exams/` (format: `exam-format.md`). It defines parts (the JLPT test sections) with a time limit and a question count per section, the scoring sections with maximum and pass mark, the overall pass mark, and the audio limit (default 1). Counts are per section only, not per JLPT question type. Hand-editable, reloaded with the Reload button, errors shown like set errors.
+- **Full exam parts** run one after another, each with a hard time limit and a visible countdown. Within a part, going back is allowed; earlier parts are closed. When the time runs out, the part ends automatically; answers given so far count, open questions become `unanswered`. Between parts there is a pause without time limit; the next part starts on confirmation. Too little material: a warning, start still possible.
+- **Full exam interruption:** the running exam is kept in browser storage after every change. After a reload or a closed browser, the app offers to continue or to evaluate. Time runs against the wall clock: a part whose deadline passed in the meantime counts as ended at its deadline.
+- **Full exam result:** by section (as the mini exam), plus estimated points per scoring section (share correct × maximum), pass marks, and an estimated pass or fail. Labelled as a simulation: the real JLPT uses scaled scores.
+- **Going back and changing answers:** allowed (full exam: within the current part).
 - **Abort:** the app asks whether to evaluate or discard. Unanswered questions are not counted.
 - **Regular finish with open questions:** warning ("3 questions open"). Finishing anyway stores them as `unanswered`.
 - **Audio counter** is visible ("1 play left").
@@ -167,11 +172,12 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 - Evaluation reports them separately ("12 correct, 5 wrong, 3 unknown"). `unknown` means a knowledge gap, `wrong` more likely confusion or uncertainty.
 - Correct answer and explanation are shown after `unknown` too.
 - The real JLPT has no penalty for guessing, so there is none here.
+- **Exception, estimated full exam points** (decided in milestone 7): `unanswered` counts as 0 points, like in the real test; the share is taken over all drawn questions of the scoring section. Otherwise skipping would raise the estimate. Statistics still ignore `unanswered`.
 
 ## 12. Tracking
 
 - **Storage:** `progress/events.jsonl`, append-only, one JSON line per event, with a schema version field in every line.
-- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (`sprint`, `mini_exam`; full exam later), feedback mode (a mini exam always has `end`), question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
+- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (`sprint`, `mini_exam`, `full_exam`), feedback mode (exams always have `end`), question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
 - **Writing:** one batch per session, at its end. Discarding an aborted session writes nothing.
 - **Robustness:** Corrupt lines are skipped and reported in the admin area.
 - **Orphaned events** (question deleted or replaced) stay unchanged. Evaluation lists them as "question no longer exists" or ignores them. Nothing is silently deleted.
@@ -233,6 +239,7 @@ Shortcuts are visible on the buttons. The furigana toggle and settings may stay 
 - `docs/developers.md`: code structure, development, builds. Links `docs/question-format.md`.
 - `docs/users.md`: user documentation.
 - `docs/question-format.md`: single source for the question format. Also serves as instruction when Claude generates questions for this format.
+- `docs/exam-format.md`: single source for the full exam structure format.
 - `docs/SPEC.md`: this file.
 - License texts (for example Klee One, OFL) in the repository.
 - All documentation is in English. Style rules are in `CLAUDE.md`.
