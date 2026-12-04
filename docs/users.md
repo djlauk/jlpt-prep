@@ -37,6 +37,7 @@ Open **Settings** in the top menu:
 - **Theme:** System, Light, or Dark.
 - **Show furigana:** readings above kanji.
 - **Default number of questions** for a sprint.
+- **Mini exam:** the mix of sections and their order, and **plays per audio** (default 2).
 - **Answers per section in the main value** on **Progress** (default 50).
 
 Furigana, theme, and language are also at the top right of every page. Changes apply right away.
@@ -126,7 +127,7 @@ Left the sprint page by accident? Come back to **Sprint** and carry on where you
 
 ### Keyboard
 
-Everything works without a mouse. Shortcuts are shown on the buttons.
+Everything works without a mouse, in sprints and mini exams. Shortcuts are shown on the buttons.
 
 | Key | Action |
 |---|---|
@@ -138,7 +139,28 @@ Everything works without a mouse. Shortcuts are shown on the buttons.
 | `←` / `→` | Previous / next question |
 | `Space` | Play or pause audio |
 | `R` | Audio from the start |
-| `Esc` | End the sprint |
+| `Esc` | End the sprint or mini exam |
+
+## Mini exam
+
+A mini exam mixes all sections, like a small JLPT, in about 15 minutes. You see your results only at the end. Open **Mini exam** in the top menu.
+
+1. Pick a **level**.
+2. Set how much you want per section. The standard mix: 8 vocabulary, 8 grammar, 1 reading passage, 3 listening pieces. Reading and listening count passages and audio pieces, each with all its questions.
+3. Change the **order** of the sections with **↑** and **↓**. The standard is the JLPT order: vocabulary, grammar, reading, listening.
+4. Press **Start mini exam**.
+
+Your mix and order are remembered for next time. **Reset to standard** brings back the standard mix. You can also change them on **Settings**.
+
+Not enough questions for your mix? The setup shows what's there ("Only 3 available"), and the exam uses what it has.
+
+During the exam:
+
+- **No feedback** until the end. Go back and change answers as often as you like.
+- **Audio** plays at most twice per piece. The player shows how many plays are left. Pausing and resuming doesn't use up a play; starting again from the beginning does. Change the limit on **Settings**.
+- **I don't know**, **Finish**, and **End** work as in a sprint.
+
+The result first shows a table by section: correct, wrong, "don't know", and open. **Show answers** opens every question with your answer, the right answer, the explanation, and the transcript.
 
 ## Your progress
 
@@ -150,8 +172,8 @@ Open **Progress** in the top menu.
 - **Solid, shaky, new:** every question has a state. Three right in a row make it solid. A wrong answer makes it shaky; "don't know" makes it new again.
 - **Trend:** a small chart per section shows the last 8 weeks.
 - **Weakest tags** and **Questions to practise** show where to look next. For a question you keep getting wrong, you see which wrong option you picked most often. Click a question to open it.
-- **Sessions** lists your past sprints.
-- Practised with feedback after each question and at the end? Use the **Feedback** filter to look at them separately.
+- **Sessions** lists your past sprints and mini exams.
+- Done both sprints and mini exams? Use the **Mode** filter to look at them separately. The **Feedback** filter separates feedback after each question from feedback at the end.
 
 Answers to questions you deleted still count for their section. The page says how many there are.
 
@@ -162,4 +184,4 @@ Every answer is saved in `data/progress/events.jsonl`. The app only ever adds to
 - **Export progress** (on **Progress**) saves a copy of that file.
 - **Reset progress** starts from zero. The app asks first, then moves the file to `data/backups/`. Nothing is deleted, and you can put the file back by hand. After a reset, all questions count as unseen again.
 
-Coming soon: mini exams and full exams.
+Coming soon: full exams.

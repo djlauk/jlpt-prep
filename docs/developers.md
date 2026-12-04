@@ -10,6 +10,7 @@ For working with Claude Code, use this placeholder snippet:
 
 - Go (current stable, see `go.mod`)
 - Node.js 24+ and npm
+- Chromium for Playwright: downloaded once by `go tool task e2e` (or `check`) into the shared cache `%LOCALAPPDATA%\ms-playwright`.
 
 All commands run from the repository root and work in PowerShell.
 
@@ -24,8 +25,8 @@ Builds and checks run through [Task](https://taskfile.dev). It is pinned in `go.
 | `go tool task build VERSION=0.1.0` | Same, with a version string. |
 | `go tool task run` | Build and start the binary. Arguments after `--`: `go tool task run -- --port 4800`. |
 | `go tool task dev` | Backend and Vite in parallel (see [Dev start](#dev-start)). |
-| `go tool task check` | All checks: Go vet and tests, typecheck, lint, frontend tests. |
-| `go tool task check:go` / `check:web` | One half of the checks. |
+| `go tool task check` | All checks: Go vet and tests, typecheck, lint, frontend tests, end-to-end tests. |
+| `go tool task check:go` / `check:web` / `e2e` | One part of the checks. |
 | `go tool task web:build` | Frontend build only. |
 | `go tool task newid -- -n 10` | Print new question IDs. |
 | `go tool task --list` | List all tasks. |
@@ -47,6 +48,7 @@ What the tasks run, if you need a single step:
 | Typecheck (svelte-check) | `npm --prefix web run check` |
 | Lint (ESLint) | `npm --prefix web run lint` |
 | Frontend tests (Vitest) | `npm --prefix web run test` |
+| End-to-end tests (Playwright; build the frontend first) | `npm --prefix web run e2e` |
 | Go vet | `go vet ./...` |
 | Go tests | `go test ./...` |
 | Binary | `go build ./cmd/jlpt` |
@@ -71,7 +73,7 @@ cd web
 node node_modules/vite/bin/vite.js
 ```
 
-Pre-commit gate without Task: frontend build, `go vet ./...`, `go test ./...`, then `npm --prefix web run check`, `lint`, and `test`.
+Pre-commit gate without Task: frontend build, `go vet ./...`, `go test ./...`, then `npm --prefix web run check`, `lint`, `test`, and `e2e`.
 
 ## Dev start
 
@@ -123,21 +125,24 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   public/              copied as-is into the build (favicon.svg)
   src/main.ts          bootstrap: repository, settings, mount
   src/App.svelte       app root: settings, theme, language
-  src/pages/           pages (Home, Sprint, Progress, Library, Settings)
-  src/pages/sprint/    sprint phases (setup, run, result) and their state
+  src/pages/           pages (Home, Sprint, MiniExam, Progress, Library, Settings)
+  src/pages/sprint/    sprint setup, result, and flow state
+  src/pages/mini-exam/ mini exam setup, result, flow state, composition editor (also on Settings)
   src/pages/admin/     admin views below #/library (set page, item page)
   src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
   src/lib/admin/       admin form model (pure, Vitest), form parts, media upload, export and import
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/router/      hash router (#/, #/sprint, #/progress, #/library, #/settings; parameters after the route)
-  src/lib/session/     session logic: selection, shuffling, answers, events (pure, Vitest)
+  src/lib/router/      hash router (#/, #/sprint, #/mini-exam, #/progress, #/library, #/settings; parameters after the route)
+  src/lib/session/     session logic: selection, shuffling, answers, events, audio limit, flow (pure, Vitest)
   src/lib/stats/       progress calculations from raw events (pure, Vitest), section card, trend chart
-  src/lib/sprint/      question views (choice, ordering, material, reveal), key bindings
+  src/lib/sprint/      run view for all modes (SessionRun), question views, review list, key bindings
   src/lib/i18n/        UI texts (locales/*.json) and lookup with English fallback
   src/lib/repository/  data access interface + REST implementation
   src/lib/theme/       theme preference (system/light/dark)
   src/styles/          tokens.css (CSS variables), base.css, fonts.css
   src/assets/fonts/    Klee One WOFF2 + OFL license
+  e2e/                 Playwright tests and their global setup (server with a temp data directory)
+  playwright.config.ts Playwright configuration
 data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map)
 docs/                  SPEC, milestones, guides
 ```
@@ -162,7 +167,7 @@ docs/                  SPEC, milestones, guides
   - `GET /api/events`: `{events, problems}`. Valid events in file order; `problems` lists skipped lines (`file`, `line`, `message`).
   - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
   - `GET /api/settings`: `{settings, exists, problems}`. `exists` is false while there is no `settings.yaml`.
-  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
+  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`, `statsWindow`, `miniExam` with `order`, `vocabulary`, `grammar`, `reading`, `listening`, `audioPlays`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
   - Admin endpoints under `/api/admin/`: see [Admin API](#admin-api).
 - Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
 - The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
@@ -170,12 +175,25 @@ docs/                  SPEC, milestones, guides
 
 ### Settings
 
-`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50), `stats_window` (10 to 500, default 50).
+`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50), `stats_window` (10 to 500, default 50), `mini_exam`, `audio_plays` (1 to 9, default 2).
+
+`mini_exam` is the last started composition (one stored value, no separate default):
+
+```yaml
+mini_exam:
+  order: [vocabulary, grammar, reading, listening]   # every section once
+  vocabulary: 8   # questions, 0 to 50
+  grammar: 8      # questions, 0 to 50
+  reading: 1      # units, 0 to 10
+  listening: 3    # units, 0 to 10
+```
+
+Missing subfields keep their standard value; an invalid one is a problem and keeps it too. A total of 0 is a problem and falls back to the standard counts (order kept).
 
 - Missing file or missing keys: defaults. Invalid values and unknown keys are problems; that field uses its default, the others still apply.
 - A file with problems is never overwritten without `?overwrite=true`.
 - Written atomically by the app. Comments are not kept.
-- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`, `STATS_WINDOW_MIN/MAX`). Keep both in sync.
+- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`, `STATS_WINDOW_MIN/MAX`, `MINI_EXAM_LIMITS`, `standardMiniExam`, `AUDIO_PLAYS_MIN/MAX`). Keep both in sync.
 
 ### Admin API
 
@@ -256,8 +274,8 @@ Changes sets and media (`internal/editor`). Server mode only.
 | `v` | Schema version, `1`. |
 | `ts` | ISO 8601. Time of the last answer change; for `unanswered` the session end. |
 | `session` | Random ID per session (same shape as question IDs). |
-| `mode` | `sprint` (later: mini exam, full exam). |
-| `feedback` | `immediate` or `end`. |
+| `mode` | `sprint` or `mini_exam` (later: full exam). |
+| `feedback` | `immediate` or `end`. A `mini_exam` event always has `end`. |
 | `question`, `group` | IDs. `group` is `null` for single questions. |
 | `set`, `section`, `format` | Copied from the question, so orphaned events stay evaluable. |
 | `result` | `correct`, `wrong`, `unknown`, `unanswered`. |
@@ -293,10 +311,10 @@ Computed in the frontend (`src/lib/stats/stats.ts`) from all events and the curr
 - Svelte 5 runes only. TypeScript `strict`.
 - **Data access only through the repository** (`src/lib/repository`). Components get it with `getRepository()` from context. ESLint forbids `fetch` everywhere else.
 - `Repository.detectBackend()` is the feature detection for server mode.
-- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav. Segments after the route are parameters (`router.params`, each URI-encoded; build links with `routeHref(route, ...params)`).
+- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/mini-exam`, `#/progress`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav. Segments after the route are parameters (`router.params`, each URI-encoded; build links with `routeHref(route, ...params)`).
 - Admin (`src/lib/admin`, `src/pages/admin`): `#/library/<set>` set page, `#/library/<set>/<id>` edit, `#/library/<set>/+question`, `#/library/<set>/+group`, `#/library/<set>/<group>/+question` (`view.ts`). Forms work on raw item data (YAML field names): `model.ts` converts to form state and back, leaving out empty fields. Validation stays on the server; the forms show its problems. Every write sends the last `revision`; on 409 the item page offers to load the latest file and save the form again. Form controls use the `.control` class from `base.css`. Export and import live on `#/library` (`ExchangePanel`); the preview logic is in `exchange.ts` (Vitest). Downloads go through `download.ts` (object URL), so components never build API URLs.
 - Text with furigana: always render with `<Furigana text={...} />`, never `{@html}`. Without `show` it follows the global toggle (`furiganaPreference`, synced from settings in `App.svelte`).
-- User settings (theme, language, furigana, sprint count) go through `getSettings()`/`saveSettings()`; `RestRepository` uses `api/settings` (`settings.yaml`). `App.svelte` holds them, applies changes at once, and saves in the background. A failed save keeps the change for the visit; `#/settings` explains it. The setup page saves the last used question count as the new default.
+- User settings (theme, language, furigana, sprint count, mini exam composition, audio plays) go through `getSettings()`/`saveSettings()`; `RestRepository` uses `api/settings` (`settings.yaml`). `App.svelte` holds them, applies changes at once, and saves in the background. A failed save keeps the change for the visit; `#/settings` explains it. The setup page saves the last used question count as the new default.
 - Migration: milestones 1 to 3 kept settings in `localStorage` (`jlpt.settings`). `getSettings()` writes them to the server once if it has no `settings.yaml`, then removes the key. If the file exists, the key is just removed. If the write fails, the key stays and the next start tries again. `LocalSettingsStore` stays for static mode.
 - Without a backend, `main.ts` starts with default settings.
 
@@ -306,12 +324,16 @@ Computed in the frontend (`src/lib/stats/stats.ts`) from all events and the curr
 - **`Session`** (`session/session.svelte.ts`): items, answers, navigation, timing, events. Pages call its methods; they hold no answer logic. Option and token positions passed in are display positions (1-based); stored answers use original indices.
 - **Display order:** options are shuffled when `shuffle` is true (false for listening by default). Ordering tokens are reshuffled until they don't form a correct order (up to 50 tries).
 - **Immediate feedback:** an answer counts once confirmed (`locked`). **Feedback at end:** a given answer counts and can change until finish.
-- **Sprint state** (`pages/sprint/state.svelte.ts`) lives at module level, so leaving `#/sprint` keeps the session. The clock stops while the page is not shown (`suspend`/`resume`).
+- **Flow** (`session/flow.svelte.ts`): `SessionFlow` holds a mode's phase (setup, run, result), ends the session, and saves its events. One instance per mode at module level (`pages/sprint/state.svelte.ts`, `pages/mini-exam/state.svelte.ts`), so leaving the page keeps the session. The clock stops while the page is not shown (`suspend`/`resume`).
+- **Run view** (`sprint/SessionRun.svelte`) is shared by all modes: it gets the session and its flow. Sessions across sections show the current section. The mini exam has its own abort dialog text.
+- **Mini exam selection** (`selectExam` in `session/select.ts`): per section in the setup's order, `selectUnits` with that section's measure (`EXAM_COUNT_BY`: vocabulary and grammar in questions, reading and listening in units), then shuffled within the section. A section with too little material gives what it has; the setup shows "Only n available". Sections with 0 are left out. Setup and run load the pool through `session/pool.ts`.
+- **Audio limit** (`session/audio.ts`, `Session.playsLeft`/`startPlay`): plays counted per audio owner (group or question ID) for the whole session, so going back keeps the count. A play starts with play from the beginning (start, after the end) or `R`; pause and resume are free. `AudioPlayer` asks `onplaystart` first and disables its buttons when no play is left. Unlimited when `audioPlays` is null (sprint) and after finishing (review).
+- **Mini exam result** (`pages/mini-exam/MiniExamResult.svelte`): `Session.countsBySection()` as a table first; the review list (`sprint/ReviewList.svelte`, shared with the sprint) only after **Show answers**.
 - **Random numbers** are injected (`Rng`); tests use `seededRng`.
 
 ### Keyboard
 
-- Bindings: SPEC section 13. Mapping in `sprint/keys.ts` (pure, tested); the run page listens on `window`.
+- Bindings: SPEC section 13. Mapping in `sprint/keys.ts` (pure, tested); the run view listens on `window`.
 - Shortcuts are off while a text field has focus, with Ctrl/Alt/Meta, and while a dialog is open.
 - A button or link reached by keyboard (`:focus-visible`) keeps native `Enter`/`Space`. After a mouse click it still has focus but gets no special treatment, so `Enter` reaches the session (for example after clicking the furigana toggle). Answer buttons (`data-answer`) keep native `Space`, but `Enter` confirms. Mapping: `classifyFocus` (pure, tested).
 - Focus moves to the question on every change, so `Enter` reaches the session after a mouse click elsewhere.
@@ -338,6 +360,17 @@ Expected: only `127.0.0.1`.
 
 Open the app, then the browser dev tools, Network tab, reload. All requests go to `127.0.0.1`.
 
+### End-to-end tests
+
+Playwright in `web/e2e/`, Chromium only. `go tool task e2e` builds the frontend, installs Chromium if missing, and runs `playwright test`. Part of `go tool task check`.
+
+- `e2e/global-setup.mjs` builds the binary into a temporary directory, copies `data/sets/` and `data/media/` there, and starts the server on `127.0.0.1:4797`. The teardown stops it and deletes the directory. The real `data/` is never touched.
+- One server for all tests: `workers: 1`. Tests must not depend on each other's events or settings.
+- The binary embeds the frontend, so build it first when running `npm --prefix web run e2e` directly.
+- Port 4797 in use: setup fails with "e2e server exited during startup".
+- Failures keep a trace in `web/test-results/` (gitignored): `npm --prefix web exec -- playwright show-trace <file>`.
+- Tests: sprint and mini exam entirely by keyboard, no feedback during the exam, events with the right mode, audio limit, remembered composition and reset.
+
 ## Fonts
 
 Klee One (Regular, SemiBold) is shipped in full as WOFF2, converted once from the official TTFs at [fontworks-fonts/Klee](https://github.com/fontworks-fonts/Klee). Only the `DSIG` table (digital signature, invalid after conversion) is dropped. License: `web/src/assets/fonts/OFL.txt`.
@@ -346,7 +379,7 @@ Klee One (Regular, SemiBold) is shipped in full as WOFF2, converted once from th
 
 - Go: `gopkg.in/yaml.v3`.
 - Go tool (dev only, not in the binary): Task (`github.com/go-task/task/v3`). Its own dependencies appear as indirect entries in `go.mod`.
-- Frontend (dev only): Svelte, Vite, `@sveltejs/vite-plugin-svelte`, TypeScript, svelte-check, Vitest, ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-svelte`, `globals`).
+- Frontend (dev only): Svelte, Vite, `@sveltejs/vite-plugin-svelte`, TypeScript, svelte-check, Vitest, Playwright (`@playwright/test`), ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-svelte`, `globals`).
 - TypeScript is pinned to 6.0.x: `typescript-eslint` and `svelte-check` don't support 7.x yet.
 
 New dependencies only after agreement (see `CLAUDE.md`).

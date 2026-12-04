@@ -1,6 +1,6 @@
 # Milestone 6: Mini exam
 
-**Status:** in progress
+**Status:** done
 
 Prerequisite: milestones 3 and 5 done. Read `docs/SPEC.md` sections 10, 11, 13.
 
@@ -40,15 +40,22 @@ Branch: `m6-mini-exam`.
 
 ## Acceptance criteria
 
-- [ ] The exam can be completed entirely by keyboard. No feedback before the end.
-- [ ] Audio cannot be played more often than the limit allows.
-- [ ] Result view shows section aggregates first, details only on request.
-- [ ] Events carry the mode `mini_exam`.
-- [ ] Counts and order of the last start are preset next time; "Reset to standard" restores 8/8/1/3 in JLPT order.
-- [ ] Playwright tests run on Windows, are part of `go tool task check`, and are described in `docs/developers.md`.
+- [x] The exam can be completed entirely by keyboard. No feedback before the end. Playwright (`a mini exam runs entirely by keyboard…`).
+- [x] Audio cannot be played more often than the limit allows. Vitest (`audio plays`, `audio.test.ts`) and Playwright (`audio plays stop at the limit…`).
+- [x] Result view shows section aggregates first, details only on request. Playwright; `countsBySection` in Vitest.
+- [x] Events carry the mode `mini_exam`. Playwright reads them back from the server; Go validates `mini_exam` with feedback `end`.
+- [x] Counts and order of the last start are preset next time; "Reset to standard" restores 8/8/1/3 in JLPT order. Playwright (`the setup remembers…`), Go and Vitest for the settings.
+- [x] Playwright tests run on Windows, are part of `go tool task check`, and are described in `docs/developers.md`.
 
 ## Assumptions
 
 - A play starts when audio starts from the beginning (first start, `R`, or play after the end). Pause and resume stay within the same play. With no plays left, the player's buttons are disabled.
 - The level choice works as in the sprint (one level or all).
 - Count limits: vocabulary and grammar 0 to 50, reading and listening 0 to 10, total at least 1.
+- After the exam ends, the audio limit no longer applies: the review may replay as often as wanted.
+- The run bar names the current section when a session spans more than one section.
+- The result table adds a score per section (share correct of counted answers; "don't know" counts as wrong, open questions not at all), like the Progress page.
+- The settings page edits the same stored composition; a change is saved once it's valid.
+- Shared parts instead of copies: `SessionFlow` (phases and saving), `SessionRun` (run view), `ReviewList` (answers), `loadPool` (sets and events). The sprint behaves as before; its tests are unchanged.
+- Setup, run, and result of the mini exam landed in one commit: the page needs all three phases to work.
+- Playwright tests use a fixed port (4797) and one worker; the setup reports a busy port clearly.
