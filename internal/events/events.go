@@ -32,7 +32,7 @@ const (
 var Results = []string{ResultCorrect, ResultWrong, ResultUnknown, ResultUnanswered}
 
 // Modes lists the session modes that write events.
-var Modes = []string{"sprint"}
+var Modes = []string{"sprint", "mini_exam"}
 
 // Feedbacks lists the feedback modes of a session.
 var Feedbacks = []string{"immediate", "end"}
@@ -80,6 +80,9 @@ func (e *Event) Validate() error {
 	}
 	if !slices.Contains(Feedbacks, e.Feedback) {
 		bad("unknown feedback %q", e.Feedback)
+	}
+	if e.Mode == "mini_exam" && e.Feedback != "end" {
+		bad("mode mini_exam needs feedback end, got %q", e.Feedback)
 	}
 	if !content.ValidID(e.Question) {
 		bad("invalid question %q", e.Question)

@@ -100,7 +100,15 @@ class FakeSettingsServer {
   });
 }
 
-const custom: Settings = { language: 'de', theme: 'dark', furigana: false, sprintCount: 20, statsWindow: 100 };
+const custom: Settings = {
+  language: 'de',
+  theme: 'dark',
+  furigana: false,
+  sprintCount: 20,
+  statsWindow: 100,
+  miniExam: { order: ['listening', 'reading', 'grammar', 'vocabulary'], vocabulary: 5, grammar: 0, reading: 2, listening: 1 },
+  audioPlays: 3,
+};
 
 describe('RestRepository settings', () => {
   it('reads settings from the server', async () => {
@@ -138,7 +146,15 @@ describe('RestRepository settings', () => {
   });
 
   it('rejects malformed settings responses', async () => {
-    for (const bad of [{}, { settings: { ...custom, theme: 'neon' }, exists: true, problems: [] }, { settings: custom, problems: [] }]) {
+    for (const bad of [
+      {},
+      { settings: { ...custom, theme: 'neon' }, exists: true, problems: [] },
+      { settings: custom, problems: [] },
+      { settings: { ...custom, audioPlays: 0 }, exists: true, problems: [] },
+      { settings: { ...custom, miniExam: { ...custom.miniExam, reading: 11 } }, exists: true, problems: [] },
+      { settings: { ...custom, miniExam: { ...custom.miniExam, order: ['grammar', 'grammar', 'reading', 'listening'] } }, exists: true, problems: [] },
+      { settings: { ...custom, miniExam: { ...custom.miniExam, vocabulary: 0, reading: 0, listening: 0 } }, exists: true, problems: [] },
+    ]) {
       const repo = new RestRepository(() => Promise.resolve(jsonResponse(bad)), new LocalSettingsStore(null));
       await expect(repo.getSettings()).rejects.toBeInstanceOf(RepositoryError);
     }

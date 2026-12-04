@@ -37,7 +37,10 @@ func decodeState(t *testing.T, rec *httptest.ResponseRecorder) settings.State {
 	return st
 }
 
-const validSettingsJSON = `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50}`
+const validMiniExamJSON = `{"order":["listening","reading","grammar","vocabulary"],"vocabulary":5,"grammar":6,"reading":0,"listening":2}`
+
+const validSettingsJSON = `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50,` +
+	`"miniExam":` + validMiniExamJSON + `,"audioPlays":3}`
 
 func TestSettingsGetDefaults(t *testing.T) {
 	srv, _ := newSettingsServer(t)
@@ -57,7 +60,14 @@ func TestSettingsPutThenGet(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT = %d %s", rec.Code, rec.Body)
 	}
-	want := settings.Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 20, StatsWindow: 50}
+	want := settings.Settings{
+		Language: "de", Theme: "dark", Furigana: false, SprintCount: 20, StatsWindow: 50,
+		MiniExam: settings.MiniExam{
+			Order:      [4]string{"listening", "reading", "grammar", "vocabulary"},
+			Vocabulary: 5, Grammar: 6, Reading: 0, Listening: 2,
+		},
+		AudioPlays: 3,
+	}
 	if st := decodeState(t, rec); !st.Exists || st.Settings != want {
 		t.Fatalf("PUT state = %+v", st)
 	}
@@ -73,15 +83,30 @@ func TestSettingsPutThenGet(t *testing.T) {
 }
 
 func TestSettingsPutRejects(t *testing.T) {
+	// Each body differs from validSettingsJSON in one place only.
+	change := func(old, new string) string {
+		if !strings.Contains(validSettingsJSON, old) {
+			t.Fatalf("validSettingsJSON has no %q", old)
+		}
+		return strings.Replace(validSettingsJSON, old, new, 1)
+	}
 	for name, body := range map[string]string{
-		"invalid JSON":   `{"language":`,
-		"unknown field":  `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50,"color":"red"}`,
-		"missing field":  `{"language":"de","theme":"dark","furigana":false}`,
-		"bad language":   `{"language":"jp","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50}`,
-		"bad theme":      `{"language":"de","theme":"neon","furigana":false,"sprintCount":20,"statsWindow":50}`,
-		"bad count":      `{"language":"de","theme":"dark","furigana":false,"sprintCount":0,"statsWindow":50}`,
-		"wrong type":     `{"language":"de","theme":"dark","furigana":"no","sprintCount":20,"statsWindow":50}`,
-		"snake_case key": `{"language":"de","theme":"dark","furigana":false,"sprint_count":20}`,
+		"invalid JSON":         `{"language":`,
+		"unknown field":        change(`"audioPlays":3}`, `"audioPlays":3,"color":"red"}`),
+		"missing field":        `{"language":"de","theme":"dark","furigana":false}`,
+		"missing audio plays":  change(`,"audioPlays":3`, ``),
+		"missing exam count":   change(`"reading":0,`, ``),
+		"bad language":         change(`"de"`, `"jp"`),
+		"bad theme":            change(`"dark"`, `"neon"`),
+		"bad count":            change(`"sprintCount":20`, `"sprintCount":0`),
+		"wrong type":           change(`"furigana":false`, `"furigana":"no"`),
+		"snake_case key":       change(`"sprintCount"`, `"sprint_count"`),
+		"bad audio plays":      change(`"audioPlays":3`, `"audioPlays":0`),
+		"exam count too big":   change(`"reading":0`, `"reading":11`),
+		"exam order short":     change(`"listening","reading","grammar","vocabulary"`, `"listening","reading","grammar"`),
+		"exam order long":      change(`"grammar","vocabulary"`, `"grammar","vocabulary","grammar"`),
+		"exam order duplicate": change(`"listening","reading"`, `"listening","listening"`),
+		"exam all zero":        change(`"vocabulary":5,"grammar":6,"reading":0,"listening":2`, `"vocabulary":0,"grammar":0,"reading":0,"listening":0`),
 	} {
 		srv, path := newSettingsServer(t)
 		if rec := settingsRequest(srv, http.MethodPut, "/api/settings", body); rec.Code != http.StatusBadRequest {

@@ -20,6 +20,24 @@ export interface Settings {
   sprintCount: number;
   /** Answers per section in the main progress value. */
   statsWindow: number;
+  /** Composition of the last started mini exam. */
+  miniExam: MiniExamSetup;
+  /** Plays per audio file in exams. */
+  audioPlays: number;
+}
+
+/**
+ * Mini exam composition: a count per section and the section order.
+ * Vocabulary and grammar count questions; reading and listening count units
+ * (a group, or a single question with its own material).
+ */
+export interface MiniExamSetup {
+  /** Every section once. */
+  order: Section[];
+  vocabulary: number;
+  grammar: number;
+  reading: number;
+  listening: number;
 }
 
 export interface SettingsState {
@@ -137,7 +155,7 @@ export const EVENT_SCHEMA_VERSION = 1;
 export const RESULTS = ['correct', 'wrong', 'unknown', 'unanswered'] as const;
 export type Result = (typeof RESULTS)[number];
 
-export type SessionMode = 'sprint';
+export type SessionMode = 'sprint' | 'mini_exam';
 export type FeedbackMode = 'immediate' | 'end';
 
 /** The result of one question in one session (one line in events.jsonl). */

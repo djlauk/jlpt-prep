@@ -13,8 +13,10 @@ func TestParseValid(t *testing.T) {
 	if len(problems) != 0 {
 		t.Fatalf("problems: %v", problems)
 	}
-	// stats_window is missing: older files keep working with the default.
-	want := Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 25, StatsWindow: 50}
+	// stats_window, mini_exam, audio_plays are missing: older files keep
+	// working with the defaults.
+	want := Defaults()
+	want.Language, want.Theme, want.Furigana, want.SprintCount = "de", "dark", false, 25
 	if s != want {
 		t.Fatalf("got %+v, want %+v", s, want)
 	}
@@ -53,6 +55,19 @@ func TestParseProblems(t *testing.T) {
 		{"sprint text", "sprint_count: \"10\"\n", "sprint_count must be", 1},
 		{"window too small", "stats_window: 9\n", "stats_window must be", 1},
 		{"window too big", "stats_window: 501\n", "stats_window must be", 1},
+		{"plays zero", "audio_plays: 0\n", "audio_plays must be", 1},
+		{"plays too big", "audio_plays: 10\n", "audio_plays must be", 1},
+		{"exam not a mapping", "mini_exam: 8\n", "mini_exam must be a mapping", 1},
+		{"exam unknown field", "mini_exam:\n  kanji: 3\n", `unknown field "kanji" in mini_exam`, 2},
+		{"exam duplicate", "mini_exam:\n  grammar: 3\n  grammar: 4\n", `duplicate field "grammar" in mini_exam`, 3},
+		{"exam negative", "mini_exam:\n  grammar: -1\n", "mini_exam.grammar must be", 2},
+		{"exam questions too big", "mini_exam:\n  vocabulary: 51\n", "mini_exam.vocabulary must be", 2},
+		{"exam units too big", "mini_exam:\n  listening: 11\n", "mini_exam.listening must be", 2},
+		{"exam order short", "mini_exam:\n  order: [vocabulary, grammar, reading]\n", "mini_exam.order must", 2},
+		{"exam order duplicate", "mini_exam:\n  order: [grammar, grammar, reading, listening]\n", "mini_exam.order must", 2},
+		{"exam order unknown", "mini_exam:\n  order: [kanji, grammar, reading, listening]\n", "mini_exam.order must", 2},
+		{"exam order not a list", "mini_exam:\n  order: grammar\n", "mini_exam.order must", 2},
+		{"exam all zero", "mini_exam:\n  vocabulary: 0\n  grammar: 0\n  reading: 0\n  listening: 0\n", "at least one question", 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -78,8 +93,46 @@ func TestParseKeepsValidFieldsOfBrokenFile(t *testing.T) {
 	}
 }
 
+func TestParseMiniExam(t *testing.T) {
+	s, problems := Parse([]byte("mini_exam:\n  order: [listening, reading, grammar, vocabulary]\n  vocabulary: 0\n  reading: 2\naudio_plays: 4\n"))
+	if len(problems) != 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+	// Missing counts keep their standard value.
+	want := MiniExam{Order: [4]string{"listening", "reading", "grammar", "vocabulary"}, Vocabulary: 0, Grammar: 8, Reading: 2, Listening: 3}
+	if s.MiniExam != want || s.AudioPlays != 4 {
+		t.Fatalf("got %+v plays %d, want %+v plays 4", s.MiniExam, s.AudioPlays, want)
+	}
+}
+
+func TestParseMiniExamKeepsValidSubfields(t *testing.T) {
+	s, problems := Parse([]byte("mini_exam:\n  order: [listening, reading, grammar, vocabulary]\n  grammar: many\n  reading: 2\n"))
+	if len(problems) != 1 {
+		t.Fatalf("problems = %v", problems)
+	}
+	if s.MiniExam.Order[0] != "listening" || s.MiniExam.Reading != 2 || s.MiniExam.Grammar != StandardMiniExam().Grammar {
+		t.Fatalf("got %+v", s.MiniExam)
+	}
+}
+
+func TestParseMiniExamAllZeroKeepsOrder(t *testing.T) {
+	s, _ := Parse([]byte("mini_exam:\n  order: [listening, reading, grammar, vocabulary]\n  vocabulary: 0\n  grammar: 0\n  reading: 0\n  listening: 0\n"))
+	want := StandardMiniExam()
+	want.Order = [4]string{"listening", "reading", "grammar", "vocabulary"}
+	if s.MiniExam != want {
+		t.Fatalf("got %+v, want %+v", s.MiniExam, want)
+	}
+}
+
 func TestEncodeParseRoundTrip(t *testing.T) {
-	want := Settings{Language: "de", Theme: "light", Furigana: false, SprintCount: 7, StatsWindow: 120}
+	want := Settings{
+		Language: "de", Theme: "light", Furigana: false, SprintCount: 7, StatsWindow: 120,
+		MiniExam: MiniExam{
+			Order:      [4]string{"reading", "listening", "vocabulary", "grammar"},
+			Vocabulary: 0, Grammar: 50, Reading: 10, Listening: 0,
+		},
+		AudioPlays: 9,
+	}
 	got, problems := Parse(Encode(want))
 	if len(problems) != 0 || got != want {
 		t.Fatalf("round trip = %+v %v, want %+v", got, problems, want)
@@ -90,16 +143,29 @@ func TestValidate(t *testing.T) {
 	if err := Defaults().Validate(); err != nil {
 		t.Fatalf("defaults invalid: %v", err)
 	}
-	for _, s := range []Settings{
-		{Language: "fr", Theme: "system", SprintCount: 10, StatsWindow: 50},
-		{Language: "en", Theme: "blue", SprintCount: 10, StatsWindow: 50},
-		{Language: "en", Theme: "system", SprintCount: 0, StatsWindow: 50},
-		{Language: "en", Theme: "system", SprintCount: 51, StatsWindow: 50},
-		{Language: "en", Theme: "system", SprintCount: 10, StatsWindow: 9},
-		{Language: "en", Theme: "system", SprintCount: 10, StatsWindow: 501},
+	// Each case breaks one field of the defaults.
+	for name, change := range map[string]func(*Settings){
+		"language":           func(s *Settings) { s.Language = "fr" },
+		"theme":              func(s *Settings) { s.Theme = "blue" },
+		"sprint zero":        func(s *Settings) { s.SprintCount = 0 },
+		"sprint too big":     func(s *Settings) { s.SprintCount = 51 },
+		"window too small":   func(s *Settings) { s.StatsWindow = 9 },
+		"window too big":     func(s *Settings) { s.StatsWindow = 501 },
+		"plays zero":         func(s *Settings) { s.AudioPlays = 0 },
+		"plays too big":      func(s *Settings) { s.AudioPlays = 10 },
+		"exam negative":      func(s *Settings) { s.MiniExam.Grammar = -1 },
+		"exam units big":     func(s *Settings) { s.MiniExam.Reading = 11 },
+		"exam questions big": func(s *Settings) { s.MiniExam.Vocabulary = 51 },
+		"exam order dup":     func(s *Settings) { s.MiniExam.Order[0] = s.MiniExam.Order[1] },
+		"exam order empty":   func(s *Settings) { s.MiniExam.Order = [4]string{} },
+		"exam all zero": func(s *Settings) {
+			s.MiniExam.Vocabulary, s.MiniExam.Grammar, s.MiniExam.Reading, s.MiniExam.Listening = 0, 0, 0, 0
+		},
 	} {
+		s := Defaults()
+		change(&s)
 		if err := s.Validate(); err == nil {
-			t.Errorf("%+v: want error", s)
+			t.Errorf("%s: want error", name)
 		}
 	}
 }
@@ -115,7 +181,10 @@ func TestStoreMissingFile(t *testing.T) {
 func TestStoreSaveAndLoad(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
 	st := NewStore(path)
-	want := Settings{Language: "de", Theme: "dark", Furigana: false, SprintCount: 15, StatsWindow: 80}
+	want := Defaults()
+	want.Language, want.Theme, want.Furigana, want.SprintCount, want.StatsWindow = "de", "dark", false, 15, 80
+	want.MiniExam.Listening = 0
+	want.AudioPlays = 1
 	state, err := st.Save(want, false)
 	if err != nil {
 		t.Fatal(err)

@@ -23,7 +23,8 @@ const FileName = "settings.yaml"
 const MaxFileSize = 64 << 10
 
 // Allowed values. Keep in sync with the frontend (i18n LOCALES, theme
-// THEME_PREFERENCES, SPRINT_COUNT_MIN/MAX, STATS_WINDOW_MIN/MAX).
+// THEME_PREFERENCES, SPRINT_COUNT_MIN/MAX, STATS_WINDOW_MIN/MAX,
+// MINI_EXAM_LIMITS, AUDIO_PLAYS_MIN/MAX).
 var (
 	Languages = []string{"en", "de"}
 	Themes    = []string{"system", "light", "dark"}
@@ -44,11 +45,16 @@ type Settings struct {
 	Furigana    bool   `json:"furigana"`
 	SprintCount int    `json:"sprintCount"`
 	StatsWindow int    `json:"statsWindow"`
+	// MiniExam is the last used mini exam composition.
+	MiniExam MiniExam `json:"miniExam"`
+	// AudioPlays limits plays per audio file in exams.
+	AudioPlays int `json:"audioPlays"`
 }
 
 // Defaults apply for a missing file and for every missing or invalid field.
 func Defaults() Settings {
-	return Settings{Language: "en", Theme: "system", Furigana: true, SprintCount: 10, StatsWindow: 50}
+	return Settings{Language: "en", Theme: "system", Furigana: true, SprintCount: 10, StatsWindow: 50,
+		MiniExam: StandardMiniExam(), AudioPlays: 2}
 }
 
 // Validate reports the first invalid field.
@@ -64,6 +70,12 @@ func (s Settings) Validate() error {
 	}
 	if s.StatsWindow < StatsWindowMin || s.StatsWindow > StatsWindowMax {
 		return fmt.Errorf("stats window must be %d to %d, got %d", StatsWindowMin, StatsWindowMax, s.StatsWindow)
+	}
+	if err := s.MiniExam.Validate(); err != nil {
+		return err
+	}
+	if s.AudioPlays < AudioPlaysMin || s.AudioPlays > AudioPlaysMax {
+		return fmt.Errorf("audio plays must be %d to %d, got %d", AudioPlaysMin, AudioPlaysMax, s.AudioPlays)
 	}
 	return nil
 }
@@ -148,7 +160,8 @@ theme: %s
 furigana: %t
 sprint_count: %d
 stats_window: %d
-`, s.Language, s.Theme, s.Furigana, s.SprintCount, s.StatsWindow)
+%saudio_plays: %d
+`, s.Language, s.Theme, s.Furigana, s.SprintCount, s.StatsWindow, encodeMiniExam(s.MiniExam), s.AudioPlays)
 }
 
 // Parse reads settings.yaml. Missing fields use defaults silently. Invalid
@@ -218,6 +231,15 @@ func Parse(data []byte) (Settings, []content.Problem) {
 				s.StatsWindow = n
 			} else {
 				add(v.Line, "stats_window must be a whole number from %d to %d, got %q", StatsWindowMin, StatsWindowMax, v.Value)
+			}
+		case "mini_exam":
+			s.MiniExam = parseMiniExam(k, v, add)
+		case "audio_plays":
+			n, err := strconv.Atoi(v.Value)
+			if scalar && v.Tag == "!!int" && err == nil && n >= AudioPlaysMin && n <= AudioPlaysMax {
+				s.AudioPlays = n
+			} else {
+				add(v.Line, "audio_plays must be a whole number from %d to %d, got %q", AudioPlaysMin, AudioPlaysMax, v.Value)
 			}
 		default:
 			add(k.Line, "unknown field %q", k.Value)

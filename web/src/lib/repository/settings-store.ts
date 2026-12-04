@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, isLocale } from '../i18n/i18n.svelte';
 import { DEFAULT_THEME, isThemePreference } from '../theme/theme';
-import type { Settings } from './types';
+import { SECTIONS, type MiniExamSetup, type Section, type Settings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
 
@@ -10,12 +10,25 @@ export const SPRINT_COUNT_MAX = 50;
 export const STATS_WINDOW_MIN = 10;
 export const STATS_WINDOW_MAX = 500;
 
+/** Highest count per section; vocabulary and grammar count questions, reading and listening units. */
+export const MINI_EXAM_LIMITS: Readonly<Record<Section, number>> = { vocabulary: 50, grammar: 50, reading: 10, listening: 10 };
+
+export const AUDIO_PLAYS_MIN = 1;
+export const AUDIO_PLAYS_MAX = 9;
+
+/** About 15 minutes, in JLPT order. */
+export function standardMiniExam(): MiniExamSetup {
+  return { order: ['vocabulary', 'grammar', 'reading', 'listening'], vocabulary: 8, grammar: 8, reading: 1, listening: 3 };
+}
+
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   language: DEFAULT_LOCALE,
   theme: DEFAULT_THEME,
   furigana: true,
   sprintCount: 10,
   statsWindow: 50,
+  miniExam: standardMiniExam(),
+  audioPlays: 2,
 };
 
 export function isSprintCount(v: unknown): v is number {
@@ -26,10 +39,45 @@ export function isStatsWindow(v: unknown): v is number {
   return Number.isInteger(v) && (v as number) >= STATS_WINDOW_MIN && (v as number) <= STATS_WINDOW_MAX;
 }
 
+export function isMiniExamCount(section: Section, v: unknown): v is number {
+  return Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MINI_EXAM_LIMITS[section];
+}
+
+export function isAudioPlays(v: unknown): v is number {
+  return Number.isInteger(v) && (v as number) >= AUDIO_PLAYS_MIN && (v as number) <= AUDIO_PLAYS_MAX;
+}
+
+/** Every section once. */
+export function isSectionOrder(v: unknown): v is Section[] {
+  return Array.isArray(v) && v.length === SECTIONS.length && SECTIONS.every((s) => v.includes(s));
+}
+
+export function miniExamTotal(m: MiniExamSetup): number {
+  return SECTIONS.reduce((sum, s) => sum + m[s], 0);
+}
+
+export function isMiniExamSetup(v: unknown): v is MiniExamSetup {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Record<string, unknown>;
+  return (
+    isSectionOrder(o['order']) &&
+    SECTIONS.every((s) => isMiniExamCount(s, o[s])) &&
+    miniExamTotal(o as unknown as MiniExamSetup) > 0
+  );
+}
+
 export function isSettings(v: unknown): v is Settings {
   if (typeof v !== 'object' || v === null) return false;
   const o = v as Record<string, unknown>;
-  return isLocale(o['language']) && isThemePreference(o['theme']) && typeof o['furigana'] === 'boolean' && isSprintCount(o['sprintCount']) && isStatsWindow(o['statsWindow']);
+  return (
+    isLocale(o['language']) &&
+    isThemePreference(o['theme']) &&
+    typeof o['furigana'] === 'boolean' &&
+    isSprintCount(o['sprintCount']) &&
+    isStatsWindow(o['statsWindow']) &&
+    isMiniExamSetup(o['miniExam']) &&
+    isAudioPlays(o['audioPlays'])
+  );
 }
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -49,7 +97,7 @@ export class LocalSettingsStore {
   }
 
   load(): Settings {
-    return this.stored() ?? { ...DEFAULT_SETTINGS };
+    return this.stored() ?? { ...DEFAULT_SETTINGS, miniExam: standardMiniExam() };
   }
 
   /** The stored settings, or null if nothing (readable) is stored. */
@@ -69,6 +117,8 @@ export class LocalSettingsStore {
       furigana: typeof obj['furigana'] === 'boolean' ? obj['furigana'] : DEFAULT_SETTINGS.furigana,
       sprintCount: isSprintCount(obj['sprintCount']) ? obj['sprintCount'] : DEFAULT_SETTINGS.sprintCount,
       statsWindow: isStatsWindow(obj['statsWindow']) ? obj['statsWindow'] : DEFAULT_SETTINGS.statsWindow,
+      miniExam: isMiniExamSetup(obj['miniExam']) ? obj['miniExam'] : standardMiniExam(),
+      audioPlays: isAudioPlays(obj['audioPlays']) ? obj['audioPlays'] : DEFAULT_SETTINGS.audioPlays,
     };
   }
 
