@@ -1,0 +1,111 @@
+schema: 1
+title: "Sample verbs"
+level: N5
+default_language: en
+
+# A small sample: every class and every exception the drill knows.
+# Format: docs/verb-format.md.
+
+verbs:
+  # ichidan
+  - id: 0LFaEOiRzCgq483YiUxdOp
+    verb: 食[た]べる
+    class: ichidan
+    meaning: { en: "to eat", de: "essen" }
+  - id: 5Q26gAXEcGM2FpqQ44yKzD
+    verb: 見[み]る
+    class: ichidan
+    meaning: { en: "to see, to watch", de: "sehen, ansehen" }
+  - id: 276YXQ25yXFPboimlqUjhk
+    verb: 起[お]きる
+    class: ichidan
+    meaning: { en: "to get up", de: "aufstehen" }
+  - id: 742MdDRXrtUEIBiF2hfL1B
+    verb: くれる
+    class: ichidan
+    meaning: { en: "to give (to me)", de: "(mir) geben" }
+    skip: [potential, passive, causative, causative_passive]
+
+  # godan, one per ending
+  - id: 5XwXRpSVvnosZfzZWGAFXh
+    verb: 買[か]う
+    class: godan
+    meaning: { en: "to buy", de: "kaufen" }
+  - id: 3fDiSKl5TiPP3xSBF1vjn9
+    verb: 書[か]く
+    class: godan
+    meaning: { en: "to write", de: "schreiben" }
+  - id: 6gLfNbELtGwIDl4xpzsGdQ
+    verb: 泳[およ]ぐ
+    class: godan
+    meaning: { en: "to swim", de: "schwimmen" }
+  - id: 6KuxOrxkeh8vHGq1HASZwA
+    verb: 話[はな]す
+    class: godan
+    meaning: { en: "to speak", de: "sprechen" }
+  - id: 3rqZvAqUyJNHYTtzgRwWu7
+    verb: 待[ま]つ
+    class: godan
+    meaning: { en: "to wait", de: "warten" }
+  - id: 2Rk4NQ3wTswFy6gbjQM4EC
+    verb: 死[し]ぬ
+    class: godan
+    meaning: { en: "to die", de: "sterben" }
+  - id: 11EDFpElZe9wlTxgywiUKj
+    verb: 遊[あそ]ぶ
+    class: godan
+    meaning: { en: "to play", de: "spielen" }
+  - id: 1tiFR118ieYY7VlmQePnHs
+    verb: 読[よ]む
+    class: godan
+    meaning: { en: "to read", de: "lesen" }
+  - id: 3Den92BU1my6jpJdcAL1JX
+    verb: 帰[かえ]る
+    class: godan
+    meaning: { en: "to go home", de: "nach Hause gehen" }
+  - id: 3ojDFele8lBYQSiowfArv4
+    verb: わかる
+    class: godan
+    meaning: { en: "to understand", de: "verstehen" }
+    skip: [potential, volitional, imperative, passive, causative_passive]
+
+  # godan exceptions
+  - id: 1leslsGkeFKJr8nr7Pstos
+    verb: 行[い]く
+    class: godan
+    meaning: { en: "to go", de: "gehen" }
+  - id: 6il8vKkSXuNLFaDyznH48j
+    verb: ある
+    class: godan
+    meaning: { en: "to be, to exist (things)", de: "sein, sich befinden (Dinge)" }
+    skip: [tai, potential, volitional, imperative, passive, causative, causative_passive, naide]
+  - id: 0PWn30sVkWDzJ5IEBbo4ds
+    verb: くださる
+    class: godan
+    level: N4
+    meaning: { en: "to give (to me, honorific)", de: "(mir) geben (ehrerbietig)" }
+    skip: [potential, volitional, passive, causative, causative_passive]
+  - id: 1HrffKaT1ZAoxQEVevsrM6
+    verb: いらっしゃる
+    class: godan
+    level: N4
+    meaning: { en: "to come, go, be (honorific)", de: "kommen, gehen, da sein (ehrerbietig)" }
+    skip: [potential, volitional, passive, causative, causative_passive]
+
+  # suru and kuru
+  - id: 6G4TvgHdYWlfndAB5C5F4v
+    verb: する
+    class: suru
+    meaning: { en: "to do", de: "tun, machen" }
+  - id: 7GuXwj4CNlAfm0XBo4ZCLd
+    verb: 勉強[べんきょう]する
+    class: suru
+    meaning: { en: "to study", de: "lernen" }
+  - id: 6AfDID52wp1h2SeC44FuSC
+    verb: 来[く]る
+    class: kuru
+    meaning: { en: "to come", de: "kommen" }
+  - id: 33JHIYbgKk6HLKKCukuR2U
+    verb: 持[も]って来[く]る
+    class: kuru
+    meaning: { en: "to bring", de: "mitbringen" }

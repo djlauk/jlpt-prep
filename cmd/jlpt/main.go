@@ -88,6 +88,9 @@ func run() int {
 	examStore := content.NewExamStore(filepath.Join(cfg.DataDir, datadir.Exams))
 	exams := examStore.Exams()
 	log.Info("exams loaded", "exams", len(exams.Exams), "problems", len(exams.Problems))
+	verbStore := content.NewVerbStore(filepath.Join(cfg.DataDir, datadir.Verbs))
+	verbs := verbStore.Verbs()
+	log.Info("verbs loaded", "lists", len(verbs.Lists), "problems", len(verbs.Problems))
 	for _, p := range lib.Problems {
 		log.Warn("set problem", "problem", p.String())
 	}
@@ -102,6 +105,7 @@ func run() int {
 		Static:     webui.FS(),
 		Content:    store,
 		Exams:      examStore,
+		Verbs:      verbStore,
 		MediaDir:   mediaDir,
 		Events:     events.NewLog(filepath.Join(cfg.DataDir, datadir.Progress, events.FileName)),
 		BackupsDir: filepath.Join(cfg.DataDir, datadir.Backups),

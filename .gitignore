@@ -27,6 +27,8 @@ data/media/*
 !data/media/sample-map.svg
 data/exams/*
 !data/exams/n4.yaml
+data/verbs/*
+!data/verbs/sample-verbs.yaml
 
 # Editors / OS
 .vscode/
