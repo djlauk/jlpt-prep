@@ -47,3 +47,28 @@ func TestCheckFurigana(t *testing.T) {
 		}
 	}
 }
+
+func TestPlainAndReadingText(t *testing.T) {
+	tests := []struct {
+		in, plain, reading string
+	}{
+		{"", "", ""},
+		{"ひらがなだけ", "ひらがなだけ", "ひらがなだけ"},
+		{"会議[かいぎ]の資料[しりょう]", "会議の資料", "かいぎのしりょう"},
+		{"明日の会議[かいぎ]", "明日の会議", "明日のかいぎ"}, // the reading covers the whole kanji run
+		{"お茶[ちゃ]", "お茶", "おちゃ"},
+		{"女[おんな]の人[ひと]：はい", "女の人：はい", "おんなのひと：はい"},
+		{`\[注\] 漢字[かんじ]`, "[注] 漢字", "[注] かんじ"},
+		{"漢字［かんじ］", "漢字［かんじ］", "漢字［かんじ］"},
+		{"漢字[kanji]", "漢字[kanji]", "漢字[kanji]"}, // malformed stays plain
+		{"漢字[かんじ", "漢字[かんじ", "漢字[かんじ"},
+	}
+	for _, tt := range tests {
+		if got := PlainText(tt.in); got != tt.plain {
+			t.Errorf("PlainText(%q) = %q, want %q", tt.in, got, tt.plain)
+		}
+		if got := ReadingText(tt.in); got != tt.reading {
+			t.Errorf("ReadingText(%q) = %q, want %q", tt.in, got, tt.reading)
+		}
+	}
+}
