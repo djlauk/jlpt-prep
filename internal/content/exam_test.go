@@ -167,11 +167,12 @@ func TestExamStoreReload(t *testing.T) {
 	}
 }
 
-// TestSampleExam loads a copy of the shipped data/exams and expects the N4
-// structure researched in milestone 7.
+// TestSampleExam loads a copy of the shipped data/exams/n4.yaml and expects
+// the N4 structure researched in milestone 7. Other exam files there are the
+// user's and stay out.
 func TestSampleExam(t *testing.T) {
 	dst := t.TempDir()
-	copyDir(t, filepath.Join("..", "..", "data", "exams"), dst)
+	copyFile(t, filepath.Join("..", "..", "data", "exams", "n4.yaml"), filepath.Join(dst, "n4.yaml"))
 	exams := LoadExams(dst)
 	for _, p := range exams.Problems {
 		t.Errorf("problem: %s", p)

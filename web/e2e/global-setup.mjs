@@ -1,4 +1,4 @@
-// Builds the binary, copies the sample set, media, and exams into a temporary data
+// Builds the binary, copies the sample set, media, and the N4 exam into a temporary data
 // directory, and starts the server on 127.0.0.1:4797. The real data/ is
 // never touched. Returns the teardown: stop the server, delete the directory.
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,11 +16,12 @@ export default async function globalSetup() {
   const data = join(dir, 'data');
 
   execFileSync('go', ['build', '-o', bin, './cmd/jlpt'], { cwd: root, stdio: 'inherit' });
-  // Only the sample set: other sets in data/sets are the user's and would change the tests.
+  // Only the shipped set and exam: other files there are the user's and would change the tests.
   await mkdir(join(data, 'sets'), { recursive: true });
   await cp(join(root, 'data', 'sets', 'sample-n4.yaml'), join(data, 'sets', 'sample-n4.yaml'));
   await cp(join(root, 'data', 'media'), join(data, 'media'), { recursive: true });
-  await cp(join(root, 'data', 'exams'), join(data, 'exams'), { recursive: true });
+  await mkdir(join(data, 'exams'), { recursive: true });
+  await cp(join(root, 'data', 'exams', 'n4.yaml'), join(data, 'exams', 'n4.yaml'));
 
   const server = spawn(bin, ['--data', data, '--port', String(PORT)], { stdio: ['ignore', 'ignore', 'inherit'] });
   const exited = new Promise((resolveExit) => server.once('exit', resolveExit));
