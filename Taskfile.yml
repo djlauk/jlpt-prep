@@ -62,14 +62,16 @@ tasks:
       - ./{{.BIN}} {{.CLI_ARGS}}
 
   dev:
-    desc: Backend (./data) and Vite in parallel; open http://127.0.0.1:5173/
+    desc: Backend ($JLPT_DATA_DIR, else ./data) and Vite in parallel; open http://127.0.0.1:5173/
     deps: [dev:api, dev:web]
 
   dev:api:
     internal: true
     deps: [web:build] # go:embed needs internal/webui/dist
     cmds:
-      - go run ./cmd/jlpt --data ./data
+      # go run builds into a temp folder: no config.yaml next to that binary,
+      # so the data directory is passed here.
+      - go run ./cmd/jlpt --data "${JLPT_DATA_DIR:-./data}"
 
   dev:web:
     internal: true

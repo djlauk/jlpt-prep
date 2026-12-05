@@ -14,10 +14,18 @@ coverage.out
 node_modules/
 web/coverage/
 
-# Personal data in the data directory
+# Personal data in the data directory. Better: keep your real data outside
+# the repo (docs/developers.md, "Your own data"). Only the samples are tracked.
 data/progress/
 data/backups/
 data/settings.yaml
+data/sets/*
+!data/sets/sample-n4.yaml
+data/media/*
+!data/media/sample-listening-01.mp3
+!data/media/sample-map.svg
+data/exams/*
+!data/exams/n4.yaml
 
 # Editors / OS
 .vscode/
