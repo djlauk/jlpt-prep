@@ -81,15 +81,28 @@ Pre-commit gate without Task: frontend build, `go vet ./...`, `go test ./...`, t
 go tool task dev
 ```
 
-Starts the backend on `127.0.0.1:4747` (`go run ./cmd/jlpt --data ./data`) and Vite with hot reload on `127.0.0.1:5173` in parallel. Open `http://127.0.0.1:5173/`. Vite proxies `/api` to the backend. `Ctrl+C` stops both. Other backend port: set `$env:JLPT_PORT = "4800"` first; both pick it up.
+Starts the backend on `127.0.0.1:4747` (`go run ./cmd/jlpt --data …`, see [Your own data](#your-own-data)) and Vite with hot reload on `127.0.0.1:5173` in parallel. Open `http://127.0.0.1:5173/`. Vite proxies `/api` to the backend. `Ctrl+C` stops both. Other backend port: set `$env:JLPT_PORT = "4800"` first; both pick it up.
 
 Go changes need a restart; frontend changes reload live.
 
 On Windows, Task reports `exit status 1` for `dev:api` after Ctrl+C. Harmless: the server has already shut down (log line `stopped`).
 
-`go run` builds the binary in a temp folder, so the default data directory and `config.yaml` (both next to the binary) don't apply; `task dev` therefore passes `--data ./data`. `./data` is the repository's sample data directory; `progress/`, `backups/`, and `settings.yaml` in it are gitignored.
-
 The Go server also works without Vite: `go tool task run` serves the embedded frontend on `http://127.0.0.1:4747/`.
+
+### Your own data
+
+The repository's `data/` holds the shipped samples. Keep your real questions and progress outside the repository, e.g. in `D:\jlpt-data`:
+
+```powershell
+[Environment]::SetEnvironmentVariable('JLPT_DATA_DIR', 'D:\jlpt-data', 'User')
+```
+
+Open a new terminal afterwards. The variable covers all ways to start:
+
+- `go tool task dev`: `go run` builds the binary in a temp folder, so `config.yaml` and the default (both next to the binary) don't apply. The task passes `--data "${JLPT_DATA_DIR:-./data}"`: your directory if set, else the samples.
+- `go tool task run` and `.\jlpt.exe`: read `JLPT_DATA_DIR` too. Alternative: a `config.yaml` next to `jlpt.exe` with `data_dir: D:\jlpt-data` (gitignored).
+
+Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`), plus `progress/`, `backups/`, and `settings.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
 
 ## Configuration
 
@@ -104,7 +117,7 @@ Priority, highest first. Each value is resolved on its own; the startup log name
 - Relative paths: CLI and env resolve against the working directory; `config.yaml` and the default against the binary's folder.
 - Empty environment variables count as unset.
 
-Missing data directories (`sets/`, `media/`, `progress/`, `backups/`) are created at startup. Startup fails with a clear message if the directory is not writable.
+Missing data directories (`sets/`, `media/`, `exams/`, `progress/`, `backups/`) are created at startup. Startup fails with a clear message if the directory is not writable.
 
 ## Structure
 

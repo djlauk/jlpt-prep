@@ -29,6 +29,8 @@ data_dir: D:\jlpt-data
 port: 4800
 ```
 
+Tip: a data folder outside the app folder makes updates easy. Replace the app, and your questions and progress stay where they are.
+
 ## Settings
 
 Open **Settings** in the top menu:
