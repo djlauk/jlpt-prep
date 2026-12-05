@@ -1,0 +1,19 @@
+# Voices for tools/voicevox. Copy to <data>/voices.yaml and adjust.
+# Values: "Name" (first style) or "Name/Style", as listed in the VOICEVOX app
+# or at http://127.0.0.1:50021/speakers while VOICEVOX runs.
+# Check each character's terms; most require the credit "VOICEVOX:Name"
+# (the tool warns when a question's reference lacks it).
+
+speakers:
+  narrator: 雀松朱司        # lines without a label
+  女: 琴詠ニア
+  女の人: 琴詠ニア
+  男: 白上虎太郎
+  男の人: 白上虎太郎
+
+speed: 1.0                  # 1.0 = normal
+
+pauses:                     # seconds
+  speakers: 0.5             # between dialogue speakers
+  narrator: 1.2             # before and after the narrator
+  end: 2                    # after the last line

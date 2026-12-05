@@ -109,6 +109,11 @@ tasks:
       - npm --prefix web exec -- playwright install chromium
       - npm --prefix web run e2e
 
+  audio:
+    desc: Generate missing listening audio with VOICEVOX ($JLPT_DATA_DIR, else ./data), e.g. -- --dry-run
+    cmds:
+      - go run ./tools/voicevox --data "${JLPT_DATA_DIR:-./data}" {{.CLI_ARGS}}
+
   newid:
     desc: Print new question IDs, e.g. go tool task newid -- -n 10
     deps: [web:build]

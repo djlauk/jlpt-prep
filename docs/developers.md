@@ -29,6 +29,7 @@ Builds and checks run through [Task](https://taskfile.dev). It is pinned in `go.
 | `go tool task check:go` / `check:web` / `e2e` | One part of the checks. |
 | `go tool task web:build` | Frontend build only. |
 | `go tool task newid -- -n 10` | Print new question IDs. |
+| `go tool task audio` | Generate missing listening audio with VOICEVOX (see [Listening audio with VOICEVOX](#listening-audio-with-voicevox)). |
 | `go tool task --list` | List all tasks. |
 
 - Go embeds the frontend build (`internal/webui/dist/`, not committed). Every task that runs Go builds the frontend first. Without it Go fails with `pattern dist: no matching files found`.
@@ -102,7 +103,22 @@ Open a new terminal afterwards. The variable covers all ways to start:
 - `go tool task dev`: `go run` builds the binary in a temp folder, so `config.yaml` and the default (both next to the binary) don't apply. The task passes `--data "${JLPT_DATA_DIR:-./data}"`: your directory if set, else the samples.
 - `go tool task run` and `.\jlpt.exe`: read `JLPT_DATA_DIR` too. Alternative: a `config.yaml` next to `jlpt.exe` with `data_dir: D:\jlpt-data` (gitignored).
 
-Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`), plus `progress/`, `backups/`, and `settings.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
+Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`), plus `progress/`, `backups/`, `settings.yaml`, and `voices.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
+
+### Listening audio with VOICEVOX
+
+`tools/voicevox` turns the transcripts of listening questions into audio. A development tool, not part of the app: it needs the [VOICEVOX](https://voicevox.hiroshiba.jp/) app (its engine on `127.0.0.1:50021`) and `ffmpeg` on the PATH (Windows: `winget install --id Gyan.FFmpeg -e`).
+
+1. Copy `tools/voicevox/voices.example.yaml` to `<data>/voices.yaml`. It maps transcript labels to voices and sets speed and pauses.
+2. Start VOICEVOX.
+3. `go tool task audio -- --dry-run` shows each line with its voice. Then `go tool task audio`.
+
+- **Transcript:** one line per utterance. `女：…` / `男の人:…` (a label from `voices.yaml`, full-width or ASCII colon) is that speaker; every other line is the narrator's.
+- **Pauses:** longer where the narrator starts or ends, shorter between dialogue speakers, plus silence at the end. Set in `voices.yaml`.
+- **Output:** `media/<audio.file>` as MP3 or OGG (by extension). Existing files are kept; `--force` regenerates, `--only <id or file>` limits the run.
+- **Furigana:** removed by default, so VOICEVOX reads the kanji with its own dictionary and accents. `--readings` sends the furigana readings instead, for words VOICEVOX misreads.
+- **Credits:** most voices require `VOICEVOX:Name`. The tool warns when a question's `reference` lacks it.
+- Other flags: `go run ./tools/voicevox -h`.
 
 ## Configuration
 
@@ -133,6 +149,7 @@ internal/fsutil/       atomic file writes (temp file, then rename)
 internal/settings/     settings.yaml: user preferences, validation
 internal/server/       HTTP server, REST API, static frontend
 internal/webui/        go:embed of the frontend build (dist/ is generated)
+tools/voicevox/        dev tool: listening audio from transcripts via VOICEVOX and ffmpeg
 web/                   frontend (Svelte 5, TypeScript, Vite)
   go.mod               marker: keeps web/ (node_modules has .go files) out of ./...
   public/              copied as-is into the build (favicon.svg)

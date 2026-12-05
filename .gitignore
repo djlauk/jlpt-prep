@@ -19,6 +19,7 @@ web/coverage/
 data/progress/
 data/backups/
 data/settings.yaml
+data/voices.yaml
 data/sets/*
 !data/sets/sample-n4.yaml
 data/media/*
