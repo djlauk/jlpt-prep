@@ -34,6 +34,32 @@ func (j *wavJoiner) add(wav []byte) error {
 	return nil
 }
 
+// samples appends mono 16-bit samples, copied to every channel. Needs the
+// format, so call it after the first add or after useFormatOf.
+func (j *wavJoiner) samples(s []int16) {
+	if j.fmtChunk == nil {
+		return
+	}
+	channels := int(binary.LittleEndian.Uint16(j.fmtChunk[2:4]))
+	frame := make([]byte, 2*channels)
+	for _, v := range s {
+		for c := range channels {
+			binary.LittleEndian.PutUint16(frame[2*c:], uint16(v))
+		}
+		j.data.Write(frame)
+	}
+}
+
+// useFormatOf takes the format of wav without adding its samples.
+func (j *wavJoiner) useFormatOf(wav []byte) error {
+	data := j.data.Len()
+	if err := j.add(wav); err != nil {
+		return err
+	}
+	j.data.Truncate(data)
+	return nil
+}
+
 // silence appends seconds of silence (zero samples, 16-bit PCM).
 func (j *wavJoiner) silence(seconds float64) {
 	if j.fmtChunk == nil || seconds <= 0 {

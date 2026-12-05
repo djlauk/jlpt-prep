@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -39,6 +40,21 @@ func TestSplitTranscript(t *testing.T) {
 	}
 }
 
+func TestMarkQuestions(t *testing.T) {
+	for in, want := range map[string]string{
+		"コピーしましたか。":      "コピーしましたか？",
+		"何をしますか":         "何をしますか？",
+		"行きますか。はい、行きます。": "行きますか？はい、行きます。",
+		"行きますか？":         "行きますか？",
+		"行くつもりだったんですけど。": "行くつもりだったんですけど。",
+		"ごめんなさい。行けません。":  "ごめんなさい。行けません。",
+	} {
+		if got := markQuestions(in); got != want {
+			t.Errorf("markQuestions(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestPause(t *testing.T) {
 	p := pauses{Speakers: 0.5, Narrator: 1.2}
 	n, f, m := line{Speaker: narrator}, line{Speaker: "女"}, line{Speaker: "男"}
@@ -72,8 +88,14 @@ func TestLoadVoices(t *testing.T) {
 	if !v.labels()["女"] || !v.labels()[narrator] {
 		t.Errorf("labels = %v", v.labels())
 	}
+	if len(v.chimeFreqs) != 2 || !v.RisingQuestions {
+		t.Errorf("defaults: chime %v, rising questions %v", v.chimeFreqs, v.RisingQuestions)
+	}
+	if v, err := loadVoices(write("speakers:\n  narrator: A\nchime: []\n")); err != nil || len(v.chimeFreqs) != 0 {
+		t.Errorf("chime: [] should turn it off: %v, %v", v.chimeFreqs, err)
+	}
 
-	for _, bad := range []string{"speakers:\n  女: B\n", "speakers:\n  narrator: A\nspeed: 0\n", "speakers:\n  narrator: A\npauses:\n  end: -1\n"} {
+	for _, bad := range []string{"speakers:\n  女: B\n", "speakers:\n  narrator: A\nspeed: 0\n", "speakers:\n  narrator: A\npauses:\n  end: -1\n", "speakers:\n  narrator: A\nchime: [X5]\n"} {
 		if _, err := loadVoices(write(bad)); err == nil {
 			t.Errorf("loadVoices(%q) accepted invalid config", bad)
 		}
@@ -173,6 +195,57 @@ func TestWAVJoiner(t *testing.T) {
 	_ = binary.Read(bytes.NewReader(data), binary.LittleEndian, got)
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("samples = %v, want %v", got, want)
+	}
+}
+
+func TestNoteFreq(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		want float64
+	}{{"A4", 440}, {"D5", 587.33}, {"B4", 493.88}, {"C#5", 554.37}, {"Db5", 554.37}, {"C4", 261.63}} {
+		got, err := noteFreq(tt.name)
+		if err != nil || math.Abs(got-tt.want) > 0.01 {
+			t.Errorf("noteFreq(%q) = %.2f, %v; want %.2f", tt.name, got, err, tt.want)
+		}
+	}
+	for _, bad := range []string{"", "H4", "D", "D9", "D0", "Dx5"} {
+		if _, err := noteFreq(bad); err == nil {
+			t.Errorf("noteFreq(%q) accepted", bad)
+		}
+	}
+}
+
+func TestChime(t *testing.T) {
+	if chime(nil, 1000) != nil {
+		t.Error("no notes should give no samples")
+	}
+	s := chime([]float64{587.33, 493.88}, 1000)
+	if want := int(1000 * (chimeStep + chimeRing)); len(s) != want {
+		t.Errorf("len = %d, want %d", len(s), want)
+	}
+	var peak int16
+	for _, v := range s {
+		peak = max(peak, v, -v)
+	}
+	if limit := chimeLevel * 1.5 * math.MaxInt16; peak == 0 || float64(peak) > limit {
+		t.Errorf("peak = %d, want between 1 and %.0f", peak, limit)
+	}
+}
+
+func TestWAVJoinerSamplesStereo(t *testing.T) {
+	stereo := testWAV(10, 0, 0)
+	binary.LittleEndian.PutUint16(stereo[22:24], 2) // channels
+	binary.LittleEndian.PutUint16(stereo[32:34], 4) // block align
+	var j wavJoiner
+	j.samples([]int16{9}) // ignored: format unknown
+	if err := j.useFormatOf(stereo); err != nil {
+		t.Fatal(err)
+	}
+	j.samples([]int16{7, -7})
+	got := make([]int16, j.data.Len()/2)
+	_ = binary.Read(bytes.NewReader(j.data.Bytes()), binary.LittleEndian, got)
+	if want := []int16{7, 7, -7, -7}; !reflect.DeepEqual(got, want) {
+		t.Errorf("samples = %v, want %v (no data from useFormatOf, each sample on both channels)", got, want)
 	}
 }
 

@@ -13,6 +13,10 @@ speakers:
 
 speed: 1.0                  # 1.0 = normal
 
+chime: [D5, B4]             # notes before the first line; [] for none
+
+rising_questions: true      # read sentences ending in か。 with rising pitch
+
 pauses:                     # seconds
   speakers: 0.5             # between dialogue speakers
   narrator: 1.2             # before and after the narrator

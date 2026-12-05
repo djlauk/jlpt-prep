@@ -45,6 +45,17 @@ func splitTranscript(transcript string, labels map[string]bool, readings bool) [
 	return out
 }
 
+// markQuestions ends sentences that close with the question particle か
+// with "？", so the engine lets the pitch rise. With "。" it reads them
+// as statements.
+func markQuestions(s string) string {
+	s = strings.ReplaceAll(s, "か。", "か？")
+	if strings.HasSuffix(s, "か") {
+		s += "？"
+	}
+	return s
+}
+
 // colonLen returns the byte length of the colon (full-width or ASCII) that
 // starts s.
 func colonLen(s string) int {

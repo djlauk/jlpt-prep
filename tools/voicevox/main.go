@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,6 +85,11 @@ func run(args []string, out io.Writer) error {
 		voices[label] = v
 	}
 	fmt.Fprintf(out, "VOICEVOX %s, %d file(s) to generate\n", ver, len(jobs))
+	labelList := slices.Sorted(maps.Keys(voices))
+	for _, label := range labelList {
+		v := voices[label]
+		fmt.Fprintf(out, "  %-10s %s/%s (style %d)\n", label, v.Name, v.Style, v.ID)
+	}
 
 	failed := 0
 	for _, j := range jobs {
@@ -221,14 +227,32 @@ func generate(ctx context.Context, eng *engine, ffmpeg, mediaDir string, j job, 
 		return fmt.Errorf("unsupported audio type %q", filepath.Ext(j.file))
 	}
 
-	var wav wavJoiner
+	if len(lines) == 0 {
+		return errors.New("transcript has no spoken lines")
+	}
+	spoken := make([][]byte, len(lines))
 	for i, l := range lines {
-		if i > 0 {
-			wav.silence(pause(lines[i-1], l, cfg.Pauses))
+		text := l.Text
+		if cfg.RisingQuestions {
+			text = markQuestions(text)
 		}
-		b, err := eng.synthesize(ctx, l.Text, voices[l.Speaker].ID, cfg.Speed)
+		b, err := eng.synthesize(ctx, text, voices[l.Speaker].ID, cfg.Speed)
 		if err != nil {
 			return err
+		}
+		spoken[i] = b
+	}
+	var wav wavJoiner
+	if err := wav.useFormatOf(spoken[0]); err != nil {
+		return err
+	}
+	if len(cfg.chimeFreqs) > 0 {
+		wav.samples(chime(cfg.chimeFreqs, wav.sampleRate))
+		wav.silence(cfg.Pauses.Narrator)
+	}
+	for i, b := range spoken {
+		if i > 0 {
+			wav.silence(pause(lines[i-1], lines[i], cfg.Pauses))
 		}
 		if err := wav.add(b); err != nil {
 			return err

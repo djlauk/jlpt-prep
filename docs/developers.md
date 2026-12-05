@@ -115,6 +115,9 @@ Without the variable, everything runs on `./data`. As a safety net, `.gitignore`
 
 - **Transcript:** one line per utterance. `女：…` / `男の人:…` (a label from `voices.yaml`, full-width or ASCII colon) is that speaker; every other line is the narrator's.
 - **Pauses:** longer where the narrator starts or ends, shorter between dialogue speakers, plus silence at the end. Set in `voices.yaml`.
+- **Chime:** a two-tone chime (`chime: [D5, B4]`, note names) before the first line, followed by the narrator pause. `chime: []` turns it off.
+- **Questions:** VOICEVOX raises the pitch only before "？". With `rising_questions: true` (default) the tool sends "か。" as "か？"; the transcript stays as written.
+- The run lists the voice and style each speaker resolves to.
 - **Output:** `media/<audio.file>` as MP3 or OGG (by extension). Existing files are kept; `--force` regenerates, `--only <id or file>` limits the run.
 - **Furigana:** removed by default, so VOICEVOX reads the kanji with its own dictionary and accents. `--readings` sends the furigana readings instead, for words VOICEVOX misreads.
 - **Credits:** most voices require `VOICEVOX:Name`. The tool warns when a question's `reference` lacks it.
