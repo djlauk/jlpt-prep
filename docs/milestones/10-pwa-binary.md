@@ -1,8 +1,8 @@
-# Milestone 8: PWA and binary build
+# Milestone 10: PWA and binary build
 
 **Status:** open (sketch, worked out when the milestone starts)
 
-Prerequisite: milestones 1–6 done. Read `docs/SPEC.md` sections 4, 5, 16.
+Prerequisite: milestones 1–9 done. Read `docs/SPEC.md` sections 4, 5, 16.
 
 ## Goal
 

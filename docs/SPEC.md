@@ -16,6 +16,7 @@ A web app for JLPT preparation. First target is N4 (N3 is skipped). Every course
 
 **Goals**
 - Practice all JLPT question types: listening, reading, grammar, vocabulary.
+- Conjugation drill with typed answers: verbs (milestone 8), adjectives (milestone 9).
 - Architecture supports multiple levels (N5 to N1). Initial content is N4.
 - Questions are plain data: hand-editable and exchangeable.
 - Admin UI (CRUD, media upload, export, import).
@@ -86,6 +87,7 @@ data/
   sets/          one YAML file per set, freely named
   media/         images and audio, referenced by relative file name
   exams/         one YAML file per full exam structure (decided in milestone 7)
+  verbs/         one YAML file per verb list for the conjugation drill (decided in milestone 8)
   progress/
     events.jsonl append-only
   backups/       automatic backups (for example before reset)
@@ -159,6 +161,14 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 - **Regular finish with open questions:** warning ("3 questions open"). Finishing anyway stores them as `unanswered`.
 - **Audio counter** is visible ("1 play left").
 
+### Conjugation drill (decided in milestone 8)
+
+- **Content:** verb lists in `verbs/` (format: `verb-format.md`): dictionary form with furigana, class (`ichidan`, `godan`, `suru`, `kuru`), level, meaning per language. Rules for forms and exceptions are code (frontend, so static mode needs no server). Verb level and form level are independent.
+- **Run:** the app shows a verb and a target form; the user types the form. Feedback immediate or at end (flag per session, as the sprint). No time limit, no audio.
+- **Accepted answers:** the kanji spelling or full kana. Katakana is read as hiragana. ASCII input is converted from romaji to hiragana while typing; IME input passes unchanged. Godan causative-passive accepts the long and short form. The potential without ら (食べれる) counts as wrong, with a hint.
+- **Selection:** pairs of verb and form, least seen first, at random.
+- No admin UI for verb lists yet: hand-edited, reloaded with the Reload button, errors shown like set errors.
+
 ## 11. Result per question
 
 | Value | Meaning | Scoring |
@@ -177,7 +187,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 ## 12. Tracking
 
 - **Storage:** `progress/events.jsonl`, append-only, one JSON line per event, with a schema version field in every line.
-- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (`sprint`, `mini_exam`, `full_exam`), feedback mode (exams always have `end`), question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
+- **Event fields (decided in milestone 3):** schema version, timestamp, session ID, mode (`sprint`, `mini_exam`, `full_exam`, `conjugation`), feedback mode (exams always have `end`), question ID, group ID, set, section, format, result, response time, chosen option(s) or token order, display order. The chosen option matters for spotting confused distractors. Set and section are copied into the event so orphaned events stay evaluable. Exact schema: `developers.md`.
 - **Writing:** one batch per session, at its end. Discarding an aborted session writes nothing.
 - **Robustness:** Corrupt lines are skipped and reported in the admin area.
 - **Orphaned events** (question deleted or replaced) stay unchanged. Evaluation lists them as "question no longer exists" or ignores them. Nothing is silently deleted.
@@ -188,6 +198,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
   - Weekly trend.
   - Rate only from about 10 answers, before that "not enough data yet".
   - Modes can be evaluated separately (time pressure and feedback differ).
+  - **Conjugation** (decided in milestone 8): events with mode `conjugation` carry the verb ID as question, the verb list as set, section `conjugation`, format `typed`, plus `form` and `typed` (the normalized input). They are kept out of the four section statistics and shown in their own block: rate per form, weakest forms and verbs.
 - **Export** of progress as a file. **Reset** only with confirmation and an automatic timestamped backup in `backups/`.
 - Possible later alternative: exponentially weighted average (smoother than a hard window, harder to explain).
 
@@ -207,6 +218,8 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 | Play audio | `Space` (play/pause) or `R` (from start) |
 | Ordering: pick token | number keys `1` to `8`, undo with `Backspace` (arrows stay previous/next) |
 | End session | `Esc` (with confirmation) |
+
+**Typed answers** (conjugation drill): the answer field keeps focus, so the keys above are off. In the field, `Enter` checks and then continues; `Enter` on an empty field means "I don't know"; `Esc` ends the session (with confirmation).
 
 Shortcuts are visible on the buttons. The furigana toggle and settings may stay mouse/touch. Visible focus and sensible ARIA roles everywhere.
 
@@ -246,7 +259,9 @@ Shortcuts are visible on the buttons. The furigana toggle and settings may stay 
 
 ## 16. Deferred (do not implement now)
 
-- Full exam (milestone 7), PWA and binary build (milestone 8), distribution of the binary to others.
+- Full exam (milestone 7), PWA and binary build (milestone 10), distribution of the binary to others.
+- Adjective conjugation (milestone 9).
+- Editing, exporting, and importing verb lists in the app.
 - Drag and drop for word ordering.
 - Furigana choice per session or question.
 - Spaced repetition based on per-question state.
