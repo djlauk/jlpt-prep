@@ -81,6 +81,8 @@ The **Media** section on **Question sets** lists every file in `data/media/` and
 
 You can also upload right in a question form, next to **Image** or **Audio**.
 
+Want to turn listening transcripts into audio with synthetic voices? That needs the source code and a few tools: see [Listening audio with VOICEVOX](developers.md#listening-audio-with-voicevox).
+
 ### Share and back up
 
 On **Question sets**, under **Share and back up**:

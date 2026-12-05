@@ -123,6 +123,14 @@ Without the variable, everything runs on `./data`. As a safety net, `.gitignore`
 - **Credits:** most voices require `VOICEVOX:Name`. The tool warns when a question's `reference` lacks it.
 - Other flags: `go run ./tools/voicevox -h`.
 
+**Fixing a single clip** (wrong reading, accent, or wording):
+
+1. Find the question's `id` in its set file.
+2. Fix the cause: edit the transcript, or add furigana to the misread word and use `--readings`. For pauses, speed, or voices, edit `voices.yaml`.
+3. Close any player that has the file open; Windows can't replace an open file.
+4. `go tool task audio -- --only <id> --force` (add `--readings` if needed).
+5. Listen again. In the app, click **Reload** on **Question sets**.
+
 ## Configuration
 
 Priority, highest first. Each value is resolved on its own; the startup log names its source.
