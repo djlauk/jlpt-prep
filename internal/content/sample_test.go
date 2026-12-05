@@ -7,14 +7,17 @@ import (
 	"testing"
 )
 
-// TestSampleData loads a temporary copy of the shipped sample data
-// (data/sets, data/media) and expects it to be complete and error-free.
+// TestSampleData loads a temporary copy of the shipped sample set
+// (data/sets/sample-n4.yaml, data/media) and expects it to be complete and
+// error-free. Other sets in data/sets are the user's and stay out.
 func TestSampleData(t *testing.T) {
 	src := filepath.Join("..", "..", "data")
 	dst := t.TempDir()
-	for _, sub := range []string{"sets", "media"} {
-		copyDir(t, filepath.Join(src, sub), filepath.Join(dst, sub))
+	copyDir(t, filepath.Join(src, "media"), filepath.Join(dst, "media"))
+	if err := os.MkdirAll(filepath.Join(dst, "sets"), 0o755); err != nil {
+		t.Fatal(err)
 	}
+	copyFile(t, filepath.Join(src, "sets", "sample-n4.yaml"), filepath.Join(dst, "sets", "sample-n4.yaml"))
 	lib := Load(filepath.Join(dst, "sets"), filepath.Join(dst, "media"))
 	for _, p := range lib.Problems {
 		t.Errorf("problem: %s", p)
@@ -78,25 +81,28 @@ func copyDir(t *testing.T, from, to string) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if !e.Type().IsRegular() {
-			continue
+		if e.Type().IsRegular() {
+			copyFile(t, filepath.Join(from, e.Name()), filepath.Join(to, e.Name()))
 		}
-		in, err := os.Open(filepath.Join(from, e.Name()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		out, err := os.Create(filepath.Join(to, e.Name()))
-		if err != nil {
-			in.Close()
-			t.Fatal(err)
-		}
-		_, err = io.Copy(out, in)
-		in.Close()
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
+	}
+}
+
+func copyFile(t *testing.T, from, to string) {
+	t.Helper()
+	in, err := os.Open(from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	out, err := os.Create(to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = io.Copy(out, in)
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		t.Fatal(err)
 	}
 }

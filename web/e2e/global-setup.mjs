@@ -1,8 +1,8 @@
-// Builds the binary, copies the sample sets, media, and exams into a temporary data
+// Builds the binary, copies the sample set, media, and exams into a temporary data
 // directory, and starts the server on 127.0.0.1:4797. The real data/ is
 // never touched. Returns the teardown: stop the server, delete the directory.
 import { execFileSync, spawn } from 'node:child_process';
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -16,7 +16,9 @@ export default async function globalSetup() {
   const data = join(dir, 'data');
 
   execFileSync('go', ['build', '-o', bin, './cmd/jlpt'], { cwd: root, stdio: 'inherit' });
-  await cp(join(root, 'data', 'sets'), join(data, 'sets'), { recursive: true });
+  // Only the sample set: other sets in data/sets are the user's and would change the tests.
+  await mkdir(join(data, 'sets'), { recursive: true });
+  await cp(join(root, 'data', 'sets', 'sample-n4.yaml'), join(data, 'sets', 'sample-n4.yaml'));
   await cp(join(root, 'data', 'media'), join(data, 'media'), { recursive: true });
   await cp(join(root, 'data', 'exams'), join(data, 'exams'), { recursive: true });
 

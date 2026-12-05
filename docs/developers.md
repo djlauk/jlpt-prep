@@ -376,7 +376,7 @@ Open the app, then the browser dev tools, Network tab, reload. All requests go t
 
 Playwright in `web/e2e/`, Chromium only. `go tool task e2e` builds the frontend, installs Chromium if missing, and runs `playwright test`. Part of `go tool task check`.
 
-- `e2e/global-setup.mjs` builds the binary into a temporary directory, copies `data/sets/`, `data/media/`, and `data/exams/` there, and starts the server on `127.0.0.1:4797`. The teardown stops it and deletes the directory. The real `data/` is never touched.
+- `e2e/global-setup.mjs` builds the binary into a temporary directory, copies `data/sets/sample-n4.yaml` (only the sample set, not your own), `data/media/`, and `data/exams/` there, and starts the server on `127.0.0.1:4797`. The teardown stops it and deletes the directory. The real `data/` is never touched.
 - One server for all tests: `workers: 1`. Tests must not depend on each other's events or settings.
 - The binary embeds the frontend, so build it first when running `npm --prefix web run e2e` directly.
 - Port 4797 in use: setup fails with "e2e server exited during startup".
