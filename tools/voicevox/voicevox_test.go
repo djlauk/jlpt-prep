@@ -227,6 +227,10 @@ func TestChime(t *testing.T) {
 	for _, v := range s {
 		peak = max(peak, v, -v)
 	}
+	// Without the fade-out the last sample would be near 3 % of the peak level.
+	if last := s[len(s)-1]; max(last, -last) > 20 {
+		t.Errorf("last sample = %d, want nearly 0 (fade-out)", last)
+	}
 	if limit := chimeLevel * 1.5 * math.MaxInt16; peak == 0 || float64(peak) > limit {
 		t.Errorf("peak = %d, want between 1 and %.0f", peak, limit)
 	}

@@ -220,9 +220,10 @@ func generate(ctx context.Context, eng *engine, ffmpeg, mediaDir string, j job, 
 	var codec []string
 	switch strings.ToLower(filepath.Ext(j.file)) {
 	case ".mp3":
-		codec = []string{"-f", "mp3", "-c:a", "libmp3lame", "-q:a", "4"}
+		// Fixed 128 kbit/s: at low variable bitrates the chime's pure tones warble.
+		codec = []string{"-f", "mp3", "-c:a", "libmp3lame", "-b:a", "128k"}
 	case ".ogg":
-		codec = []string{"-f", "ogg", "-c:a", "libvorbis", "-q:a", "4"}
+		codec = []string{"-f", "ogg", "-c:a", "libvorbis", "-b:a", "128k"}
 	default:
 		return fmt.Errorf("unsupported audio type %q", filepath.Ext(j.file))
 	}
