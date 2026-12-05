@@ -220,8 +220,9 @@ func generate(ctx context.Context, eng *engine, ffmpeg, mediaDir string, j job, 
 	var codec []string
 	switch strings.ToLower(filepath.Ext(j.file)) {
 	case ".mp3":
-		// Fixed 128 kbit/s: at low variable bitrates the chime's pure tones warble.
-		codec = []string{"-f", "mp3", "-c:a", "libmp3lame", "-b:a", "128k"}
+		// Highest VBR quality: at lower settings the chime's pure tones warble.
+		// About 75 kbit/s for speech, 60 % of fixed 128 kbit/s; chosen by ear.
+		codec = []string{"-f", "mp3", "-c:a", "libmp3lame", "-q:a", "0"}
 	case ".ogg":
 		codec = []string{"-f", "ogg", "-c:a", "libvorbis", "-b:a", "128k"}
 	default:
