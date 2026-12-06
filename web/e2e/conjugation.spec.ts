@@ -56,6 +56,7 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
     await expect(field).not.toHaveValue(/[a-z]/); // converted while typing
     await page.keyboard.press('Enter');
     await expect(page.locator('.reveal.correct')).toBeVisible();
+    await expect(field).toBeHidden(); // the answer replaces the field
     await page.keyboard.press('Enter');
   }
 

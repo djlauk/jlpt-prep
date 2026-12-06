@@ -29,6 +29,7 @@
 
   let value = $state('');
   let input = $state<HTMLInputElement>();
+  let actions = $state<HTMLDivElement>();
   let dialog = $state(false);
 
   const entry = $derived(drill.current);
@@ -37,11 +38,13 @@
   const meaning = $derived(entry ? pickLanguage(entry.verb.meaning, i18n.locale, entry.language) : null);
   const total = $derived(drill.entries.length);
 
-  // Back to the field after every change, so typing never needs the mouse.
+  // Focus follows the step: the field while answering, Next once the answer
+  // shows (the field is gone then), so the keyboard never needs the mouse.
   $effect(() => {
     void drill.index;
-    void answer;
-    if (!dialog) input?.focus();
+    if (dialog) return;
+    if (answer) actions?.querySelector('button')?.focus();
+    else input?.focus();
   });
 
   function oninput(e: Event) {
@@ -73,14 +76,26 @@
     if (e.isComposing) return; // Enter confirms the IME's conversion
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (answer) next();
-      else submit(value);
-    } else if (e.key === 'Escape') {
+      e.stopPropagation(); // else the window handler sees the answer and moves on at once
+      submit(value);
+    }
+  }
+
+  // Esc anywhere ends the drill; Enter continues after the answer, unless a
+  // button has focus (it handles Enter itself).
+  function onwindowkeydown(e: KeyboardEvent) {
+    if (e.isComposing || dialog || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape') {
       e.preventDefault();
       dialog = true;
+    } else if (e.key === 'Enter' && answer && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      next();
     }
   }
 </script>
+
+<svelte:window onkeydown={onwindowkeydown} />
 
 {#if entry && form}
   <section class="run" aria-labelledby="{id}-title">
@@ -97,30 +112,29 @@
         <span lang="ja" class="pattern">{form.pattern}</span>
       </p>
 
-      <label class="field" for="{id}-answer">
-        <span>{i18n.t('conjugation.run.answer')}</span>
-        <input
-          bind:this={input}
-          id="{id}-answer"
-          type="text"
-          lang="ja"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          readonly={answer !== null}
-          bind:value
-          {oninput}
-          {onkeydown}
-          aria-describedby="{id}-hint"
-        />
-        <span id="{id}-hint" class="muted">{i18n.t('conjugation.run.inputHint')}</span>
-      </label>
-
       {#if answer}
         <AnswerReveal {entry} {answer} />
+      {:else}
+        <label class="field" for="{id}-answer">
+          <span>{i18n.t('conjugation.run.answer')}</span>
+          <input
+            bind:this={input}
+            id="{id}-answer"
+            type="text"
+            lang="ja"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            bind:value
+            {oninput}
+            {onkeydown}
+            aria-describedby="{id}-hint"
+          />
+          <span id="{id}-hint" class="muted">{i18n.t('conjugation.run.inputHint')}</span>
+        </label>
       {/if}
 
-      <div class="actions">
+      <div class="actions" bind:this={actions}>
         {#if answer}
           <Button onclick={next} aria-keyshortcuts="Enter">
             {drill.index + 1 < total ? i18n.t('conjugation.run.next') : i18n.t('conjugation.run.finish')}
@@ -209,10 +223,6 @@
     color: var(--color-text);
     font: inherit;
     font-size: var(--font-size-lg);
-  }
-
-  input[readonly] {
-    color: var(--color-text-muted);
   }
 
   .actions {
