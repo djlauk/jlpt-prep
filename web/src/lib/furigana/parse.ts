@@ -68,6 +68,13 @@ function pushText(out: Segment[], s: string) {
   else out.push({ kind: 'text', text: s });
 }
 
+/** Text with annotated kanji replaced by their reading: 漢字[かんじ] becomes かんじ. */
+export function furiganaReading(input: string): string {
+  return parseFurigana(input)
+    .map((s) => (s.kind === 'ruby' ? s.reading : s.text))
+    .join('');
+}
+
 /** Text without readings: 漢字[かんじ] becomes 漢字. */
 export function stripFurigana(input: string): string {
   return parseFurigana(input)

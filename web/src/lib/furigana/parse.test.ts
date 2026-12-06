@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isKanji, parseFurigana, stripFurigana, type Segment } from './parse';
+import { furiganaReading, isKanji, parseFurigana, stripFurigana, type Segment } from './parse';
 
 const t = (text: string): Segment => ({ kind: 'text', text });
 const r = (base: string, reading: string): Segment => ({ kind: 'ruby', base, reading });
@@ -63,6 +63,16 @@ describe('parseFurigana', () => {
 describe('stripFurigana', () => {
   it('removes readings', () => {
     expect(stripFurigana('毎日[まいにち]日本語[にほんご]を勉強[べんきょう]して')).toBe('毎日日本語を勉強して');
+  });
+});
+
+describe('furiganaReading', () => {
+  it('replaces annotated kanji by their reading', () => {
+    expect(furiganaReading('持[も]って来[こ]られる')).toBe('もってこられる');
+  });
+
+  it('keeps kanji without reading', () => {
+    expect(furiganaReading('漢字を書[か]く')).toBe('漢字をかく');
   });
 });
 
