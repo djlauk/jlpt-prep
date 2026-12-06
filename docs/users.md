@@ -145,6 +145,27 @@ Everything works without a mouse, in sprints and exams. Shortcuts are shown on t
 | `R` | Audio from the start |
 | `Esc` | End the sprint or exam |
 
+## Conjugation
+
+Drill verb forms by typing them. Open **Conjugation** in the top menu.
+
+1. Pick the **verbs** by level (N5 to N1) and the **forms**. N5 forms: polite, negative, past, て-form, and more. N4 adds potential, volitional, imperative, conditionals, passive, causative, and others.
+2. Set the number of **items** and the **feedback**: after each item, or at the end.
+3. Press **Start drill**.
+
+You see a verb, its meaning, and a form. Type the conjugated form:
+
+- **Kana or kanji**, as you like: `たべない` and `食べない` both count. Mixed spellings like `食たべない` don't.
+- **Romaji** turn into kana as you type: `tabenai` becomes `たべない`. For ん type `nn` or `n'`. A Japanese input method works too.
+- `Enter` checks, `Enter` again continues. `Enter` on an empty field means **I don't know**.
+- `Esc` ends the drill: **Evaluate** saves your answers so far, **Discard** throws the drill away.
+
+The answer shows every accepted form, with the ending highlighted, and a note for irregular verbs (する, 来る, 行く, and a few more). Typed the casual potential without ら (`たべれる`)? It counts as wrong, with a hint: the exam expects `たべられる`.
+
+Pairs of verb and form you've practised least come first. Your setup is remembered for next time.
+
+Verbs come from YAML files in `data/verbs/`. A small sample list ships with the app. Your own lists: see the [verb list format](verb-format.md). Changed a file? Click **Reload** on **Question sets**.
+
 ## Mini exam
 
 A mini exam mixes all sections, like a small JLPT, in about 15 minutes. You see your results only at the end. Open **Mini exam** in the top menu.
@@ -203,6 +224,8 @@ Open **Progress** in the top menu.
 - Done sprints and exams? Use the **Mode** filter to look at them separately. The **Feedback** filter separates feedback after each question from feedback at the end.
 
 Answers to questions you deleted still count for their section. The page says how many there are.
+
+Conjugation drills have their own block on **Progress** and don't count for any section: the value over your last answers, each form, your weakest forms, and **Verbs to practise** with the forms you missed last time.
 
 ### Your answers file
 

@@ -1,6 +1,6 @@
 # Milestone 8: Verb conjugation drill
 
-**Status:** in progress (plan approved 2026-12-06)
+**Status:** done except one open criterion (validator and class, see below); plan approved 2026-12-06
 
 Prerequisite: milestones 1–7 done. Read `docs/SPEC.md` sections 6, 10, 12, 13.
 
@@ -12,7 +12,7 @@ Branch: `m8-verb-conjugation`.
 
 ## Scope
 
-- **Verb lists** in `data/verbs/`, one YAML file per list (format: new `docs/verb-format.md`). Go parser and validator with line numbers, `GET /api/verbs`, covered by **Reload**, load problems shown on **Question sets**. Ships a small sample list (`data/verbs/sample.yaml`, about 15 verbs covering every class and exception).
+- **Verb lists** in `data/verbs/`, one YAML file per list (format: new `docs/verb-format.md`). Go parser and validator with line numbers, `GET /api/verbs`, covered by **Reload**, load problems shown on **Question sets**. Ships a small sample list (`data/verbs/sample-verbs.yaml`, 22 verbs covering every class and exception).
 - **Conjugation rules** in TypeScript (`web/src/lib/conjugation/`), so static mode needs no server. One function: verb plus form gives all accepted answers, in kanji and in kana.
 - **Forms** (decision D3), each tagged with its level.
 - **Answer check:** normalize (trim, NFKC, katakana to hiragana), then compare with the accepted answers.
@@ -66,14 +66,21 @@ Branch: `m8-verb-conjugation`.
 
 ## Acceptance criteria
 
-- [ ] Verb lists load from `data/verbs/`; errors show with file, line, and reason; **Reload** picks up changes.
-- [ ] Every form in D3 is correct for every class and every exception in D2 (table tests).
-- [ ] Kanji and kana answers count; katakana and romaji input work; a wrong class (帰る as ichidan) is caught by the validator.
-- [ ] A drill runs completely by keyboard, with either feedback mode.
-- [ ] Events are written with mode `conjugation`; section statistics are unchanged; the Progress page shows the conjugation block.
-- [ ] UI texts in English and German.
-- [ ] `go tool task check` passes; docs updated.
+- [x] Verb lists load from `data/verbs/`; errors show with file, line, and reason; **Reload** picks up changes.
+- [x] Every form in D3 is correct for every class and every exception in D2 (table tests).
+- [x] Kanji and kana answers count; katakana and romaji input work.
+- [ ] A wrong class (帰る as ichidan) is caught by the validator. **Open:** not possible from the spelling alone (かえる is a valid ichidan ending; that's why `class` is required). The validator catches impossible endings (書く or 分かる as ichidan). Decision pending.
+- [x] A drill runs completely by keyboard, with either feedback mode.
+- [x] Events are written with mode `conjugation`; section statistics are unchanged; the Progress page shows the conjugation block.
+- [x] UI texts in English and German.
+- [x] `go tool task check` passes; docs updated.
 
 ## Assumptions
 
-(To be filled during the milestone.)
+- Exceptions found while writing the tables, handled like D2: ござる (honorific pattern), くれる (imperative くれ), compounds of 行く (持って行く) and 来る (持って来る), する compounds.
+- Honorific verbs are detected by their reading, not by a flag in the data.
+- The note after an answer appears for exceptions only; regular verbs get the ending highlighted instead of a one-line class rule.
+- `typed` is left out of the event (not `null`) for `unknown` and `unanswered`, as other optional fields.
+- The drill keeps its state when leaving the page (like the sprint), but has no draft across reloads.
+- Verb meaning: UI language, else the list's `default_language`, else the first given.
+- Progress: verbs to practise use the question rule (three right in a row: solid), counted across all forms of the verb.

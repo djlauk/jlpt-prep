@@ -76,6 +76,26 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
   await expect(card.getByRole('table', { name: 'Conjugation by form' }).getByRole('cell', { name: 'て-form', exact: true })).toBeVisible();
 });
 
+test('with feedback at the end, Enter moves on without showing answers', async ({ page }) => {
+  await page.goto('/#/conjugation');
+  await page.getByLabel('At the end').check();
+  await page.getByLabel('Items').fill('3');
+  await page.getByRole('button', { name: /Start drill/ }).click();
+
+  const field = page.getByLabel('Your answer');
+  for (let i = 0; i < 3; i++) {
+    await expect(field).toBeFocused();
+    await expect(page.locator('.reveal')).toHaveCount(0);
+    await page.keyboard.press('Enter'); // empty: I don't know
+  }
+
+  await expect(page.getByRole('heading', { name: 'Drill done!' })).toBeVisible();
+  await expect(page.getByText('Saved to your progress.')).toBeVisible();
+  const res = await page.request.get('/api/events');
+  const last = ((await res.json()) as { events: DrillEvent[] }).events.slice(-3);
+  expect(last.every((e) => e.mode === 'conjugation' && e.result === 'unknown' && e.typed === undefined)).toBe(true);
+});
+
 test('Esc offers to end the drill; discard writes nothing', async ({ page }) => {
   const before = async () => ((await (await page.request.get('/api/events')).json()) as { events: unknown[] }).events.length;
   const count = await before();

@@ -103,7 +103,7 @@ Open a new terminal afterwards. The variable covers all ways to start:
 - `go tool task dev`: `go run` builds the binary in a temp folder, so `config.yaml` and the default (both next to the binary) don't apply. The task passes `--data "${JLPT_DATA_DIR:-./data}"`: your directory if set, else the samples.
 - `go tool task run` and `.\jlpt.exe`: read `JLPT_DATA_DIR` too. Alternative: a `config.yaml` next to `jlpt.exe` with `data_dir: D:\jlpt-data` (gitignored).
 
-Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`), plus `progress/`, `backups/`, `settings.yaml`, and `voices.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
+Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`, `verbs/sample-verbs.yaml`), plus `progress/`, `backups/`, `settings.yaml`, and `voices.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
 
 ### Listening audio with VOICEVOX
 
@@ -144,14 +144,14 @@ Priority, highest first. Each value is resolved on its own; the startup log name
 - Relative paths: CLI and env resolve against the working directory; `config.yaml` and the default against the binary's folder.
 - Empty environment variables count as unset.
 
-Missing data directories (`sets/`, `media/`, `exams/`, `progress/`, `backups/`) are created at startup. Startup fails with a clear message if the directory is not writable.
+Missing data directories (`sets/`, `media/`, `exams/`, `verbs/`, `progress/`, `backups/`) are created at startup. Startup fails with a clear message if the directory is not writable.
 
 ## Structure
 
 ```
 cmd/jlpt/              entry point: config, data dir, server, signals
 internal/config/       config resolution (CLI > env > file > default)
-internal/content/      set and exam parsers, validators, loaders, IDs (formats: question-format.md, exam-format.md)
+internal/content/      set, exam, and verb list parsers, validators, loaders, IDs (formats: question-format.md, exam-format.md, verb-format.md)
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
 internal/editor/       admin writes: set files via YAML nodes, media upload and delete, export, import
@@ -166,17 +166,19 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   public/              copied as-is into the build (favicon.svg)
   src/main.ts          bootstrap: repository, settings, mount
   src/App.svelte       app root: settings, theme, language
-  src/pages/           pages (Home, Sprint, MiniExam, FullExam, Progress, Library, Settings)
+  src/pages/           pages (Home, Sprint, Conjugation, MiniExam, FullExam, Progress, Library, Settings)
   src/pages/sprint/    sprint setup, result, and flow state
+  src/pages/conjugation/ conjugation drill setup, run, answer reveal, result, flow state
   src/pages/mini-exam/ mini exam setup, result, flow state, composition editor (also on Settings)
   src/pages/full-exam/ full exam setup, run (clock, pause), result, state with the draft
   src/pages/admin/     admin views below #/library (set page, item page)
   src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
   src/lib/admin/       admin form model (pure, Vitest), form parts, media upload, export and import
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/router/      hash router (#/, #/sprint, #/mini-exam, #/full-exam, #/progress, #/library, #/settings; parameters after the route)
+  src/lib/conjugation/ verb forms, conjugation rules, answer check, romaji input, drill selection and state (pure, Vitest)
+  src/lib/router/      hash router (#/, #/sprint, #/conjugation, #/mini-exam, #/full-exam, #/progress, #/library, #/settings; parameters after the route)
   src/lib/session/     session logic: selection, shuffling, answers, events, audio limit, flow (pure, Vitest)
-  src/lib/stats/       progress calculations from raw events (pure, Vitest), section card, trend chart
+  src/lib/stats/       progress calculations from raw events (pure, Vitest), section card, conjugation card, trend chart
   src/lib/sprint/      run view for all modes (SessionRun), question views, review list, key bindings
   src/lib/i18n/        UI texts (locales/*.json) and lookup with English fallback
   src/lib/repository/  data access interface + REST implementation
@@ -185,7 +187,7 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   src/assets/fonts/    Klee One WOFF2 + OFL license
   e2e/                 Playwright tests and their global setup (server with a temp data directory)
   playwright.config.ts Playwright configuration
-data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map), exams/n4.yaml
+data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map), exams/n4.yaml, verbs/sample-verbs.yaml
 docs/                  SPEC, milestones, guides
 ```
 
@@ -204,12 +206,13 @@ docs/                  SPEC, milestones, guides
   - `GET /api/info`: `version`, `dataDir`, `mode`.
   - `GET /api/sets`: set summaries, load `problems` (`file`, `line`, `message`), `loadedAt`.
   - `GET /api/sets/{id}`: one full set. `id` is the file name.
-  - `POST /api/reload`: reads all sets again; same response as `GET /api/sets`.
+  - `POST /api/reload`: reads all sets, exams, and verb lists again; same response as `GET /api/sets`.
+  - `GET /api/verbs`: `{lists, problems, loadedAt}`. Each list: `id` (file name), `title`, `level`, `defaultLanguage`, `verbs`.
   - `GET /api/media/{name}`: one file from `media/`. Range requests supported.
   - `GET /api/events`: `{events, problems}`. Valid events in file order; `problems` lists skipped lines (`file`, `line`, `message`).
   - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
   - `GET /api/settings`: `{settings, exists, problems}`. `exists` is false while there is no `settings.yaml`.
-  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`, `statsWindow`, `miniExam` with `order`, `vocabulary`, `grammar`, `reading`, `listening`, `audioPlays`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
+  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`, `statsWindow`, `miniExam` with `order`, `vocabulary`, `grammar`, `reading`, `listening`, `audioPlays`, `conjugation` with `levels`, `forms`, `count`, `feedback`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
   - Admin endpoints under `/api/admin/`: see [Admin API](#admin-api).
 - Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
 - The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
@@ -217,7 +220,7 @@ docs/                  SPEC, milestones, guides
 
 ### Settings
 
-`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50), `stats_window` (10 to 500, default 50), `mini_exam`, `audio_plays` (1 to 9, default 2).
+`settings.yaml` in the data directory. Keys: `language` (`en`, `de`), `theme` (`system`, `light`, `dark`), `furigana` (`true`, `false`), `sprint_count` (1 to 50), `stats_window` (10 to 500, default 50), `mini_exam`, `audio_plays` (1 to 9, default 2), `conjugation`.
 
 `mini_exam` is the last started composition (one stored value, no separate default):
 
@@ -232,10 +235,20 @@ mini_exam:
 
 Missing subfields keep their standard value; an invalid one is a problem and keeps it too. A total of 0 is a problem and falls back to the standard counts (order kept).
 
+`conjugation` is the last started drill setup, handled the same way:
+
+```yaml
+conjugation:
+  levels: [N5]            # verb levels, N5 to N1, at least one
+  forms: [masu, te, nai]  # form keys (verb-format.md), at least one
+  count: 20               # items, 1 to 50
+  feedback: immediate     # or end
+```
+
 - Missing file or missing keys: defaults. Invalid values and unknown keys are problems; that field uses its default, the others still apply.
 - A file with problems is never overwritten without `?overwrite=true`.
 - Written atomically by the app. Comments are not kept.
-- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`, `STATS_WINDOW_MIN/MAX`, `MINI_EXAM_LIMITS`, `standardMiniExam`, `AUDIO_PLAYS_MIN/MAX`). Keep both in sync.
+- Allowed values exist twice: `internal/settings` and the frontend (`LOCALES`, `THEME_PREFERENCES`, `SPRINT_COUNT_MIN/MAX`, `STATS_WINDOW_MIN/MAX`, `MINI_EXAM_LIMITS`, `standardMiniExam`, `AUDIO_PLAYS_MIN/MAX`, `CONJUGATION_COUNT_MAX`, `standardConjugation`). Keep both in sync.
 
 ### Admin API
 
@@ -307,6 +320,16 @@ Changes sets and media (`internal/editor`). Server mode only.
 - `content.ParseExam` reports every problem with its line; any problem skips the whole file. `content.LoadExams` reads `exams/*.yaml` and `*.yml` in name order. `content.ExamStore` holds them; `POST /api/reload` reloads sets and exams.
 - `GET /api/exams` returns `{exams, problems}`. Exam problems carry `File: "exams/<name>"` and also appear in `GET /api/sets` problems, so Question sets and Home show them.
 
+### Verb lists and conjugation
+
+- Format, forms, exceptions, accepted answers: [`verb-format.md`](verb-format.md).
+- `content.ParseVerbList` checks each verb (furigana on every kanji, kana-only readings, ending fits the class); a bad verb is skipped, the rest load. `content.LoadVerbs` reads `verbs/*.yaml` and `*.yml`; duplicate IDs keep the first. Problems carry `File: "verbs/<name>"` and also appear in `GET /api/sets` problems.
+- Form keys exist three times: `content.VerbForms`, `FORM_KEYS` in `src/lib/conjugation/forms.ts`, and the forms table in `verb-format.md`. Tests on both sides compare them with the table.
+- Conjugation runs in the frontend only (`conjugate.ts`), on furigana notation: each variant is a stem plus suffix; the kanji answer comes from `stripFurigana`, the kana answer from `furiganaReading`. Exceptions are code, not data.
+- Answer check (`answer.ts`): NFKC, whitespace removed, katakana to hiragana, then compared with every accepted variant. Romaji (`romaji.ts`) converts the text before the caret while typing (not during IME composition) and everything on submit.
+- Selection (`select.ts`): pairs of verb and form, least seen first, shuffled. Seen = any conjugation event for the pair other than `unanswered`.
+- `Drill` (`drill.svelte.ts`) holds items, answers, and events; `DrillFlow` (`pages/conjugation/state.svelte.ts`) the phase, like `SessionFlow`.
+
 ### Events
 
 `progress/events.jsonl`: one JSON object per line, one line per question per session. Written by `events.Log`.
@@ -322,7 +345,7 @@ Changes sets and media (`internal/editor`). Server mode only.
 | `v` | Schema version, `1`. |
 | `ts` | ISO 8601. Time of the last answer change; for `unanswered` the session end. |
 | `session` | Random ID per session (same shape as question IDs). |
-| `mode` | `sprint`, `mini_exam`, or `full_exam`. |
+| `mode` | `sprint`, `mini_exam`, `full_exam`, or `conjugation`. |
 | `feedback` | `immediate` or `end`. Exam modes (`mini_exam`, `full_exam`) always have `end`. |
 | `question`, `group` | IDs. `group` is `null` for single questions. |
 | `set`, `section`, `format` | Copied from the question, so orphaned events stay evaluable. |
@@ -330,6 +353,10 @@ Changes sets and media (`internal/editor`). Server mode only.
 | `ms` | Time on screen until the last answer change, summed over visits. For `unanswered`: total time on screen. |
 | `chosen` | 1-based indices into the original `options` (one entry) or `tokens` (the built order). `null` for `unknown` and `unanswered`. |
 | `order` | Display order, 1-based indices into the original `options` or `tokens`. |
+| `form` | Conjugation only: the form key. |
+| `typed` | Conjugation only: the normalized answer, for `correct` and `wrong`. |
+
+**Conjugation events:** `question` is the verb ID, `set` the verb list file, `section` `conjugation`, `format` `typed`, `group`, `chosen`, and `order` `null`. Other modes reject `form` and `typed`.
 
 - **Append-only.** `Append` validates the whole batch, then writes it in one call with `fsync`. If the file doesn't end in `\n` (crash mid-write), it writes one first. The file is never rewritten.
 - **Read** skips blank lines silently and reports corrupt ones (invalid JSON, unknown fields, failed validation) with line number. A UTF-8 BOM and CRLF line ends are tolerated.
@@ -353,13 +380,14 @@ Computed in the frontend (`src/lib/stats/stats.ts`) from all events and the curr
 - **Weak tags:** a question's tags plus its group's; share correct of the tag's last `stats_window` answers; at least 10; lowest first, top 5.
 - **Weak questions:** existing questions not solid but answered, latest first, top 10. "Picked instead": the wrong option chosen most often (choice questions; ties go to the most recent).
 - Charts are inline SVG marked `aria-hidden`; each has a visually hidden table with the same values.
+- **Conjugation** (`stats/conjugation.ts`): its own block; `listEvents` returns these events separately (`log.conjugation`), so section values never see them. Value over the last `stats_window` answers, per form, weakest forms (at least 10 answers, top 5), and verbs not solid (same rule as questions), with the forms missed last time.
 
 ### Frontend
 
 - Svelte 5 runes only. TypeScript `strict`.
 - **Data access only through the repository** (`src/lib/repository`). Components get it with `getRepository()` from context. ESLint forbids `fetch` everywhere else.
 - `Repository.detectBackend()` is the feature detection for server mode.
-- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/mini-exam`, `#/progress`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav. Segments after the route are parameters (`router.params`, each URI-encoded; build links with `routeHref(route, ...params)`).
+- Pages: hash routing via `src/lib/router` (`#/`, `#/sprint`, `#/conjugation`, `#/mini-exam`, `#/full-exam`, `#/progress`, `#/library`, `#/settings`). Add a route in `ROUTES`, `App.svelte`, and the `AppShell` nav. Segments after the route are parameters (`router.params`, each URI-encoded; build links with `routeHref(route, ...params)`).
 - Admin (`src/lib/admin`, `src/pages/admin`): `#/library/<set>` set page, `#/library/<set>/<id>` edit, `#/library/<set>/+question`, `#/library/<set>/+group`, `#/library/<set>/<group>/+question` (`view.ts`). Forms work on raw item data (YAML field names): `model.ts` converts to form state and back, leaving out empty fields. Validation stays on the server; the forms show its problems. Every write sends the last `revision`; on 409 the item page offers to load the latest file and save the form again. Form controls use the `.control` class from `base.css`. Export and import live on `#/library` (`ExchangePanel`); the preview logic is in `exchange.ts` (Vitest). Downloads go through `download.ts` (object URL), so components never build API URLs.
 - Text with furigana: always render with `<Furigana text={...} />`, never `{@html}`. Without `show` it follows the global toggle (`furiganaPreference`, synced from settings in `App.svelte`).
 - User settings (theme, language, furigana, sprint count, mini exam composition, audio plays) go through `getSettings()`/`saveSettings()`; `RestRepository` uses `api/settings` (`settings.yaml`). `App.svelte` holds them, applies changes at once, and saves in the background. A failed save keeps the change for the visit; `#/settings` explains it. The setup page saves the last used question count as the new default.
