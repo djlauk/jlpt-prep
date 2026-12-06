@@ -38,13 +38,13 @@ export function filterOptions(events: readonly AnswerEvent[]): { modes: SessionM
   };
 }
 
-function time(e: AnswerEvent): number {
+function time(e: { ts: string }): number {
   const t = Date.parse(e.ts);
   return Number.isNaN(t) ? 0 : t;
 }
 
 /** Oldest first. Equal times keep file order. */
-export function chronological<T extends AnswerEvent>(events: readonly T[]): T[] {
+export function chronological<T extends { ts: string }>(events: readonly T[]): T[] {
   return events
     .map((e, i) => ({ e, i, t: time(e) }))
     .sort((a, b) => a.t - b.t || a.i - b.i)

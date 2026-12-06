@@ -8,9 +8,20 @@
   import Table from '../lib/components/Table.svelte';
   import Furigana from '../lib/furigana/Furigana.svelte';
   import { i18n, message, type Message } from '../lib/i18n/i18n.svelte';
-  import { getRepository, SECTIONS, type AnswerEvent, type FeedbackMode, type LoadProblem, type QuestionSet, type SessionMode } from '../lib/repository';
+  import {
+    getRepository,
+    SECTIONS,
+    type AnswerEvent,
+    type ConjugationEvent,
+    type FeedbackMode,
+    type LoadProblem,
+    type QuestionSet,
+    type SessionMode,
+    type VerbList,
+  } from '../lib/repository';
   import { routeHref } from '../lib/router/router.svelte';
   import { dateTime, percent, questionText } from '../lib/stats/format';
+  import ConjugationCard from '../lib/stats/ConjugationCard.svelte';
   import SectionCard from '../lib/stats/SectionCard.svelte';
   import {
     chronological,
@@ -39,7 +50,14 @@
     | { kind: 'loading' }
     | { kind: 'missing' }
     | { kind: 'error'; message: string }
-    | { kind: 'ready'; events: AnswerEvent[]; problems: LoadProblem[]; sets: QuestionSet[] };
+    | {
+        kind: 'ready';
+        events: AnswerEvent[];
+        conjugation: ConjugationEvent[];
+        problems: LoadProblem[];
+        sets: QuestionSet[];
+        verbLists: VerbList[];
+      };
 
   let current = $state<State>({ kind: 'loading' });
   let mode = $state<SessionMode | 'all'>('all');
@@ -55,9 +73,16 @@
       return;
     }
     try {
-      const [library, log] = await Promise.all([repository.listSets(), repository.listEvents()]);
+      const [library, log, verbs] = await Promise.all([repository.listSets(), repository.listEvents(), repository.listVerbs()]);
       const sets = await Promise.all(library.sets.map((s) => repository.getSet(s.id)));
-      current = { kind: 'ready', events: chronological(log.events), problems: log.problems, sets };
+      current = {
+        kind: 'ready',
+        events: chronological(log.events),
+        conjugation: chronological(log.conjugation),
+        problems: log.problems,
+        sets,
+        verbLists: verbs.lists,
+      };
     } catch (err) {
       current = { kind: 'error', message: err instanceof Error ? err.message : String(err) };
     }
@@ -242,12 +267,16 @@
     </section>
   {/if}
 
+  {#if current.conjugation.some((e) => e.result !== 'unanswered')}
+    <ConjugationCard events={current.conjugation} lists={current.verbLists} {statsWindow} />
+  {/if}
+
   <section class="card" aria-labelledby="data">
     <h2 id="data">{i18n.t('progress.data.heading')}</h2>
     <p class="muted">{i18n.t('progress.data.intro')}</p>
     <div class="toolbar">
       <Button variant="secondary" onclick={exportProgress}>{i18n.t('progress.export')}</Button>
-      <Button variant="secondary" disabled={busy || current.events.length === 0} onclick={() => (confirmReset = true)}>{i18n.t('progress.reset')}</Button>
+      <Button variant="secondary" disabled={busy || current.events.length + current.conjugation.length === 0} onclick={() => (confirmReset = true)}>{i18n.t('progress.reset')}</Button>
     </div>
   </section>
 {/if}

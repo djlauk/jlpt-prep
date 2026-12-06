@@ -552,5 +552,9 @@
   "conjugation.result.again": "Noch eine Übung",
   "conjugation.result.verb": "Verb",
   "conjugation.result.form": "Form",
-  "conjugation.result.status": "Ergebnis"
+  "conjugation.result.status": "Ergebnis",
+  "progress.conjugation.heading": "Konjugation",
+  "progress.conjugation.weakest": "Schwächste Formen",
+  "progress.conjugation.forms": "Konjugation nach Form",
+  "progress.conjugation.verbs": "Verben zum Üben"
 }

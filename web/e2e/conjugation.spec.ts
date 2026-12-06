@@ -68,6 +68,12 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
   expect(drill).toHaveLength(5);
   expect(drill.every((e) => e.result === 'correct' && e.form === 'te' && e.section === 'conjugation')).toBe(true);
   expect(drill.every((e) => /^[\p{Script=Hiragana}\p{Script=Han}]+$/u.test(e.typed ?? ''))).toBe(true);
+
+  // Progress shows the drill in its own block, not in the sections.
+  await page.goto('/#/progress');
+  const card = page.getByRole('region', { name: 'Conjugation' });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('table', { name: 'Conjugation by form' }).getByRole('cell', { name: 'て-form', exact: true })).toBeVisible();
 });
 
 test('Esc offers to end the drill; discard writes nothing', async ({ page }) => {

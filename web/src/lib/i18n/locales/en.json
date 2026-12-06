@@ -552,5 +552,9 @@
   "conjugation.result.again": "Another drill",
   "conjugation.result.verb": "Verb",
   "conjugation.result.form": "Form",
-  "conjugation.result.status": "Result"
+  "conjugation.result.status": "Result",
+  "progress.conjugation.heading": "Conjugation",
+  "progress.conjugation.weakest": "Weakest forms",
+  "progress.conjugation.forms": "Conjugation by form",
+  "progress.conjugation.verbs": "Verbs to practise"
 }
