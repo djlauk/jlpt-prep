@@ -15,6 +15,7 @@
   } from './lib/repository';
   import { applyTheme } from './lib/theme/theme';
   import { router } from './lib/router/router.svelte';
+  import Conjugation from './pages/Conjugation.svelte';
   import Home from './pages/Home.svelte';
   import Library from './pages/Library.svelte';
   import Progress from './pages/Progress.svelte';
@@ -81,6 +82,8 @@
   {/snippet}
   {#if router.route === 'sprint'}
     <Sprint {settings} onsettings={update} />
+  {:else if router.route === 'conjugation'}
+    <Conjugation {settings} onsettings={update} />
   {:else if router.route === 'mini-exam'}
     <MiniExam {settings} onsettings={update} />
   {:else if router.route === 'full-exam'}

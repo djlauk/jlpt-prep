@@ -43,6 +43,7 @@
   <p>{i18n.t('home.intro')}</p>
   <p class="ctas">
     <a class="cta" href={routeHref('sprint')}>{i18n.t('home.startSprint')}</a>
+    <a class="cta secondary" href={routeHref('conjugation')}>{i18n.t('home.startConjugation')}</a>
     <a class="cta secondary" href={routeHref('mini-exam')}>{i18n.t('home.startMiniExam')}</a>
     <a class="cta secondary" href={routeHref('full-exam')}>{i18n.t('home.startFullExam')}</a>
   </p>

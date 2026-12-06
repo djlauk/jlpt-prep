@@ -1,10 +1,10 @@
 /**
- * Minimal hash router (#/, #/sprint, #/mini-exam, #/full-exam, #/library, #/settings). Hash routing
+ * Minimal hash router (#/, #/sprint, #/conjugation, #/mini-exam, #/full-exam, #/library, #/settings). Hash routing
  * needs no server fallback and works unchanged in static (PWA) mode. Segments after the route are
  * parameters, each URI-encoded: #/library/<set>/<item>.
  */
 
-export const ROUTES = ['home', 'sprint', 'mini-exam', 'full-exam', 'progress', 'library', 'settings'] as const;
+export const ROUTES = ['home', 'sprint', 'conjugation', 'mini-exam', 'full-exam', 'progress', 'library', 'settings'] as const;
 export type Route = (typeof ROUTES)[number];
 
 export interface Location {

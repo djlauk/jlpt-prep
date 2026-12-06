@@ -11,6 +11,8 @@ export interface DrillItem {
   verb: Verb;
   /** Verb list file name. */
   list: string;
+  /** The list's default language, for the meaning. */
+  language: string;
   form: FormKey;
 }
 
@@ -27,7 +29,7 @@ export function drillPool(lists: readonly VerbList[], f: DrillFilter): DrillItem
     for (const verb of list.verbs) {
       if (!f.levels.includes(verb.level)) continue;
       for (const form of f.forms) {
-        if (!verb.skip.includes(form)) out.push({ verb, list: list.id, form });
+        if (!verb.skip.includes(form)) out.push({ verb, list: list.id, language: list.defaultLanguage, form });
       }
     }
   }
