@@ -31,8 +31,18 @@ const (
 // Results lists all results.
 var Results = []string{ResultCorrect, ResultWrong, ResultUnknown, ResultUnanswered}
 
+// ModeConjugation is the conjugation drill. Its events use a verb ID as
+// question and carry Form and Typed instead of Chosen and Order.
+const ModeConjugation = "conjugation"
+
+// Section and format of conjugation events.
+const (
+	SectionConjugation = "conjugation"
+	FormatTyped        = "typed"
+)
+
 // Modes lists the session modes that write events.
-var Modes = []string{"sprint", "mini_exam", "full_exam"}
+var Modes = []string{"sprint", "mini_exam", "full_exam", ModeConjugation}
 
 // Feedbacks lists the feedback modes of a session.
 var Feedbacks = []string{"immediate", "end"}
@@ -58,6 +68,11 @@ type Event struct {
 	// Order is the display order as 1-based indices into the original
 	// options or tokens.
 	Order []int `json:"order"`
+	// Form is the conjugation form key (conjugation only).
+	Form *string `json:"form,omitempty"`
+	// Typed is the normalized input (conjugation only); nil for unknown and
+	// unanswered.
+	Typed *string `json:"typed,omitempty"`
 }
 
 // Validate checks one event. It does not check the answer against the
@@ -81,23 +96,14 @@ func (e *Event) Validate() error {
 	if !slices.Contains(Feedbacks, e.Feedback) {
 		bad("unknown feedback %q", e.Feedback)
 	}
-	if e.Mode != "sprint" && e.Feedback != "end" {
+	if e.Mode != "sprint" && e.Mode != ModeConjugation && e.Feedback != "end" {
 		bad("mode %s needs feedback end, got %q", e.Mode, e.Feedback)
 	}
 	if !content.ValidID(e.Question) {
 		bad("invalid question %q", e.Question)
 	}
-	if e.Group != nil && !content.ValidID(*e.Group) {
-		bad("invalid group %q", *e.Group)
-	}
 	if e.Set == "" {
 		bad("missing set")
-	}
-	if !slices.Contains(content.Sections, e.Section) {
-		bad("unknown section %q", e.Section)
-	}
-	if e.Format != content.FormatChoice && e.Format != content.FormatOrdering {
-		bad("unknown format %q", e.Format)
 	}
 	if !slices.Contains(Results, e.Result) {
 		bad("unknown result %q", e.Result)
@@ -105,10 +111,56 @@ func (e *Event) Validate() error {
 	if e.MS < 0 {
 		bad("negative ms")
 	}
+	if e.Mode == ModeConjugation {
+		errs = append(errs, e.validateConjugation())
+		return errors.Join(errs...)
+	}
+	if e.Group != nil && !content.ValidID(*e.Group) {
+		bad("invalid group %q", *e.Group)
+	}
+	if !slices.Contains(content.Sections, e.Section) {
+		bad("unknown section %q", e.Section)
+	}
+	if e.Format != content.FormatChoice && e.Format != content.FormatOrdering {
+		bad("unknown format %q", e.Format)
+	}
 	if !isPermutation(e.Order) {
 		bad("order must list 1..n once each")
 	}
+	if e.Form != nil || e.Typed != nil {
+		bad("form and typed are only for mode %s", ModeConjugation)
+	}
 	errs = append(errs, e.validateChosen())
+	return errors.Join(errs...)
+}
+
+func (e *Event) validateConjugation() error {
+	var errs []error
+	bad := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+	if e.Group != nil {
+		bad("group must be null for mode %s", ModeConjugation)
+	}
+	if e.Section != SectionConjugation {
+		bad("mode %s needs section %s, got %q", ModeConjugation, SectionConjugation, e.Section)
+	}
+	if e.Format != FormatTyped {
+		bad("mode %s needs format %s, got %q", ModeConjugation, FormatTyped, e.Format)
+	}
+	if e.Chosen != nil || e.Order != nil {
+		bad("chosen and order must be null for mode %s", ModeConjugation)
+	}
+	if e.Form == nil || !slices.Contains(content.VerbForms, *e.Form) {
+		bad("missing or unknown form")
+	}
+	answered := e.Result == ResultCorrect || e.Result == ResultWrong
+	switch {
+	case answered && (e.Typed == nil || *e.Typed == ""):
+		bad("typed must be set for result %q", e.Result)
+	case !answered && e.Typed != nil:
+		bad("typed must be null for result %q", e.Result)
+	case e.Typed != nil && len(*e.Typed) > 200:
+		bad("typed is too long")
+	}
 	return errors.Join(errs...)
 }
 

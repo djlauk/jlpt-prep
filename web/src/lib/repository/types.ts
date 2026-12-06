@@ -1,5 +1,7 @@
 import type { Locale } from '../i18n/i18n.svelte';
 import type { ThemePreference } from '../theme/theme';
+import type { VerbClass } from '../conjugation/conjugate';
+import type { FormKey } from '../conjugation/forms';
 
 /** "server": local Go backend, full admin. "static": PWA without backend (later). */
 export type Mode = 'server' | 'static';
@@ -190,6 +192,38 @@ export interface ExamList {
   problems: LoadProblem[];
 }
 
+// Verb lists for the conjugation drill. Mirrors internal/content (verbs.go);
+// file format in docs/verb-format.md.
+
+export interface Verb {
+  id: string;
+  /** Dictionary form with furigana, 食[た]べる. */
+  verb: string;
+  class: VerbClass;
+  /** Effective level (the list's unless set). */
+  level: string;
+  meaning: LangMap;
+  tags: string[];
+  /** Forms not drilled for this verb. */
+  skip: FormKey[];
+}
+
+export interface VerbList {
+  /** File name in verbs/. */
+  id: string;
+  schema: number;
+  title: string;
+  level: string;
+  defaultLanguage: string;
+  verbs: Verb[];
+}
+
+export interface VerbLists {
+  lists: VerbList[];
+  /** File is "verbs/<name>". */
+  problems: LoadProblem[];
+}
+
 // Answer events. Mirrors internal/events; schema in docs/developers.md.
 
 export const EVENT_SCHEMA_VERSION = 1;
@@ -223,8 +257,38 @@ export interface AnswerEvent {
   order: number[];
 }
 
+/** The result of one conjugation drill item (mode conjugation). */
+export interface ConjugationEvent {
+  v: number;
+  /** ISO 8601 timestamp. */
+  ts: string;
+  session: string;
+  mode: 'conjugation';
+  feedback: FeedbackMode;
+  /** Verb ID. */
+  question: string;
+  group: null;
+  /** Verb list file name. */
+  set: string;
+  section: 'conjugation';
+  format: 'typed';
+  result: Result;
+  ms: number;
+  chosen: null;
+  order: null;
+  form: FormKey;
+  /** The normalized input; missing for unknown and unanswered. */
+  typed?: string;
+}
+
+/** Any line of events.jsonl. */
+export type StoredEvent = AnswerEvent | ConjugationEvent;
+
 export interface EventLog {
+  /** Question events (sprint and exams). */
   events: AnswerEvent[];
+  /** Conjugation drill events, kept apart so section statistics never see them. */
+  conjugation: ConjugationEvent[];
   /** Skipped corrupt lines. */
   problems: LoadProblem[];
 }
@@ -250,7 +314,7 @@ export interface Repository extends AdminRepository {
   /** Loaded sets (summaries) and load problems. */
   listSets(): Promise<Library>;
   getSet(id: string): Promise<QuestionSet>;
-  /** Reads all set and exam files again. Returns the new state. */
+  /** Reads all set, exam, and verb list files again. Returns the new state. */
   reload(): Promise<Library>;
   /** Loaded full exam structures and their load problems. */
   listExams(): Promise<ExamList>;
@@ -264,7 +328,9 @@ export interface Repository extends AdminRepository {
   /** All valid events in file order, plus skipped corrupt lines. */
   listEvents(): Promise<EventLog>;
   /** Appends one session's events. All or nothing. */
-  appendEvents(events: AnswerEvent[]): Promise<void>;
+  appendEvents(events: StoredEvent[]): Promise<void>;
+  /** Loaded verb lists and their load problems. */
+  listVerbs(): Promise<VerbLists>;
   /** The events file as it is (progress export). */
   exportProgress(): Promise<ExportFile>;
   /**

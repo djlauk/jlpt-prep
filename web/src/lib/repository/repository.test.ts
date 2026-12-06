@@ -349,12 +349,39 @@ describe('RestRepository events', () => {
     order: [2, 1, 3],
   } as const;
 
-  it('lists events and problems', async () => {
-    const log = { events: [event], problems: [{ file: 'progress/events.jsonl', line: 2, message: 'invalid JSON' }] };
-    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(log)));
+  const conjugation = {
+    ...event,
+    mode: 'conjugation',
+    feedback: 'immediate',
+    question: 'verb-0001',
+    set: 'n5-verbs.yaml',
+    section: 'conjugation',
+    format: 'typed',
+    chosen: null,
+    order: null,
+    form: 'te',
+    typed: 'たべて',
+  } as const;
+
+  it('lists events and problems, conjugation events apart', async () => {
+    const problems = [{ file: 'progress/events.jsonl', line: 2, message: 'invalid JSON' }];
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse({ events: [event, conjugation], problems })));
     const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
-    await expect(repo.listEvents()).resolves.toEqual(log);
+    await expect(repo.listEvents()).resolves.toEqual({ events: [event], conjugation: [conjugation], problems });
     expect(fetchFn.mock.calls[0]?.[0]).toBe('api/events');
+  });
+
+  it('lists verbs', async () => {
+    const verbs = {
+      lists: [{ id: 'n5.yaml', schema: 1, title: 'N5', level: 'N5', defaultLanguage: 'en', verbs: [] }],
+      problems: [{ file: 'verbs/x.yaml', line: 0, message: 'file is empty' }],
+    };
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(verbs)));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await expect(repo.listVerbs()).resolves.toEqual(verbs);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/verbs');
+    const bad = new RestRepository(() => Promise.resolve(jsonResponse({ lists: [{}], problems: [] })), new LocalSettingsStore(null));
+    await expect(bad.listVerbs()).rejects.toBeInstanceOf(RepositoryError);
   });
 
   it('rejects a malformed event log', async () => {

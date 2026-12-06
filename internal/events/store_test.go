@@ -37,6 +37,7 @@ func newLog(t *testing.T) (*Log, string) {
 func TestValidate(t *testing.T) {
 	group := "g-0001"
 	bad := "../x"
+	form, typed := "potential", "たべられる"
 	cases := []struct {
 		name   string
 		modify func(*Event)
@@ -71,6 +72,8 @@ func TestValidate(t *testing.T) {
 		{"choice chosen out of range", func(e *Event) { e.Chosen = []int{5} }, false},
 		{"unknown with chosen", func(e *Event) { e.Result = ResultUnknown }, false},
 		{"ordering chosen short", func(e *Event) { e.Format = "ordering"; e.Chosen = []int{1, 2} }, false},
+		{"form outside conjugation", func(e *Event) { e.Form = &form }, false},
+		{"typed outside conjugation", func(e *Event) { e.Typed = &typed }, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -84,6 +87,79 @@ func TestValidate(t *testing.T) {
 				t.Fatal("expected an error")
 			}
 		})
+	}
+}
+
+func conjugationEvent() Event {
+	form, typed := "potential", "たべれる"
+	return Event{
+		V: SchemaVersion, TS: time.Date(2026, 12, 6, 9, 0, 0, 0, time.UTC), Session: "sess0001",
+		Mode: ModeConjugation, Feedback: "immediate", Question: "verb-0001", Set: "n5-verbs.yaml",
+		Section: SectionConjugation, Format: FormatTyped, Result: ResultWrong, MS: 5000,
+		Form: &form, Typed: &typed,
+	}
+}
+
+func TestValidateConjugation(t *testing.T) {
+	group, unknownForm, empty := "g-0001", "future", ""
+	cases := []struct {
+		name   string
+		modify func(*Event)
+		ok     bool
+	}{
+		{"valid", func(*Event) {}, true},
+		{"feedback end", func(e *Event) { e.Feedback = "end" }, true},
+		{"unknown", func(e *Event) { e.Result = ResultUnknown; e.Typed = nil }, true},
+		{"unanswered", func(e *Event) { e.Result = ResultUnanswered; e.Typed = nil }, true},
+		{"unknown with typed", func(e *Event) { e.Result = ResultUnknown }, false},
+		{"wrong without typed", func(e *Event) { e.Typed = nil }, false},
+		{"empty typed", func(e *Event) { e.Typed = &empty }, false},
+		{"no form", func(e *Event) { e.Form = nil }, false},
+		{"unknown form", func(e *Event) { e.Form = &unknownForm }, false},
+		{"group", func(e *Event) { e.Group = &group }, false},
+		{"section", func(e *Event) { e.Section = "grammar" }, false},
+		{"format", func(e *Event) { e.Format = "choice" }, false},
+		{"chosen", func(e *Event) { e.Chosen = []int{1} }, false},
+		{"order", func(e *Event) { e.Order = []int{1} }, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := conjugationEvent()
+			c.modify(&e)
+			err := e.Validate()
+			if c.ok && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !c.ok && err == nil {
+				t.Fatal("expected an error")
+			}
+		})
+	}
+}
+
+func TestConjugationRoundTrip(t *testing.T) {
+	log, path := newLog(t)
+	a, b := validEvent(), conjugationEvent()
+	if err := log.Append([]Event{a, b}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	if strings.Contains(lines[0], `"form"`) || strings.Contains(lines[0], `"typed"`) {
+		t.Errorf("question event carries conjugation fields: %s", lines[0])
+	}
+	if !strings.Contains(lines[1], `"form":"potential","typed":"たべれる"`) {
+		t.Errorf("conjugation event: %s", lines[1])
+	}
+	got, err := log.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Events) != 2 || len(got.Problems) != 0 || *got.Events[1].Typed != "たべれる" {
+		t.Fatalf("read back: %+v", got)
 	}
 }
 

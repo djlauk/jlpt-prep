@@ -5,6 +5,7 @@ import {
   type AdminErrorCode,
   type AnswerEvent,
   type AppInfo,
+  type ConjugationEvent,
   type EventLog,
   type ExamList,
   type ExportFile,
@@ -23,7 +24,9 @@ import {
   type SetHeader,
   type Settings,
   type SettingsState,
+  type StoredEvent,
   type UploadResult,
+  type VerbLists,
 } from './types';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -134,11 +137,28 @@ export class RestRepository implements Repository {
     if (!isObject(body) || !Array.isArray(body['events']) || !isProblemList(body['problems'])) {
       throw new RepositoryError('unexpected response from api/events');
     }
-    return body as unknown as EventLog;
+    const all = body['events'] as StoredEvent[];
+    return {
+      events: all.filter((e): e is AnswerEvent => e.mode !== 'conjugation'),
+      conjugation: all.filter((e): e is ConjugationEvent => e.mode === 'conjugation'),
+      problems: body['problems'] as LoadProblem[],
+    };
   }
 
-  async appendEvents(events: AnswerEvent[]): Promise<void> {
+  async appendEvents(events: StoredEvent[]): Promise<void> {
     await this.#json('events', 'POST', { events });
+  }
+
+  async listVerbs(): Promise<VerbLists> {
+    const body = await this.#json('verbs');
+    // The server validated every verb; only the outer shape is checked here.
+    const ok =
+      isObject(body) &&
+      Array.isArray(body['lists']) &&
+      body['lists'].every((l) => isObject(l) && typeof l['id'] === 'string' && Array.isArray(l['verbs'])) &&
+      isProblemList(body['problems']);
+    if (!ok) throw new RepositoryError('unexpected response from api/verbs');
+    return body as unknown as VerbLists;
   }
 
   // Admin (server mode). Set and media names are encoded as one path segment.
