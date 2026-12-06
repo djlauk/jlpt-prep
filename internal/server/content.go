@@ -30,16 +30,17 @@ type LibraryResponse struct {
 	LoadedAt time.Time         `json:"loadedAt"`
 }
 
-// summarize lists the sets. Exam and verb list problems (File "exams/...",
-// "verbs/...") join the set problems, so the UI shows all load errors in one
-// place.
-func summarize(lib *content.Library, exams *content.Exams, verbs *content.Verbs) LibraryResponse {
+// summarize lists the sets. Exam, verb, and adjective list problems (File
+// "exams/...", "verbs/...", "adjectives/...") join the set problems, so the
+// UI shows all load errors in one place.
+func summarize(lib *content.Library, exams *content.Exams, words *content.Words) LibraryResponse {
 	problems := lib.Problems
 	if exams != nil && len(exams.Problems) > 0 {
 		problems = append(slices.Clip(problems), exams.Problems...)
 	}
-	if verbs != nil && len(verbs.Problems) > 0 {
-		problems = append(slices.Clip(problems), verbs.Problems...)
+	if words != nil {
+		problems = append(slices.Clip(problems), words.Verbs.Problems...)
+		problems = append(slices.Clip(problems), words.Adjectives.Problems...)
 	}
 	out := LibraryResponse{Sets: make([]SetSummary, 0, len(lib.Sets)), Problems: problems, LoadedAt: lib.LoadedAt}
 	for _, s := range lib.Sets {
@@ -59,7 +60,7 @@ func summarize(lib *content.Library, exams *content.Exams, verbs *content.Verbs)
 }
 
 func (s *Server) handleSets(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, summarize(s.content.Library(), s.currentExams(), s.currentVerbs()))
+	writeJSON(w, http.StatusOK, summarize(s.content.Library(), s.currentExams(), s.currentWords()))
 }
 
 func (s *Server) currentExams() *content.Exams {
@@ -69,16 +70,21 @@ func (s *Server) currentExams() *content.Exams {
 	return s.exams.Exams()
 }
 
-func (s *Server) currentVerbs() *content.Verbs {
-	if s.verbs == nil {
+func (s *Server) currentWords() *content.Words {
+	if s.words == nil {
 		return nil
 	}
-	return s.verbs.Verbs()
+	return s.words.Words()
 }
 
 // handleVerbs returns all loaded verb lists with their problems.
 func (s *Server) handleVerbs(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, s.verbs.Verbs())
+	writeJSON(w, http.StatusOK, s.words.Words().Verbs)
+}
+
+// handleAdjectives returns all loaded adjective lists with their problems.
+func (s *Server) handleAdjectives(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.words.Words().Adjectives)
 }
 
 // handleExams returns all loaded exam structures with their problems.
@@ -103,12 +109,13 @@ func (s *Server) handleReload(w http.ResponseWriter, _ *http.Request) {
 		exams = s.exams.Reload()
 		s.log.Info("exams reloaded", "exams", len(exams.Exams), "problems", len(exams.Problems))
 	}
-	var verbs *content.Verbs
-	if s.verbs != nil {
-		verbs = s.verbs.Reload()
-		s.log.Info("verbs reloaded", "lists", len(verbs.Lists), "problems", len(verbs.Problems))
+	var words *content.Words
+	if s.words != nil {
+		words = s.words.Reload()
+		s.log.Info("verbs reloaded", "lists", len(words.Verbs.Lists), "problems", len(words.Verbs.Problems))
+		s.log.Info("adjectives reloaded", "lists", len(words.Adjectives.Lists), "problems", len(words.Adjectives.Problems))
 	}
-	writeJSON(w, http.StatusOK, summarize(lib, exams, verbs))
+	writeJSON(w, http.StatusOK, summarize(lib, exams, words))
 }
 
 var mediaTypes = map[string]string{

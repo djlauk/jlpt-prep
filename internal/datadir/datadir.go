@@ -9,16 +9,17 @@ import (
 
 // Subdirectories created inside the data directory.
 const (
-	Sets     = "sets"
-	Media    = "media"
-	Exams    = "exams"
-	Verbs    = "verbs"
-	Progress = "progress"
-	Backups  = "backups"
+	Sets       = "sets"
+	Media      = "media"
+	Exams      = "exams"
+	Verbs      = "verbs"
+	Adjectives = "adjectives"
+	Progress   = "progress"
+	Backups    = "backups"
 )
 
 // Subdirs lists all subdirectories in creation order.
-var Subdirs = []string{Sets, Media, Exams, Verbs, Progress, Backups}
+var Subdirs = []string{Sets, Media, Exams, Verbs, Adjectives, Progress, Backups}
 
 // Ensure creates dir and its subdirectories if missing and checks that dir is
 // writable. Existing content is never touched.

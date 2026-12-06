@@ -1,0 +1,90 @@
+schema: 1
+title: "Sample adjectives"
+level: N5
+default_language: en
+
+# A small sample: both classes and every exception the drill knows.
+# Format: docs/adjective-format.md.
+
+adjectives:
+  # い-adjectives
+  - id: 6EfvyssnDZa5MeOprcKw2p
+    adjective: 高[たか]い
+    class: i
+    meaning: { en: "high, expensive", de: "hoch, teuer" }
+  - id: 65umB6wfPuFQddvYpZ17EJ
+    adjective: 大[おお]きい
+    class: i
+    meaning: { en: "big", de: "groß" }
+  - id: 7k3nR03CpVZpxcBIdPRWdw
+    adjective: 新[あたら]しい
+    class: i
+    meaning: { en: "new", de: "neu" }
+  - id: 4zfJ4W6h2tMvkGLPAVDsuB
+    adjective: 寒[さむ]い
+    class: i
+    meaning: { en: "cold (weather)", de: "kalt (Wetter)" }
+  - id: 0DtzHXCwXaHjYBXsLcEimf
+    adjective: かわいい
+    class: i
+    meaning: { en: "cute", de: "niedlich" }
+
+  # い-adjectives with exceptions
+  - id: 42Ox3zqiVEnh2N88OhdGuD
+    adjective: いい
+    class: i
+    meaning: { en: "good", de: "gut" }
+  - id: 54FE0djoK5LJjl5HgTwyu8
+    adjective: かっこいい
+    class: i
+    meaning: { en: "cool, good-looking", de: "cool, gutaussehend" }
+  - id: 0SXMCLh8OemO3kb6Y3A0fE
+    adjective: ない
+    class: i
+    meaning: { en: "not there, nonexistent", de: "nicht vorhanden" }
+    skip: [adj_polite_negative, adj_polite_past_negative, adj_negative, adj_past_negative, adj_nakute]
+
+  # な-adjectives
+  - id: 7jd1l3254DZNcSSnEvlxKi
+    adjective: 静[しず]か
+    class: na
+    meaning: { en: "quiet", de: "ruhig, still" }
+  - id: 15hRz8BJ4DiwP1zGB6kpc3
+    adjective: 元気[げんき]
+    class: na
+    meaning: { en: "healthy, lively", de: "gesund, munter" }
+  - id: 52l65kdL4YFVGJZJ9Brg1Y
+    adjective: 便利[べんり]
+    class: na
+    meaning: { en: "convenient", de: "praktisch" }
+  - id: 0WwTmCt0QEWjznQPzcSjVl
+    adjective: ハンサム
+    class: na
+    meaning: { en: "handsome", de: "gutaussehend" }
+
+  # な-adjectives ending in い: the class can't be told from the spelling
+  - id: 1dkEa0V1g2jLzcaQeLbJsD
+    adjective: きれい
+    class: na
+    meaning: { en: "pretty, clean", de: "schön, sauber" }
+  - id: 3AT0dj4eW7YOie9eBF6IEe
+    adjective: 嫌[きら]い
+    class: na
+    meaning: { en: "disliked", de: "unbeliebt, verhasst" }
+    skip: [adj_sa]
+  - id: 5AvjSrroVfudW6fs2ou8nT
+    adjective: 有名[ゆうめい]
+    class: na
+    meaning: { en: "famous", de: "berühmt" }
+  - id: 5fn7SEm1RLHQ4yzx1YX2EY
+    adjective: 好[す]き
+    class: na
+    meaning: { en: "liked", de: "beliebt, gern gemocht" }
+    skip: [adj_sa]
+
+  # 同じ: no な before a noun
+  - id: 1F7325B0hjZA2cyaxy6oBb
+    adjective: 同[おな]じ
+    class: na
+    meaning: { en: "same", de: "gleich" }
+    skip: [adj_adverb, adj_sou, adj_sugiru, adj_sa]

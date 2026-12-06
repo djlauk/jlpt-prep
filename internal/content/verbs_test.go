@@ -157,7 +157,7 @@ func TestLoadVerbs(t *testing.T) {
 	write("broken.yaml", "schema: [\n")
 	write("notes.txt", "ignored")
 
-	v := LoadVerbs(dir)
+	v := LoadWords(dir, filepath.Join(dir, "no-adjectives")).Verbs
 	if len(v.Lists) != 2 || len(v.Lists[1].Verbs) != 1 || v.Lists[1].Verbs[0].ID != "verb-new" {
 		t.Fatalf("lists: %+v", v.Lists)
 	}
@@ -172,7 +172,7 @@ func TestLoadVerbs(t *testing.T) {
 		}
 	}
 
-	if got := LoadVerbs(filepath.Join(dir, "missing")); len(got.Problems) != 0 || len(got.Lists) != 0 {
+	if got := LoadWords(filepath.Join(dir, "missing"), filepath.Join(dir, "missing")).Verbs; len(got.Problems) != 0 || len(got.Lists) != 0 {
 		t.Errorf("missing folder: %+v", got)
 	}
 }

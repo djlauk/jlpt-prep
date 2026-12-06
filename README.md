@@ -23,6 +23,7 @@ Developing? `go tool task dev` runs backend and frontend with live reload. All t
 - [Question format](docs/question-format.md): how to write question sets
 - [Exam format](docs/exam-format.md): how to describe a full exam (parts, minutes, scoring)
 - [Verb list format](docs/verb-format.md): verb lists, forms, and accepted answers for the conjugation drill
+- [Adjective list format](docs/adjective-format.md): the same for adjectives
 - [Specification](docs/SPEC.md): decisions and their reasons
 - [Milestones](docs/milestones/)
 

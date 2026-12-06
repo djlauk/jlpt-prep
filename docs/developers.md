@@ -103,7 +103,7 @@ Open a new terminal afterwards. The variable covers all ways to start:
 - `go tool task dev`: `go run` builds the binary in a temp folder, so `config.yaml` and the default (both next to the binary) don't apply. The task passes `--data "${JLPT_DATA_DIR:-./data}"`: your directory if set, else the samples.
 - `go tool task run` and `.\jlpt.exe`: read `JLPT_DATA_DIR` too. Alternative: a `config.yaml` next to `jlpt.exe` with `data_dir: D:\jlpt-data` (gitignored).
 
-Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`, `verbs/sample-verbs.yaml`), plus `progress/`, `backups/`, `settings.yaml`, and `voices.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
+Without the variable, everything runs on `./data`. As a safety net, `.gitignore` ignores everything there except the samples (`sets/sample-n4.yaml`, the two sample media files, `exams/n4.yaml`, `verbs/sample-verbs.yaml`, `adjectives/sample-adjectives.yaml`), plus `progress/`, `backups/`, `settings.yaml`, and `voices.yaml`. Tests never use `./data` directly: they copy the samples into a temporary directory.
 
 ### Listening audio with VOICEVOX
 
@@ -144,14 +144,14 @@ Priority, highest first. Each value is resolved on its own; the startup log name
 - Relative paths: CLI and env resolve against the working directory; `config.yaml` and the default against the binary's folder.
 - Empty environment variables count as unset.
 
-Missing data directories (`sets/`, `media/`, `exams/`, `verbs/`, `progress/`, `backups/`) are created at startup. Startup fails with a clear message if the directory is not writable.
+Missing data directories (`sets/`, `media/`, `exams/`, `verbs/`, `adjectives/`, `progress/`, `backups/`) are created at startup. Startup fails with a clear message if the directory is not writable.
 
 ## Structure
 
 ```
 cmd/jlpt/              entry point: config, data dir, server, signals
 internal/config/       config resolution (CLI > env > file > default)
-internal/content/      set, exam, and verb list parsers, validators, loaders, IDs (formats: question-format.md, exam-format.md, verb-format.md)
+internal/content/      set, exam, verb, and adjective list parsers, validators, loaders, IDs (formats: question-format.md, exam-format.md, verb-format.md, adjective-format.md)
   testdata/broken/     deliberately broken sets for loader tests
 internal/datadir/      data directory layout, write check
 internal/editor/       admin writes: set files via YAML nodes, media upload and delete, export, import
@@ -187,7 +187,7 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   src/assets/fonts/    Klee One WOFF2 + OFL license
   e2e/                 Playwright tests and their global setup (server with a temp data directory)
   playwright.config.ts Playwright configuration
-data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map), exams/n4.yaml, verbs/sample-verbs.yaml
+data/                  sample data: sets/sample-n4.yaml, media/ (silent placeholder MP3, SVG map), exams/n4.yaml, verbs/sample-verbs.yaml, adjectives/sample-adjectives.yaml
 docs/                  SPEC, milestones, guides
 ```
 
@@ -208,6 +208,7 @@ docs/                  SPEC, milestones, guides
   - `GET /api/sets/{id}`: one full set. `id` is the file name.
   - `POST /api/reload`: reads all sets, exams, and verb lists again; same response as `GET /api/sets`.
   - `GET /api/verbs`: `{lists, problems, loadedAt}`. Each list: `id` (file name), `title`, `level`, `defaultLanguage`, `verbs`.
+  - `GET /api/adjectives`: the same for adjective lists; each list has `adjectives`, each entry `adjective` instead of `verb`.
   - `GET /api/media/{name}`: one file from `media/`. Range requests supported.
   - `GET /api/events`: `{events, problems}`. Valid events in file order; `problems` lists skipped lines (`file`, `line`, `message`).
   - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
@@ -320,10 +321,11 @@ Changes sets and media (`internal/editor`). Server mode only.
 - `content.ParseExam` reports every problem with its line; any problem skips the whole file. `content.LoadExams` reads `exams/*.yaml` and `*.yml` in name order. `content.ExamStore` holds them; `POST /api/reload` reloads sets and exams.
 - `GET /api/exams` returns `{exams, problems}`. Exam problems carry `File: "exams/<name>"` and also appear in `GET /api/sets` problems, so Question sets and Home show them.
 
-### Verb lists and conjugation
+### Verb and adjective lists and conjugation
 
-- Format, forms, exceptions, accepted answers: [`verb-format.md`](verb-format.md).
-- `content.ParseVerbList` checks each verb (furigana on every kanji, kana-only readings, ending fits the class); a bad verb is skipped, the rest load. `content.LoadVerbs` reads `verbs/*.yaml` and `*.yml`; duplicate IDs keep the first. Problems carry `File: "verbs/<name>"` and also appear in `GET /api/sets` problems.
+- Format, forms, exceptions, accepted answers: [`verb-format.md`](verb-format.md), [`adjective-format.md`](adjective-format.md).
+- Both list kinds share one parser (`content/words.go`); a `wordKind` holds what differs (YAML keys, classes, form keys, the class check). `content.ParseVerbList` and `ParseAdjectiveList` check each entry (furigana on every kanji, kana-only readings, ending fits the class); a bad entry is skipped, the rest load.
+- `content.LoadWords` reads `verbs/` first, then `adjectives/` (`*.yaml`, `*.yml`); an ID seen before, in either kind, keeps its first use. `content.WordStore` holds both. Problems carry `File: "verbs/<name>"` or `"adjectives/<name>"` and also appear in `GET /api/sets` problems.
 - Form keys exist three times: `content.VerbForms`, `FORM_KEYS` in `src/lib/conjugation/forms.ts`, and the forms table in `verb-format.md`. Tests on both sides compare them with the table.
 - Conjugation runs in the frontend only (`conjugate.ts`), on furigana notation: each variant is a stem plus suffix; the kanji answer comes from `stripFurigana`, the kana answer from `furiganaReading`. Exceptions are code, not data.
 - Answer check (`answer.ts`): NFKC, whitespace removed, katakana to hiragana, then compared with every accepted variant. Romaji (`romaji.ts`) converts the text before the caret while typing (not during IME composition) and everything on submit.

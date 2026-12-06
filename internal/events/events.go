@@ -31,8 +31,9 @@ const (
 // Results lists all results.
 var Results = []string{ResultCorrect, ResultWrong, ResultUnknown, ResultUnanswered}
 
-// ModeConjugation is the conjugation drill. Its events use a verb ID as
-// question and carry Form, Typed, and Hint instead of Chosen and Order.
+// ModeConjugation is the conjugation drill. Its events use a verb or
+// adjective ID as question and carry Form, Typed, and Hint instead of Chosen
+// and Order. Adjective form keys start with adj_.
 const ModeConjugation = "conjugation"
 
 // Section and format of conjugation events.
@@ -152,7 +153,7 @@ func (e *Event) validateConjugation() error {
 	if e.Chosen != nil || e.Order != nil {
 		bad("chosen and order must be null for mode %s", ModeConjugation)
 	}
-	if e.Form == nil || !slices.Contains(content.VerbForms, *e.Form) {
+	if e.Form == nil || !slices.Contains(content.VerbForms, *e.Form) && !slices.Contains(content.AdjectiveForms, *e.Form) {
 		bad("missing or unknown form")
 	}
 	answered := e.Result == ResultCorrect || e.Result == ResultWrong

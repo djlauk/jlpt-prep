@@ -37,7 +37,7 @@ verbs:
 | `level` | no | `N5` … `N1`. Default level of the verbs. |
 | `default_language` | yes | ISO 639-1 code (`en`, `de`). |
 | `verbs` | yes | The verbs, at least one. |
-| `id` | yes | Unique, immutable ID (`jlpt newid`). Unique across all verb lists. |
+| `id` | yes | Unique, immutable ID (`jlpt newid`). Unique across all verb and adjective lists ([adjective-format.md](adjective-format.md)). |
 | `verb` | yes | Dictionary form. Every kanji carries furigana (`漢字[かんじ]`), so answers in kana can be checked. Give 来 its own reading in compounds: `持[も]って来[く]る`. |
 | `class` | yes | `ichidan`, `godan`, `suru`, or `kuru`. |
 | `level` | see above | Level of the word. Independent of the level of the forms. |

@@ -29,6 +29,8 @@ data/exams/*
 !data/exams/n4.yaml
 data/verbs/*
 !data/verbs/sample-verbs.yaml
+data/adjectives/*
+!data/adjectives/sample-adjectives.yaml
 
 # Editors / OS
 .vscode/

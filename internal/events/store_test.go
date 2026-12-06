@@ -102,7 +102,7 @@ func conjugationEvent() Event {
 }
 
 func TestValidateConjugation(t *testing.T) {
-	group, unknownForm, empty := "g-0001", "future", ""
+	group, unknownForm, empty, adjForm := "g-0001", "future", "", "adj_sou"
 	cases := []struct {
 		name   string
 		modify func(*Event)
@@ -119,7 +119,7 @@ func TestValidateConjugation(t *testing.T) {
 		{"empty typed", func(e *Event) { e.Typed = &empty }, false},
 		{"no form", func(e *Event) { e.Form = nil }, false},
 		{"unknown form", func(e *Event) { e.Form = &unknownForm }, false},
-		{"group", func(e *Event) { e.Group = &group }, false},
+		{"adjective form", func(e *Event) { e.Form = &adjForm }, true}, {"group", func(e *Event) { e.Group = &group }, false},
 		{"section", func(e *Event) { e.Section = "grammar" }, false},
 		{"format", func(e *Event) { e.Format = "choice" }, false},
 		{"chosen", func(e *Event) { e.Chosen = []int{1} }, false},

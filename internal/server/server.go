@@ -49,9 +49,10 @@ type Options struct {
 	// Exams holds the loaded exam structures. nil disables GET /api/exams;
 	// with Content set, reload and set lists also cover exam problems.
 	Exams *content.ExamStore
-	// Verbs holds the loaded verb lists. nil disables GET /api/verbs; with
-	// Content set, reload and set lists also cover verb list problems.
-	Verbs *content.VerbStore
+	// Words holds the loaded verb and adjective lists. nil disables
+	// GET /api/verbs and /api/adjectives; with Content set, reload and set
+	// lists also cover their problems.
+	Words *content.WordStore
 	// Events is the answer log. nil disables the events API.
 	Events *events.Log
 	// BackupsDir receives the events file on a progress reset. Empty
@@ -73,7 +74,7 @@ type Server struct {
 	mux        *http.ServeMux
 	content    *content.Store
 	exams      *content.ExamStore
-	verbs      *content.VerbStore
+	words      *content.WordStore
 	mediaDir   string
 	events     *events.Log
 	backupsDir string
@@ -92,7 +93,7 @@ func New(opts Options) *Server {
 	if now == nil {
 		now = time.Now
 	}
-	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, exams: opts.Exams, verbs: opts.Verbs, mediaDir: opts.MediaDir,
+	s := &Server{info: opts.Info, log: log, mux: http.NewServeMux(), content: opts.Content, exams: opts.Exams, words: opts.Words, mediaDir: opts.MediaDir,
 		events: opts.Events, backupsDir: opts.BackupsDir, now: now, settings: opts.Settings, editor: opts.Editor}
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
 	s.mux.HandleFunc("GET /api/info", s.handleInfo)
@@ -105,8 +106,9 @@ func New(opts Options) *Server {
 	if s.exams != nil {
 		s.mux.HandleFunc("GET /api/exams", s.handleExams)
 	}
-	if s.verbs != nil {
+	if s.words != nil {
 		s.mux.HandleFunc("GET /api/verbs", s.handleVerbs)
+		s.mux.HandleFunc("GET /api/adjectives", s.handleAdjectives)
 	}
 	if s.events != nil {
 		s.mux.HandleFunc("GET /api/events", s.handleEvents)

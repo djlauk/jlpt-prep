@@ -25,7 +25,7 @@ verbs:
 
 func TestVerbsEndpointAndReload(t *testing.T) {
 	dir := t.TempDir()
-	for _, sub := range []string{"sets", "media", "verbs"} {
+	for _, sub := range []string{"sets", "media", "verbs", "adjectives"} {
 		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -35,7 +35,7 @@ func TestVerbsEndpointAndReload(t *testing.T) {
 	write(t, filepath.Join(dir, "verbs", "n5.yaml"), testVerbs)
 	srv := New(Options{
 		Content:  content.NewStore(filepath.Join(dir, "sets"), filepath.Join(dir, "media")),
-		Verbs:    content.NewVerbStore(filepath.Join(dir, "verbs")),
+		Words:    content.NewWordStore(filepath.Join(dir, "verbs"), filepath.Join(dir, "adjectives")),
 		MediaDir: filepath.Join(dir, "media"),
 	})
 	do := func(method, target string) *httptest.ResponseRecorder {
@@ -84,4 +84,39 @@ func TestVerbsEndpointAndReload(t *testing.T) {
 	if !strings.Contains(do(http.MethodGet, "/api/sets").Body.String(), `"file":"verbs/broken.yaml"`) {
 		t.Fatal("set list lacks the verb problem")
 	}
+
+	// Adjectives: picked up by reload, problems among the set problems.
+	if body := do(http.MethodGet, "/api/adjectives").Body.String(); !strings.Contains(body, `"lists":[]`) {
+		t.Fatalf("adjectives before: %s", body)
+	}
+	write(t, filepath.Join(dir, "adjectives", "n5.yaml"), testAdjectives)
+	write(t, filepath.Join(dir, "adjectives", "broken.yaml"), "schema: 1\n")
+	if body := do(http.MethodPost, "/api/reload").Body.String(); !strings.Contains(body, `"file":"adjectives/broken.yaml"`) {
+		t.Fatalf("reload lacks the adjective problem: %s", body)
+	}
+	var adj struct {
+		Lists []struct {
+			Adjectives []struct {
+				Adjective string `json:"adjective"`
+				Class     string `json:"class"`
+			} `json:"adjectives"`
+		} `json:"lists"`
+	}
+	if err := json.Unmarshal(do(http.MethodGet, "/api/adjectives").Body.Bytes(), &adj); err != nil {
+		t.Fatal(err)
+	}
+	if len(adj.Lists) != 1 || len(adj.Lists[0].Adjectives) != 1 || adj.Lists[0].Adjectives[0].Adjective != "高[たか]い" {
+		t.Fatalf("adjectives: %+v", adj)
+	}
 }
+
+const testAdjectives = `schema: 1
+title: "Adjectives"
+level: N5
+default_language: en
+adjectives:
+  - id: adj-takai
+    adjective: 高[たか]い
+    class: i
+    meaning: { en: "high, expensive" }
+`

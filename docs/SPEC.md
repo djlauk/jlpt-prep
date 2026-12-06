@@ -88,6 +88,7 @@ data/
   media/         images and audio, referenced by relative file name
   exams/         one YAML file per full exam structure (decided in milestone 7)
   verbs/         one YAML file per verb list for the conjugation drill (decided in milestone 8)
+  adjectives/    one YAML file per adjective list for the conjugation drill (decided in milestone 9)
   progress/
     events.jsonl append-only
   backups/       automatic backups (for example before reset)
