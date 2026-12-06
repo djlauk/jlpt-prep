@@ -49,12 +49,14 @@ type Settings struct {
 	MiniExam MiniExam `json:"miniExam"`
 	// AudioPlays limits plays per audio file in exams.
 	AudioPlays int `json:"audioPlays"`
+	// Conjugation is the last used conjugation drill setup.
+	Conjugation Conjugation `json:"conjugation"`
 }
 
 // Defaults apply for a missing file and for every missing or invalid field.
 func Defaults() Settings {
 	return Settings{Language: "en", Theme: "system", Furigana: true, SprintCount: 10, StatsWindow: 50,
-		MiniExam: StandardMiniExam(), AudioPlays: 2}
+		MiniExam: StandardMiniExam(), AudioPlays: 2, Conjugation: StandardConjugation()}
 }
 
 // Validate reports the first invalid field.
@@ -76,6 +78,9 @@ func (s Settings) Validate() error {
 	}
 	if s.AudioPlays < AudioPlaysMin || s.AudioPlays > AudioPlaysMax {
 		return fmt.Errorf("audio plays must be %d to %d, got %d", AudioPlaysMin, AudioPlaysMax, s.AudioPlays)
+	}
+	if err := s.Conjugation.Validate(); err != nil {
+		return err
 	}
 	return nil
 }
@@ -161,7 +166,8 @@ furigana: %t
 sprint_count: %d
 stats_window: %d
 %saudio_plays: %d
-`, s.Language, s.Theme, s.Furigana, s.SprintCount, s.StatsWindow, encodeMiniExam(s.MiniExam), s.AudioPlays)
+%s`, s.Language, s.Theme, s.Furigana, s.SprintCount, s.StatsWindow, encodeMiniExam(s.MiniExam), s.AudioPlays,
+		encodeConjugation(s.Conjugation))
 }
 
 // Parse reads settings.yaml. Missing fields use defaults silently. Invalid
@@ -241,6 +247,8 @@ func Parse(data []byte) (Settings, []content.Problem) {
 			} else {
 				add(v.Line, "audio_plays must be a whole number from %d to %d, got %q", AudioPlaysMin, AudioPlaysMax, v.Value)
 			}
+		case "conjugation":
+			s.Conjugation = parseConjugation(v, add)
 		default:
 			add(k.Line, "unknown field %q", k.Value)
 		}

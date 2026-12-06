@@ -27,16 +27,22 @@ type settingsBody struct {
 		Reading    *int     `json:"reading"`
 		Listening  *int     `json:"listening"`
 	} `json:"miniExam"`
-	AudioPlays *int `json:"audioPlays"`
+	AudioPlays  *int `json:"audioPlays"`
+	Conjugation *struct {
+		Levels   []string `json:"levels"`
+		Forms    []string `json:"forms"`
+		Count    *int     `json:"count"`
+		Feedback *string  `json:"feedback"`
+	} `json:"conjugation"`
 }
 
 func (b settingsBody) settings() (settings.Settings, error) {
-	m := b.MiniExam
+	m, c := b.MiniExam, b.Conjugation
 	if b.Language == nil || b.Theme == nil || b.Furigana == nil || b.SprintCount == nil || b.StatsWindow == nil ||
 		m == nil || m.Order == nil || m.Vocabulary == nil || m.Grammar == nil || m.Reading == nil || m.Listening == nil ||
-		b.AudioPlays == nil {
+		b.AudioPlays == nil || c == nil || c.Levels == nil || c.Forms == nil || c.Count == nil || c.Feedback == nil {
 		return settings.Settings{}, errors.New("all fields are required: language, theme, furigana, sprintCount, statsWindow, " +
-			"miniExam (order, vocabulary, grammar, reading, listening), audioPlays")
+			"miniExam (order, vocabulary, grammar, reading, listening), audioPlays, conjugation (levels, forms, count, feedback)")
 	}
 	var order [4]string
 	if len(m.Order) != len(order) {
@@ -48,7 +54,8 @@ func (b settingsBody) settings() (settings.Settings, error) {
 		MiniExam: settings.MiniExam{
 			Order: order, Vocabulary: *m.Vocabulary, Grammar: *m.Grammar, Reading: *m.Reading, Listening: *m.Listening,
 		},
-		AudioPlays: *b.AudioPlays,
+		AudioPlays:  *b.AudioPlays,
+		Conjugation: settings.Conjugation{Levels: c.Levels, Forms: c.Forms, Count: *c.Count, Feedback: *c.Feedback},
 	}
 	return s, s.Validate()
 }

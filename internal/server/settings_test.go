@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -40,7 +41,8 @@ func decodeState(t *testing.T, rec *httptest.ResponseRecorder) settings.State {
 const validMiniExamJSON = `{"order":["listening","reading","grammar","vocabulary"],"vocabulary":5,"grammar":6,"reading":0,"listening":2}`
 
 const validSettingsJSON = `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50,` +
-	`"miniExam":` + validMiniExamJSON + `,"audioPlays":3}`
+	`"miniExam":` + validMiniExamJSON + `,"audioPlays":3,` +
+	`"conjugation":{"levels":["N4"],"forms":["te","potential"],"count":15,"feedback":"end"}}`
 
 func TestSettingsGetDefaults(t *testing.T) {
 	srv, _ := newSettingsServer(t)
@@ -49,7 +51,7 @@ func TestSettingsGetDefaults(t *testing.T) {
 		t.Fatalf("GET = %d", rec.Code)
 	}
 	st := decodeState(t, rec)
-	if st.Exists || st.Settings != settings.Defaults() || st.Problems == nil || len(st.Problems) != 0 {
+	if st.Exists || !reflect.DeepEqual(st.Settings, settings.Defaults()) || st.Problems == nil || len(st.Problems) != 0 {
 		t.Fatalf("state = %+v", st)
 	}
 }
@@ -67,8 +69,11 @@ func TestSettingsPutThenGet(t *testing.T) {
 			Vocabulary: 5, Grammar: 6, Reading: 0, Listening: 2,
 		},
 		AudioPlays: 3,
+		Conjugation: settings.Conjugation{
+			Levels: []string{"N4"}, Forms: []string{"te", "potential"}, Count: 15, Feedback: "end",
+		},
 	}
-	if st := decodeState(t, rec); !st.Exists || st.Settings != want {
+	if st := decodeState(t, rec); !st.Exists || !reflect.DeepEqual(st.Settings, want) {
 		t.Fatalf("PUT state = %+v", st)
 	}
 	data, err := os.ReadFile(path)
@@ -77,7 +82,7 @@ func TestSettingsPutThenGet(t *testing.T) {
 	}
 	// A fresh server on the same file, as after a restart or from another browser.
 	srv2 := New(Options{Settings: settings.NewStore(path)})
-	if st := decodeState(t, settingsRequest(srv2, http.MethodGet, "/api/settings", "")); st.Settings != want {
+	if st := decodeState(t, settingsRequest(srv2, http.MethodGet, "/api/settings", "")); !reflect.DeepEqual(st.Settings, want) {
 		t.Fatalf("GET after restart = %+v", st)
 	}
 }
@@ -92,7 +97,11 @@ func TestSettingsPutRejects(t *testing.T) {
 	}
 	for name, body := range map[string]string{
 		"invalid JSON":         `{"language":`,
-		"unknown field":        change(`"audioPlays":3}`, `"audioPlays":3,"color":"red"}`),
+		"unknown field":        change(`"audioPlays":3,`, `"audioPlays":3,"color":"red",`),
+		"missing conjugation":  change(`,"conjugation":{"levels":["N4"],"forms":["te","potential"],"count":15,"feedback":"end"}`, ``),
+		"missing conj count":   change(`,"count":15`, ``),
+		"bad conj form":        change(`"potential"`, `"future"`),
+		"empty conj levels":    change(`["N4"]`, `[]`),
 		"missing field":        `{"language":"de","theme":"dark","furigana":false}`,
 		"missing audio plays":  change(`,"audioPlays":3`, ``),
 		"missing exam count":   change(`"reading":0,`, ``),

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRepository } from './index';
 import { detectBackend, exportName, progressExportName, RestRepository, type FetchFn } from './rest';
-import { DEFAULT_SETTINGS, LocalSettingsStore, SETTINGS_STORAGE_KEY } from './settings-store';
+import { DEFAULT_SETTINGS, isConjugationSetup, LocalSettingsStore, SETTINGS_STORAGE_KEY } from './settings-store';
 import { RepositoryError, type Settings } from './types';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -108,6 +108,7 @@ const custom: Settings = {
   statsWindow: 100,
   miniExam: { order: ['listening', 'reading', 'grammar', 'vocabulary'], vocabulary: 5, grammar: 0, reading: 2, listening: 1 },
   audioPlays: 3,
+  conjugation: { levels: ['N4', 'N3'], forms: ['te', 'causative_passive'], count: 30, feedback: 'end' },
 };
 
 describe('RestRepository settings', () => {
@@ -230,6 +231,24 @@ describe('LocalSettingsStore', () => {
     }
     storage.setItem(SETTINGS_STORAGE_KEY, '{not json');
     expect(new LocalSettingsStore(storage).load()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('checks the conjugation setup', () => {
+    const ok = { levels: ['N4'], forms: ['te'], count: 5, feedback: 'end' };
+    expect(isConjugationSetup(ok)).toBe(true);
+    for (const bad of [
+      { ...ok, levels: [] },
+      { ...ok, levels: ['N6'] },
+      { ...ok, levels: ['N4', 'N4'] },
+      { ...ok, forms: ['future'] },
+      { ...ok, forms: [] },
+      { ...ok, count: 0 },
+      { ...ok, count: 51 },
+      { ...ok, feedback: 'later' },
+      null,
+    ]) {
+      expect(isConjugationSetup(bad)).toBe(false);
+    }
   });
 
   it('survives storage that throws', () => {

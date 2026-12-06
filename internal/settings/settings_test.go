@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -17,7 +18,7 @@ func TestParseValid(t *testing.T) {
 	// working with the defaults.
 	want := Defaults()
 	want.Language, want.Theme, want.Furigana, want.SprintCount = "de", "dark", false, 25
-	if s != want {
+	if !reflect.DeepEqual(s, want) {
 		t.Fatalf("got %+v, want %+v", s, want)
 	}
 }
@@ -32,7 +33,7 @@ func TestParseMissingFieldsUseDefaults(t *testing.T) {
 		if strings.Contains(data, "theme") {
 			want.Theme = "light"
 		}
-		if s != want {
+		if !reflect.DeepEqual(s, want) {
 			t.Fatalf("%q: got %+v, want %+v", data, s, want)
 		}
 	}
@@ -68,6 +69,15 @@ func TestParseProblems(t *testing.T) {
 		{"exam order unknown", "mini_exam:\n  order: [kanji, grammar, reading, listening]\n", "mini_exam.order must", 2},
 		{"exam order not a list", "mini_exam:\n  order: grammar\n", "mini_exam.order must", 2},
 		{"exam all zero", "mini_exam:\n  vocabulary: 0\n  grammar: 0\n  reading: 0\n  listening: 0\n", "at least one question", 1},
+		{"conj not a mapping", "conjugation: 8\n", "conjugation must be a mapping", 1},
+		{"conj unknown field", "conjugation:\n  verbs: 3\n", `unknown field "verbs" in conjugation`, 2},
+		{"conj duplicate", "conjugation:\n  count: 3\n  count: 4\n", `duplicate field "count" in conjugation`, 3},
+		{"conj levels empty", "conjugation:\n  levels: []\n", "conjugation.levels must", 2},
+		{"conj level unknown", "conjugation:\n  levels: [N6]\n", "conjugation.levels must", 2},
+		{"conj forms dup", "conjugation:\n  forms: [te, te]\n", "conjugation.forms must", 2},
+		{"conj forms not a list", "conjugation:\n  forms: te\n", "conjugation.forms must", 2},
+		{"conj count big", "conjugation:\n  count: 51\n", "conjugation.count must", 2},
+		{"conj feedback", "conjugation:\n  feedback: later\n", "conjugation.feedback must", 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -115,6 +125,18 @@ func TestParseMiniExamKeepsValidSubfields(t *testing.T) {
 	}
 }
 
+func TestParseConjugationKeepsValidSubfields(t *testing.T) {
+	s, problems := Parse([]byte("conjugation:\n  levels: [N4, N3]\n  forms: [nope]\n  count: 30\n"))
+	if len(problems) != 1 {
+		t.Fatalf("problems = %v", problems)
+	}
+	want := StandardConjugation()
+	want.Levels, want.Count = []string{"N4", "N3"}, 30
+	if !reflect.DeepEqual(s.Conjugation, want) {
+		t.Fatalf("got %+v, want %+v", s.Conjugation, want)
+	}
+}
+
 func TestParseMiniExamAllZeroKeepsOrder(t *testing.T) {
 	s, _ := Parse([]byte("mini_exam:\n  order: [listening, reading, grammar, vocabulary]\n  vocabulary: 0\n  grammar: 0\n  reading: 0\n  listening: 0\n"))
 	want := StandardMiniExam()
@@ -132,9 +154,12 @@ func TestEncodeParseRoundTrip(t *testing.T) {
 			Vocabulary: 0, Grammar: 50, Reading: 10, Listening: 0,
 		},
 		AudioPlays: 9,
+		Conjugation: Conjugation{
+			Levels: []string{"N3", "N5"}, Forms: []string{"causative_passive", "te"}, Count: 50, Feedback: "end",
+		},
 	}
 	got, problems := Parse(Encode(want))
-	if len(problems) != 0 || got != want {
+	if len(problems) != 0 || !reflect.DeepEqual(got, want) {
 		t.Fatalf("round trip = %+v %v, want %+v", got, problems, want)
 	}
 }
@@ -161,6 +186,14 @@ func TestValidate(t *testing.T) {
 		"exam all zero": func(s *Settings) {
 			s.MiniExam.Vocabulary, s.MiniExam.Grammar, s.MiniExam.Reading, s.MiniExam.Listening = 0, 0, 0, 0
 		},
+		"conj no levels":    func(s *Settings) { s.Conjugation.Levels = nil },
+		"conj bad level":    func(s *Settings) { s.Conjugation.Levels = []string{"N6"} },
+		"conj dup level":    func(s *Settings) { s.Conjugation.Levels = []string{"N5", "N5"} },
+		"conj no forms":     func(s *Settings) { s.Conjugation.Forms = []string{} },
+		"conj bad form":     func(s *Settings) { s.Conjugation.Forms = []string{"future"} },
+		"conj count zero":   func(s *Settings) { s.Conjugation.Count = 0 },
+		"conj count big":    func(s *Settings) { s.Conjugation.Count = 51 },
+		"conj bad feedback": func(s *Settings) { s.Conjugation.Feedback = "never" },
 	} {
 		s := Defaults()
 		change(&s)
@@ -173,7 +206,7 @@ func TestValidate(t *testing.T) {
 func TestStoreMissingFile(t *testing.T) {
 	st := NewStore(filepath.Join(t.TempDir(), FileName))
 	state := st.Load()
-	if state.Exists || len(state.Problems) != 0 || state.Settings != Defaults() {
+	if state.Exists || len(state.Problems) != 0 || !reflect.DeepEqual(state.Settings, Defaults()) {
 		t.Fatalf("state = %+v", state)
 	}
 }
@@ -189,11 +222,11 @@ func TestStoreSaveAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !state.Exists || state.Settings != want {
+	if !state.Exists || !reflect.DeepEqual(state.Settings, want) {
 		t.Fatalf("after save: %+v", state)
 	}
 	// A new store (for example after a restart or from another browser) reads the file.
-	if got := NewStore(path).Load(); got.Settings != want || len(got.Problems) != 0 {
+	if got := NewStore(path).Load(); !reflect.DeepEqual(got.Settings, want) || len(got.Problems) != 0 {
 		t.Fatalf("reloaded: %+v", got)
 	}
 }
@@ -232,7 +265,7 @@ func TestStoreBrokenFileNotOverwrittenWithoutConfirmation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(state.Problems) != 0 || state.Settings != Defaults() {
+	if len(state.Problems) != 0 || !reflect.DeepEqual(state.Settings, Defaults()) {
 		t.Fatalf("after overwrite: %+v", state)
 	}
 }
@@ -243,7 +276,7 @@ func TestStoreTooLarge(t *testing.T) {
 		t.Fatal(err)
 	}
 	state := NewStore(path).Load()
-	if len(state.Problems) != 1 || state.Settings != Defaults() {
+	if len(state.Problems) != 1 || !reflect.DeepEqual(state.Settings, Defaults()) {
 		t.Fatalf("state = %+v", state)
 	}
 }

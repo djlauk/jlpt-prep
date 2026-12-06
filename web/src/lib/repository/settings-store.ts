@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, isLocale } from '../i18n/i18n.svelte';
 import { DEFAULT_THEME, isThemePreference } from '../theme/theme';
-import { SECTIONS, type MiniExamSetup, type Section, type Settings } from './types';
+import { FORMS, isFormKey } from '../conjugation/forms';
+import { SECTIONS, type ConjugationSetup, type MiniExamSetup, type Section, type Settings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
 
@@ -21,6 +22,15 @@ export function standardMiniExam(): MiniExamSetup {
   return { order: ['vocabulary', 'grammar', 'reading', 'listening'], vocabulary: 8, grammar: 8, reading: 1, listening: 3 };
 }
 
+export const CONJUGATION_COUNT_MAX = 50;
+
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+
+/** N5 verbs in the N5 forms. */
+export function standardConjugation(): ConjugationSetup {
+  return { levels: ['N5'], forms: FORMS.filter((f) => f.level === 'N5').map((f) => f.key), count: 20, feedback: 'immediate' };
+}
+
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   language: DEFAULT_LOCALE,
   theme: DEFAULT_THEME,
@@ -29,7 +39,28 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   statsWindow: 50,
   miniExam: standardMiniExam(),
   audioPlays: 2,
+  conjugation: standardConjugation(),
 };
+
+/** Non-empty, no duplicates, only allowed values. */
+function isSubset<T extends string>(v: unknown, allowed: (s: string) => s is T): v is T[] {
+  return Array.isArray(v) && v.length > 0 && new Set(v).size === v.length && v.every((x) => typeof x === 'string' && allowed(x));
+}
+
+export function isConjugationCount(v: unknown): v is number {
+  return Number.isInteger(v) && (v as number) >= 1 && (v as number) <= CONJUGATION_COUNT_MAX;
+}
+
+export function isConjugationSetup(v: unknown): v is ConjugationSetup {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Record<string, unknown>;
+  return (
+    isSubset(o['levels'], (s): s is string => LEVELS.includes(s)) &&
+    isSubset(o['forms'], isFormKey) &&
+    isConjugationCount(o['count']) &&
+    (o['feedback'] === 'immediate' || o['feedback'] === 'end')
+  );
+}
 
 export function isSprintCount(v: unknown): v is number {
   return Number.isInteger(v) && (v as number) >= SPRINT_COUNT_MIN && (v as number) <= SPRINT_COUNT_MAX;
@@ -76,7 +107,8 @@ export function isSettings(v: unknown): v is Settings {
     isSprintCount(o['sprintCount']) &&
     isStatsWindow(o['statsWindow']) &&
     isMiniExamSetup(o['miniExam']) &&
-    isAudioPlays(o['audioPlays'])
+    isAudioPlays(o['audioPlays']) &&
+    isConjugationSetup(o['conjugation'])
   );
 }
 
@@ -97,7 +129,7 @@ export class LocalSettingsStore {
   }
 
   load(): Settings {
-    return this.stored() ?? { ...DEFAULT_SETTINGS, miniExam: standardMiniExam() };
+    return this.stored() ?? { ...DEFAULT_SETTINGS, miniExam: standardMiniExam(), conjugation: standardConjugation() };
   }
 
   /** The stored settings, or null if nothing (readable) is stored. */
@@ -119,6 +151,7 @@ export class LocalSettingsStore {
       statsWindow: isStatsWindow(obj['statsWindow']) ? obj['statsWindow'] : DEFAULT_SETTINGS.statsWindow,
       miniExam: isMiniExamSetup(obj['miniExam']) ? obj['miniExam'] : standardMiniExam(),
       audioPlays: isAudioPlays(obj['audioPlays']) ? obj['audioPlays'] : DEFAULT_SETTINGS.audioPlays,
+      conjugation: isConjugationSetup(obj['conjugation']) ? obj['conjugation'] : standardConjugation(),
     };
   }
 

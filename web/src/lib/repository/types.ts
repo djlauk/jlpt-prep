@@ -26,6 +26,17 @@ export interface Settings {
   miniExam: MiniExamSetup;
   /** Plays per audio file in exams. */
   audioPlays: number;
+  /** Setup of the last started conjugation drill. */
+  conjugation: ConjugationSetup;
+}
+
+export interface ConjugationSetup {
+  /** Verb levels, at least one. */
+  levels: string[];
+  /** Forms, at least one. */
+  forms: FormKey[];
+  count: number;
+  feedback: FeedbackMode;
 }
 
 /**
