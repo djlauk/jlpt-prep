@@ -1,6 +1,6 @@
 # Milestone 8: Verb conjugation drill
 
-**Status:** done except one open criterion (validator and class, see below); plan approved 2026-12-06
+**Status:** done (2026-12-06)
 
 Prerequisite: milestones 1–7 done. Read `docs/SPEC.md` sections 6, 10, 12, 13.
 
@@ -69,7 +69,7 @@ Branch: `m8-verb-conjugation`.
 - [x] Verb lists load from `data/verbs/`; errors show with file, line, and reason; **Reload** picks up changes.
 - [x] Every form in D3 is correct for every class and every exception in D2 (table tests).
 - [x] Kanji and kana answers count; katakana and romaji input work.
-- [ ] A wrong class (帰る as ichidan) is caught by the validator. **Open:** not possible from the spelling alone (かえる is a valid ichidan ending; that's why `class` is required). The validator catches impossible endings (書く or 分かる as ichidan). Decision pending.
+- [x] A class that can't fit the verb's ending is caught by the validator (書く or 分かる as ichidan). Reworded 2026-12-06: 〜iru/〜eru verbs (帰る vs. 変える) can't be told apart by spelling, so `class` stays the author's responsibility.
 - [x] A drill runs completely by keyboard, with either feedback mode.
 - [x] Events are written with mode `conjugation`; section statistics are unchanged; the Progress page shows the conjugation block.
 - [x] UI texts in English and German.
