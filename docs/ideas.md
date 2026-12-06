@@ -20,3 +20,13 @@ A phone installs a PWA only from a secure origin (HTTPS, or `localhost` on the d
 - **Progress back to the PC:** needs an events import on the PC that merges without duplicates.
 - **Network:** after installation the app is offline; the service worker checks for updates when online. This is an exception to "no network at runtime" and needs a SPEC decision. A new version shows a "reload" notice.
 - **iOS** may evict data of rarely used web apps: remind users to export regularly.
+
+
+## Transitive and intransitive verb pairs
+
+Pairs like 開く/開ける, 落ちる/落とす, 始まる/始める are JLPT material and easy to mix up. A drill: show one verb (or a sentence with a gap), the learner gives its partner, or picks the right one for the sentence (ドアが＿, ドアを＿).
+
+- **Data:** link pairs in the verb lists, e.g. an optional `pair: <verb id>` field on one side. IDs are immutable, so links stay valid.
+- **Checking:** both partners must exist and have different transitivity; the loader reports broken links like other problems.
+- **Tracking:** events as in the conjugation drill, with its own mode, so section statistics stay clean.
+- Some verbs have no partner or several (出る/出す, 消える/消す); a pair is always explicit, never derived from the spelling.
