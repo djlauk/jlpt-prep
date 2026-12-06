@@ -77,4 +77,21 @@ describe('Drill', () => {
     expect(ev[2]).toMatchObject({ result: 'unanswered', ms: 0 });
     expect(d.counts()).toEqual({ correct: 0, wrong: 1, unknown: 0, unanswered: 2 });
   });
+
+  it('records a hint only for the item it was shown on, and only before answering', () => {
+    const d = new Drill({ id: 'sess0001', feedback: 'immediate', items });
+    d.submit('たべられる');
+    d.showHint(); // after the answer: no effect
+    expect(d.currentHinted).toBe(false);
+    d.next();
+    d.showHint();
+    expect(d.currentHinted).toBe(true);
+    d.submit('かいて');
+    d.next();
+    d.finish();
+    const ev = d.events();
+    expect(ev[0]).not.toHaveProperty('hint');
+    expect(ev[1]).toMatchObject({ result: 'correct', hint: true });
+    expect(ev[2]).not.toHaveProperty('hint');
+  });
 });

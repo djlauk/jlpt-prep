@@ -64,6 +64,11 @@
     if (drill.feedback === 'end' && drill.current === null) void drillFlow.evaluate(repository);
   }
 
+  function hint() {
+    drill.showHint();
+    input?.focus(); // keep typing where you were
+  }
+
   function next() {
     if (!drill.next()) {
       void drillFlow.evaluate(repository);
@@ -109,7 +114,9 @@
       <p class="target">
         <span class="muted">{i18n.t('conjugation.run.target')}:</span>
         <strong>{i18n.t(`conjugation.form.${form.key}`)}</strong>
-        <span lang="ja" class="pattern">{form.pattern}</span>
+        {#if answer || drill.currentHinted}
+          <span lang="ja" class="pattern">{form.pattern}</span>
+        {/if}
       </p>
 
       {#if answer}
@@ -146,6 +153,9 @@
             <Kbd key="Enter" />
           </Button>
           <Button variant="secondary" onclick={() => submit('')}>{i18n.t('sprint.unknown')}</Button>
+          {#if !drill.currentHinted}
+            <Button variant="secondary" onclick={hint}>{i18n.t('conjugation.run.hint')}</Button>
+          {/if}
         {/if}
         <Button variant="secondary" onclick={() => (dialog = true)} aria-keyshortcuts="Escape">
           {i18n.t('sprint.abort')}

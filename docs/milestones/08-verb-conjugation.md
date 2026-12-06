@@ -18,7 +18,7 @@ Branch: `m8-verb-conjugation`.
 - **Answer check:** normalize (trim, NFKC, katakana to hiragana), then compare with the accepted answers.
 - **Romaji input:** ASCII letters turn into hiragana while typing (own table, no library). IME input passes through unchanged.
 - **Route** `#/conjugation` (menu "Conjugation"). Setup: verb levels (any of N5–N1), forms (checkboxes, grouped by level), count, feedback immediate or at end (like the sprint). Remembered in `settings.yaml`.
-- **Run:** dictionary form with furigana (follows the furigana toggle), meaning in the UI language, target form (name plus a short pattern, e.g. "causative-passive (〜させられる)"). After the answer: right or wrong, all accepted answers, a one-line rule for the verb's class.
+- **Run:** dictionary form with furigana (follows the furigana toggle), meaning in the UI language, target form by name. The pattern (〜させられる) is hidden while answering and shown on request (**Show pattern**, logged as `hint`) or after answering (changed after review, 2026-12-06). After the answer: right or wrong, all accepted answers, a one-line rule for the verb's class.
 - **Selection:** pairs of verb and form, least seen first, at random (as the sprint).
 - **Events:** in `events.jsonl`, mode `conjugation` (decision D6).
 - **Progress page:** a separate "Conjugation" block: rate per form (sliding window, as sections), weakest forms, weakest verbs. Section statistics ignore conjugation events.
@@ -41,6 +41,7 @@ Branch: `m8-verb-conjugation`.
 - **D6: Events.** Same file and schema version 1, new optional fields, allowed only with mode `conjugation`:
   - `question` = verb ID, `group` = null, `set` = verb list file name, `section` = `conjugation`, `format` = `typed`;
   - `form` (form key, e.g. `causative_passive`), `typed` (the normalized input; null for `unknown` and `unanswered`);
+  - `hint` (added after review, 2026-12-06): true when the pattern was shown before answering. Recorded only; statistics don't use it yet.
   - `chosen` and `order` are null.
   - Old app versions would reject these lines as corrupt; acceptable, since there is only one installation.
 - **D7: No admin for verb lists** in this milestone: hand-edited YAML, **Reload**. Export and import of verb lists come later.

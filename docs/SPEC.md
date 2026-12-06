@@ -165,6 +165,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
 
 - **Content:** verb lists in `verbs/` (format: `verb-format.md`): dictionary form with furigana, class (`ichidan`, `godan`, `suru`, `kuru`), level, meaning per language. Rules for forms and exceptions are code (frontend, so static mode needs no server). Verb level and form level are independent.
 - **Run:** the app shows a verb and a target form; the user types the form. Feedback immediate or at end (flag per session, as the sprint). No time limit, no audio.
+- **Hint:** the form's ending pattern (〜させられる) stays hidden while answering, since it gives the answer away. A button shows it on request; the event records that. After answering, the pattern always shows.
 - **Accepted answers:** the kanji spelling or full kana. Katakana is read as hiragana. ASCII input is converted from romaji to hiragana while typing; IME input passes unchanged. Godan causative-passive accepts the long and short form. The potential without ら (食べれる) counts as wrong, with a hint.
 - **Selection:** pairs of verb and form, least seen first, at random.
 - No admin UI for verb lists yet: hand-edited, reloaded with the Reload button, errors shown like set errors.
@@ -198,7 +199,7 @@ Development order: **drill/sprint, tracking, mini exam, full exam.**
   - Weekly trend.
   - Rate only from about 10 answers, before that "not enough data yet".
   - Modes can be evaluated separately (time pressure and feedback differ).
-  - **Conjugation** (decided in milestone 8): events with mode `conjugation` carry the verb ID as question, the verb list as set, section `conjugation`, format `typed`, plus `form` and `typed` (the normalized input). They are kept out of the four section statistics and shown in their own block: rate per form, weakest forms and verbs.
+  - **Conjugation** (decided in milestone 8): events with mode `conjugation` carry the verb ID as question, the verb list as set, section `conjugation`, format `typed`, plus `form`, `typed` (the normalized input), and `hint` (true when the pattern was shown before answering; recorded only, statistics don't use it yet). They are kept out of the four section statistics and shown in their own block: rate per form, weakest forms and verbs.
 - **Export** of progress as a file. **Reset** only with confirmation and an automatic timestamped backup in `backups/`.
 - Possible later alternative: exponentially weighted average (smoother than a hard window, harder to explain).
 

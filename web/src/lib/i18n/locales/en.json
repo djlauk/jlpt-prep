@@ -516,6 +516,7 @@
   "conjugation.run.answer": "Your answer",
   "conjugation.run.inputHint": "Romaji turns into kana as you type. ん: nn or n'. Empty plus Enter: I don't know.",
   "conjugation.run.check": "Check",
+  "conjugation.run.hint": "Show pattern",
   "conjugation.run.next": "Next",
   "conjugation.run.finish": "Finish",
   "conjugation.abortDialog.title": "End this drill?",

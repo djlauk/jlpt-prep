@@ -159,6 +159,7 @@ You see a verb, its meaning, and a form. Type the conjugated form:
 - **Romaji** turn into kana as you type: `tabenai` becomes `たべない`. For ん type `nn` or `n'`. A Japanese input method works too.
 - `Enter` checks, `Enter` again continues. `Enter` on an empty field means **I don't know**.
 - `Esc` ends the drill: **Evaluate** saves your answers so far, **Discard** throws the drill away.
+- Stuck? **Show pattern** reveals the ending (for example `〜させられる`). Your progress file notes that you used it.
 
 The answer shows every accepted form, with the ending highlighted, and a note for irregular verbs (する, 来る, 行く, and a few more). Typed the casual potential without ら (`たべれる`)? It counts as wrong, with a hint: the exam expects `たべられる`.
 

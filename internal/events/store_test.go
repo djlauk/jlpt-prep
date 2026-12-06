@@ -74,6 +74,7 @@ func TestValidate(t *testing.T) {
 		{"ordering chosen short", func(e *Event) { e.Format = "ordering"; e.Chosen = []int{1, 2} }, false},
 		{"form outside conjugation", func(e *Event) { e.Form = &form }, false},
 		{"typed outside conjugation", func(e *Event) { e.Typed = &typed }, false},
+		{"hint outside conjugation", func(e *Event) { e.Hint = true }, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -111,6 +112,8 @@ func TestValidateConjugation(t *testing.T) {
 		{"feedback end", func(e *Event) { e.Feedback = "end" }, true},
 		{"unknown", func(e *Event) { e.Result = ResultUnknown; e.Typed = nil }, true},
 		{"unanswered", func(e *Event) { e.Result = ResultUnanswered; e.Typed = nil }, true},
+		{"hint", func(e *Event) { e.Hint = true }, true},
+		{"hint and unknown", func(e *Event) { e.Hint = true; e.Result = ResultUnknown; e.Typed = nil }, true},
 		{"unknown with typed", func(e *Event) { e.Result = ResultUnknown }, false},
 		{"wrong without typed", func(e *Event) { e.Typed = nil }, false},
 		{"empty typed", func(e *Event) { e.Typed = &empty }, false},

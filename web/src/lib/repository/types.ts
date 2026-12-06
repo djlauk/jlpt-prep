@@ -290,6 +290,8 @@ export interface ConjugationEvent {
   form: FormKey;
   /** The normalized input; missing for unknown and unanswered. */
   typed?: string;
+  /** Present (true) when the form's pattern was shown before answering. */
+  hint?: true;
 }
 
 /** Any line of events.jsonl. */

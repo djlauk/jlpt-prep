@@ -50,6 +50,8 @@ export class Drill {
   answers = $state<(DrillAnswer | null)[]>([]);
   /** Set when the session ended; open items count as unanswered. */
   finished = $state(false);
+  /** Per item: the form's pattern was shown before answering. */
+  hinted = $state<boolean[]>([]);
 
   readonly #now: () => number;
   #shownAt: number;
@@ -60,6 +62,7 @@ export class Drill {
     this.feedback = o.feedback;
     this.entries = o.items.map((it) => ({ ...it, conjugation: conjugate(it.verb, it.form) }));
     this.answers = this.entries.map(() => null);
+    this.hinted = this.entries.map(() => false);
     this.#now = o.now ?? Date.now;
     this.#shownAt = this.#now();
   }
@@ -70,6 +73,17 @@ export class Drill {
 
   get currentAnswer(): DrillAnswer | null {
     return this.answers[this.index] ?? null;
+  }
+
+  /** True if the shown item's pattern is visible before answering. */
+  get currentHinted(): boolean {
+    return this.hinted[this.index] ?? false;
+  }
+
+  /** Shows the pattern of the shown item; recorded in its event. Only before answering. */
+  showHint() {
+    if (!this.current || this.finished || this.currentAnswer) return;
+    this.hinted[this.index] = true;
   }
 
   /** True once every item has an answer. */
@@ -143,6 +157,7 @@ export class Drill {
         form: e.form,
       };
       if (a?.typed) ev.typed = a.typed;
+      if (this.hinted[i]) ev.hint = true;
       return ev;
     });
   }

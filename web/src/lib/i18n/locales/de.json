@@ -516,6 +516,7 @@
   "conjugation.run.answer": "Deine Antwort",
   "conjugation.run.inputHint": "Romaji werden beim Tippen zu Kana. ん: nn oder n'. Leer plus Enter: Weiß ich nicht.",
   "conjugation.run.check": "Prüfen",
+  "conjugation.run.hint": "Muster zeigen",
   "conjugation.run.next": "Weiter",
   "conjugation.run.finish": "Fertig",
   "conjugation.abortDialog.title": "Übung beenden?",

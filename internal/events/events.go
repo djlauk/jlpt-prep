@@ -32,7 +32,7 @@ const (
 var Results = []string{ResultCorrect, ResultWrong, ResultUnknown, ResultUnanswered}
 
 // ModeConjugation is the conjugation drill. Its events use a verb ID as
-// question and carry Form and Typed instead of Chosen and Order.
+// question and carry Form, Typed, and Hint instead of Chosen and Order.
 const ModeConjugation = "conjugation"
 
 // Section and format of conjugation events.
@@ -73,6 +73,9 @@ type Event struct {
 	// Typed is the normalized input (conjugation only); nil for unknown and
 	// unanswered.
 	Typed *string `json:"typed,omitempty"`
+	// Hint is true when the form's pattern was shown before answering
+	// (conjugation only).
+	Hint bool `json:"hint,omitempty"`
 }
 
 // Validate checks one event. It does not check the answer against the
@@ -127,8 +130,8 @@ func (e *Event) Validate() error {
 	if !isPermutation(e.Order) {
 		bad("order must list 1..n once each")
 	}
-	if e.Form != nil || e.Typed != nil {
-		bad("form and typed are only for mode %s", ModeConjugation)
+	if e.Form != nil || e.Typed != nil || e.Hint {
+		bad("form, typed, and hint are only for mode %s", ModeConjugation)
 	}
 	errs = append(errs, e.validateChosen())
 	return errors.Join(errs...)
