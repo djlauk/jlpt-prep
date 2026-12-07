@@ -147,25 +147,30 @@ Everything works without a mouse, in sprints and exams. Shortcuts are shown on t
 
 ## Conjugation
 
-Drill verb forms by typing them. Open **Conjugation** in the top menu.
+Drill verb and adjective forms by typing them. Open **Conjugation** in the top menu.
 
-1. Pick the **verbs** by level (N5 to N1) and the **forms**. N5 forms: polite, negative, past, て-form, and more. N4 adds potential, volitional, imperative, conditionals, passive, causative, and others.
-2. Set the number of **items** and the **feedback**: after each item, or at the end.
-3. Press **Start drill**.
+1. Under **Verbs**, pick the levels (N5 to N1) and the forms. N5 forms: polite, negative, past, て-form, and more. N4 adds potential, volitional, imperative, conditionals, passive, causative, and others.
+2. Under **Adjectives**, do the same for い- and な-adjectives: polite, negative, past, て-form, adverb, and more; N4 adds conditionals, 〜そう, 〜すぎる, and 〜さ. Adjectives are off until you tick a form. Want adjectives only? Untick all verb forms.
+3. Set the number of **items** and the **feedback**: after each item, or at the end.
+4. Press **Start drill**.
 
-You see a verb, its meaning, and a form. Type the conjugated form:
+You see a verb or adjective, its meaning, and a form. Type the conjugated form:
 
 - **Kana or kanji**, as you like: `たべない` and `食べない` both count. Mixed spellings like `食たべない` don't.
+- For な-adjectives, `じゃ` and `では` both count (`しずかじゃない`, `しずかではない`), and so do `〜ないです` and `〜ありません`.
 - **Romaji** turn into kana as you type: `tabenai` becomes `たべない`. For ん type `nn` or `n'`. A Japanese input method works too.
 - `Enter` checks, `Enter` again continues. `Enter` on an empty field means **I don't know**.
 - `Esc` ends the drill: **Evaluate** saves your answers so far, **Discard** throws the drill away.
 - Stuck? **Show pattern** reveals the ending (for example `〜させられる`). Your progress file notes that you used it.
 
-The answer shows every accepted form, with the ending highlighted, and a note for irregular verbs (する, 来る, 行く, and a few more). Typed the casual potential without ら (`たべれる`)? It counts as wrong, with a hint: the exam expects `たべられる`.
+The answer shows every accepted form, with the ending highlighted, and a note for irregular words (する, 来る, 行く, いい, and a few more). Close misses count as wrong, with a hint:
 
-Pairs of verb and form you've practised least come first. Your setup is remembered for next time.
+- The casual potential without ら (`たべれる`): the exam expects `たべられる`.
+- `たかいでした`: an い-adjective takes です only in the present; the past is `たかかったです`.
 
-Verbs come from YAML files in `data/verbs/`. A small sample list ships with the app. Your own lists: see the [verb list format](verb-format.md). Changed a file? Click **Reload** on **Question sets**.
+Pairs of word and form you've practised least come first. Your setup is remembered for next time.
+
+Verbs come from YAML files in `data/verbs/`, adjectives from `data/adjectives/`. A small sample list of each ships with the app. Your own lists: see the [verb list format](verb-format.md) and the [adjective list format](adjective-format.md). Changed a file? Click **Reload** on **Question sets**.
 
 ## Mini exam
 
@@ -226,7 +231,7 @@ Open **Progress** in the top menu.
 
 Answers to questions you deleted still count for their section. The page says how many there are.
 
-Conjugation drills have their own block on **Progress** and don't count for any section: the value over your last answers, each form, your weakest forms, and **Verbs to practise** with the forms you missed last time.
+Conjugation drills have their own block on **Progress** and don't count for any section: the value over your last answers, each form (verbs and adjectives in separate tables), your weakest forms, and **Words to practise** with the forms you missed last time.
 
 ### Your answers file
 

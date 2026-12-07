@@ -1,6 +1,6 @@
 # Milestone 9: Adjective conjugation drill
 
-**Status:** in progress
+**Status:** done (2026-12-07)
 
 Prerequisite: milestone 8 done. Read `docs/SPEC.md` sections 6, 10, 12, and `docs/milestones/08-verb-conjugation.md`.
 
@@ -39,7 +39,7 @@ Branch: `m9-adjective-conjugation`.
 - **D7: Progress.** One Conjugation block. The forms table splits into verbs and adjectives; **Verbs to practise** becomes **Words to practise**, covering both.
 - **D8: Content.** Generated adjective lists for N5 to N1 in `data/adjectives/` as user data (gitignored), not part of the milestone commits.
 
-## SPEC changes (to apply)
+## SPEC changes (applied)
 
 - §6 data directory: `adjectives/`.
 - §10 conjugation drill: adjectives; verb negative て-form.
@@ -55,15 +55,22 @@ Branch: `m9-adjective-conjugation`.
 
 ## Acceptance criteria
 
-- [ ] Adjective lists load from `data/adjectives/`; errors show with file, line, and reason; **Reload** picks up changes.
-- [ ] Every form in D3 is correct for both classes and every exception in D2 (table tests); verbs have the negative て-form.
-- [ ] Accepted answers and the 〜いでした hint as in D4.
-- [ ] The setup offers verbs and adjectives; adjectives are off by default; a drill can mix both.
-- [ ] A drill with adjectives runs completely by keyboard.
-- [ ] Events are written as in D6; the Progress page covers adjectives.
-- [ ] UI texts in English and German.
-- [ ] `go tool task check` passes; docs updated.
+- [x] Adjective lists load from `data/adjectives/`; errors show with file, line, and reason; **Reload** picks up changes.
+- [x] Every form in D3 is correct for both classes and every exception in D2 (table tests); verbs have the negative て-form.
+- [x] Accepted answers and the 〜いでした hint as in D4.
+- [x] The setup offers verbs and adjectives; adjectives are off by default; a drill can mix both.
+- [x] A drill with adjectives runs completely by keyboard.
+- [x] Events are written as in D6; the Progress page covers adjectives.
+- [x] UI texts in English and German.
+- [x] `go tool task check` passes; docs updated.
 
 ## Assumptions
 
-(Filled in during the milestone.)
+- いい: polite stays いいです; すぎる gives よすぎる (not よさすぎる), そう gives よさそう. 良[い]い is read like いい; 良[よ]い is regular.
+- な-adjective ば conditional: なら and ならば only (not であれば).
+- Form patterns show both classes, like the verb patterns: 〜くない・〜じゃない.
+- Verb form names tell the two negative て-forms apart: "Negative て-form (“without”)" for ないで, "(“not … and”)" for なくて.
+- Setup: a kind without lists is hidden (its stored setup is kept). A kind with forms but no levels is stored without forms, so the settings stay valid.
+- Settings: levels and forms of a kind may be empty now. A file that ends up with no forms at all, or forms without levels, falls back to the standard conjugation setup. The settings tests changed accordingly.
+- Progress: adjective forms are marked "(adjective)" among the weakest forms, since verbs have forms of the same name.
+- The sample list has 17 adjectives: both classes, いい, かっこいい, ない, 同じ, and な-adjectives ending in い.

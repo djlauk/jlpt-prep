@@ -2,7 +2,7 @@
 
 Local web app for JLPT preparation. N4 first; the architecture supports N5 to N1. Runs on your own computer, fully offline.
 
-Status: milestone 8 (verb conjugation drill) done.
+Status: milestone 9 (adjective conjugation drill) done.
 
 ## Quick start
 

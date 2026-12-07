@@ -364,7 +364,7 @@ Changes sets and media (`internal/editor`). Server mode only.
 | `typed` | Conjugation only: the normalized answer, for `correct` and `wrong`. |
 | `hint` | Conjugation only: `true` when the form's pattern was shown before answering; left out otherwise. |
 
-**Conjugation events:** `question` is the verb ID, `set` the verb list file, `section` `conjugation`, `format` `typed`, `group`, `chosen`, and `order` `null`. Other modes reject `form`, `typed`, and `hint`.
+**Conjugation events:** `question` is the verb or adjective ID, `set` its list file, `form` a verb form key or an `adj_` adjective form key, `section` `conjugation`, `format` `typed`, `group`, `chosen`, and `order` `null`. Other modes reject `form`, `typed`, and `hint`.
 
 - **Append-only.** `Append` validates the whole batch, then writes it in one call with `fsync`. If the file doesn't end in `\n` (crash mid-write), it writes one first. The file is never rewritten.
 - **Read** skips blank lines silently and reports corrupt ones (invalid JSON, unknown fields, failed validation) with line number. A UTF-8 BOM and CRLF line ends are tolerated.
