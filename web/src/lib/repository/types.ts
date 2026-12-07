@@ -32,16 +32,22 @@ export interface Settings {
 }
 
 /**
- * Conjugation drill setup. Empty forms leave that kind out, but not both;
- * a kind with forms needs at least one level.
+ * Setup of one kind of word. A disabled kind keeps its levels and forms, so
+ * switching it back on restores them.
+ */
+export interface ConjugationKindSetup<K extends string> {
+  enabled: boolean;
+  levels: string[];
+  forms: K[];
+}
+
+/**
+ * Conjugation drill setup. At least one kind is enabled; an enabled kind has
+ * a level and a form.
  */
 export interface ConjugationSetup {
-  /** Verb levels. */
-  levels: string[];
-  /** Verb forms. */
-  forms: VerbFormKey[];
-  adjectiveLevels: string[];
-  adjectiveForms: AdjectiveFormKey[];
+  verbs: ConjugationKindSetup<VerbFormKey>;
+  adjectives: ConjugationKindSetup<AdjectiveFormKey>;
   count: number;
   feedback: FeedbackMode;
 }

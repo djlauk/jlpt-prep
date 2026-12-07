@@ -109,10 +109,8 @@ const custom: Settings = {
   miniExam: { order: ['listening', 'reading', 'grammar', 'vocabulary'], vocabulary: 5, grammar: 0, reading: 2, listening: 1 },
   audioPlays: 3,
   conjugation: {
-    levels: ['N4', 'N3'],
-    forms: ['te', 'causative_passive'],
-    adjectiveLevels: ['N5'],
-    adjectiveForms: ['adj_sou'],
+    verbs: { enabled: true, levels: ['N4', 'N3'], forms: ['te', 'causative_passive'] },
+    adjectives: { enabled: false, levels: ['N5'], forms: ['adj_sou'] },
     count: 30,
     feedback: 'end',
   },
@@ -241,21 +239,29 @@ describe('LocalSettingsStore', () => {
   });
 
   it('checks the conjugation setup', () => {
-    const ok = { levels: ['N4'], forms: ['te'], adjectiveLevels: ['N5'], adjectiveForms: [], count: 5, feedback: 'end' };
+    const verbs = { enabled: true, levels: ['N4'], forms: ['te'] };
+    const adjectives = { enabled: false, levels: [], forms: [] };
+    const ok = { verbs, adjectives, count: 5, feedback: 'end' };
     expect(isConjugationSetup(ok)).toBe(true);
-    // Adjectives only, verbs only, both.
-    expect(isConjugationSetup({ ...ok, levels: [], forms: [], adjectiveForms: ['adj_te'] })).toBe(true);
-    expect(isConjugationSetup({ ...ok, adjectiveForms: ['adj_te', 'adj_sa'] })).toBe(true);
+    // Adjectives only (verbs disabled, keeping or lacking their setup), both.
+    const adjOn = { enabled: true, levels: ['N5'], forms: ['adj_te', 'adj_sa'] };
+    expect(isConjugationSetup({ ...ok, verbs: { ...verbs, enabled: false }, adjectives: adjOn })).toBe(true);
+    expect(isConjugationSetup({ ...ok, verbs: { enabled: false, levels: [], forms: [] }, adjectives: adjOn })).toBe(true);
+    expect(isConjugationSetup({ ...ok, adjectives: adjOn })).toBe(true);
     for (const bad of [
-      { ...ok, levels: [] },
-      { ...ok, levels: ['N6'] },
-      { ...ok, levels: ['N4', 'N4'] },
-      { ...ok, forms: ['future'] },
-      { ...ok, forms: [] },
-      { ...ok, forms: ['adj_te'] },
-      { ...ok, adjectiveForms: ['te'] },
-      { ...ok, adjectiveLevels: [], adjectiveForms: ['adj_te'] },
-      { ...ok, adjectiveForms: undefined },
+      { ...ok, verbs: { ...verbs, levels: [] } },
+      { ...ok, verbs: { ...verbs, levels: ['N6'] } },
+      { ...ok, verbs: { ...verbs, levels: ['N4', 'N4'] } },
+      { ...ok, verbs: { ...verbs, forms: ['future'] } },
+      { ...ok, verbs: { ...verbs, forms: [] } },
+      { ...ok, verbs: { ...verbs, forms: ['adj_te'] } },
+      { ...ok, verbs: { ...verbs, enabled: 'yes' } },
+      { ...ok, verbs: { ...verbs, enabled: false } },
+      { ...ok, adjectives: { ...adjectives, forms: ['te'] } },
+      { ...ok, adjectives: { ...adjOn, levels: [] } },
+      { ...ok, adjectives: undefined },
+      // Milestone 9 shape.
+      { levels: ['N4'], forms: ['te'], adjectiveLevels: ['N5'], adjectiveForms: [], count: 5, feedback: 'end' },
       { ...ok, count: 0 },
       { ...ok, count: 51 },
       { ...ok, feedback: 'later' },

@@ -70,18 +70,22 @@ func TestParseProblems(t *testing.T) {
 		{"exam order not a list", "mini_exam:\n  order: grammar\n", "mini_exam.order must", 2},
 		{"exam all zero", "mini_exam:\n  vocabulary: 0\n  grammar: 0\n  reading: 0\n  listening: 0\n", "at least one question", 1},
 		{"conj not a mapping", "conjugation: 8\n", "conjugation must be a mapping", 1},
-		{"conj unknown field", "conjugation:\n  verbs: 3\n", `unknown field "verbs" in conjugation`, 2},
+		{"conj old flat key", "conjugation:\n  levels: [N5]\n", `unknown field "levels" in conjugation`, 2},
 		{"conj duplicate", "conjugation:\n  count: 3\n  count: 4\n", `duplicate field "count" in conjugation`, 3},
-		{"conj levels empty", "conjugation:\n  levels: []\n", "conjugation.levels must", 2},
-		{"conj level unknown", "conjugation:\n  levels: [N6]\n", "conjugation.levels must", 2},
-		{"conj forms dup", "conjugation:\n  forms: [te, te]\n", "conjugation.forms must", 2},
-		{"conj forms not a list", "conjugation:\n  forms: te\n", "conjugation.forms must", 2},
+		{"conj kind not a mapping", "conjugation:\n  verbs: 3\n", "conjugation.verbs must be a mapping", 2},
+		{"conj kind unknown field", "conjugation:\n  verbs:\n    kanji: 1\n", `unknown field "kanji" in conjugation.verbs`, 3},
+		{"conj kind duplicate", "conjugation:\n  verbs:\n    enabled: true\n    enabled: false\n", `duplicate field "enabled" in conjugation.verbs`, 4},
+		{"conj enabled not a bool", "conjugation:\n  verbs:\n    enabled: 1\n", "conjugation.verbs.enabled must", 3},
+		{"conj level unknown", "conjugation:\n  verbs:\n    levels: [N6]\n", "conjugation.verbs.levels must", 3},
+		{"conj forms dup", "conjugation:\n  verbs:\n    forms: [te, te]\n", "conjugation.verbs.forms must", 3},
+		{"conj forms not a list", "conjugation:\n  verbs:\n    forms: te\n", "conjugation.verbs.forms must", 3},
 		{"conj count big", "conjugation:\n  count: 51\n", "conjugation.count must", 2},
 		{"conj feedback", "conjugation:\n  feedback: later\n", "conjugation.feedback must", 2},
-		{"conj adj form unknown", "conjugation:\n  adjective_forms: [te]\n", "conjugation.adjective_forms must", 2},
-		{"conj adj levels dup", "conjugation:\n  adjective_levels: [N5, N5]\n", "conjugation.adjective_levels must", 2},
-		{"conj no forms", "conjugation:\n  forms: []\n", "needs verb forms or adjective forms", 2},
-		{"conj adj without levels", "conjugation:\n  adjective_levels: []\n  adjective_forms: [adj_te]\n", "conjugation.adjective_levels must", 2},
+		{"conj adj form unknown", "conjugation:\n  adjectives:\n    forms: [te]\n", "conjugation.adjectives.forms must", 3},
+		{"conj adj levels dup", "conjugation:\n  adjectives:\n    levels: [N5, N5]\n", "conjugation.adjectives.levels must", 3},
+		{"conj nothing enabled", "conjugation:\n  verbs:\n    enabled: false\n", "needs verbs or adjectives enabled", 2},
+		{"conj enabled without levels", "conjugation:\n  verbs:\n    levels: []\n", "conjugation.verbs is enabled", 2},
+		{"conj adj enabled without forms", "conjugation:\n  adjectives:\n    enabled: true\n    forms: []\n", "conjugation.adjectives is enabled", 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -130,12 +134,12 @@ func TestParseMiniExamKeepsValidSubfields(t *testing.T) {
 }
 
 func TestParseConjugationKeepsValidSubfields(t *testing.T) {
-	s, problems := Parse([]byte("conjugation:\n  levels: [N4, N3]\n  forms: [nope]\n  count: 30\n"))
+	s, problems := Parse([]byte("conjugation:\n  verbs:\n    levels: [N4, N3]\n    forms: [nope]\n  count: 30\n"))
 	if len(problems) != 1 {
 		t.Fatalf("problems = %v", problems)
 	}
 	want := StandardConjugation()
-	want.Levels, want.Count = []string{"N4", "N3"}, 30
+	want.Verbs.Levels, want.Count = []string{"N4", "N3"}, 30
 	if !reflect.DeepEqual(s.Conjugation, want) {
 		t.Fatalf("got %+v, want %+v", s.Conjugation, want)
 	}
@@ -159,31 +163,47 @@ func TestEncodeParseRoundTrip(t *testing.T) {
 		},
 		AudioPlays: 9,
 		Conjugation: Conjugation{
-			Levels: []string{"N3", "N5"}, Forms: []string{"causative_passive", "te"},
-			AdjectiveLevels: []string{"N4"}, AdjectiveForms: []string{"adj_sou", "adj_te"}, Count: 50, Feedback: "end",
+			Verbs:      ConjugationKind{Enabled: true, Levels: []string{"N3", "N5"}, Forms: []string{"causative_passive", "te"}},
+			Adjectives: ConjugationKind{Enabled: true, Levels: []string{"N4"}, Forms: []string{"adj_sou", "adj_te"}},
+			Count:      50, Feedback: "end",
 		},
 	}
 	got, problems := Parse(Encode(want))
 	if len(problems) != 0 || !reflect.DeepEqual(got, want) {
 		t.Fatalf("round trip = %+v %v, want %+v", got, problems, want)
 	}
-	// Adjectives only: verb forms and levels may be empty.
-	want.Conjugation.Levels, want.Conjugation.Forms = []string{}, []string{}
+	// A disabled kind may have empty levels and forms.
+	want.Conjugation.Verbs = ConjugationKind{Enabled: false, Levels: []string{}, Forms: []string{}}
 	got, problems = Parse(Encode(want))
 	if len(problems) != 0 || !reflect.DeepEqual(got, want) {
 		t.Fatalf("adjectives only = %+v %v, want %+v", got, problems, want)
 	}
 }
 
-// Settings files from before adjectives keep their verb setup; adjectives are off.
-func TestParseConjugationWithoutAdjectives(t *testing.T) {
-	s, problems := Parse([]byte("conjugation:\n  levels: [N4]\n  forms: [te]\n  count: 5\n  feedback: end\n"))
+// A disabled kind keeps its levels and forms; missing fields of a kind keep
+// their standard values.
+func TestParseConjugationDisabledKindKeepsSetup(t *testing.T) {
+	s, problems := Parse([]byte("conjugation:\n  verbs:\n    enabled: false\n    levels: [N4]\n    forms: [te]\n  adjectives:\n    enabled: true\n"))
 	if len(problems) != 0 {
 		t.Fatalf("problems = %v", problems)
 	}
-	want := Conjugation{Levels: []string{"N4"}, Forms: []string{"te"}, AdjectiveLevels: []string{"N5"}, AdjectiveForms: []string{}, Count: 5, Feedback: "end"}
+	want := StandardConjugation()
+	want.Verbs = ConjugationKind{Enabled: false, Levels: []string{"N4"}, Forms: []string{"te"}}
+	want.Adjectives.Enabled = true
 	if !reflect.DeepEqual(s.Conjugation, want) {
 		t.Fatalf("got %+v, want %+v", s.Conjugation, want)
+	}
+}
+
+// Settings files from milestone 9 (flat keys) report problems and use the
+// standard setup.
+func TestParseConjugationOldFlatKeys(t *testing.T) {
+	s, problems := Parse([]byte("conjugation:\n  levels: [N4]\n  forms: [te]\n  adjective_levels: [N5]\n  adjective_forms: []\n"))
+	if len(problems) != 4 {
+		t.Fatalf("problems = %v, want 4", problems)
+	}
+	if !reflect.DeepEqual(s.Conjugation, StandardConjugation()) {
+		t.Fatalf("got %+v, want the standard setup", s.Conjugation)
 	}
 }
 
@@ -209,17 +229,19 @@ func TestValidate(t *testing.T) {
 		"exam all zero": func(s *Settings) {
 			s.MiniExam.Vocabulary, s.MiniExam.Grammar, s.MiniExam.Reading, s.MiniExam.Listening = 0, 0, 0, 0
 		},
-		"conj no levels":    func(s *Settings) { s.Conjugation.Levels = nil },
-		"conj bad level":    func(s *Settings) { s.Conjugation.Levels = []string{"N6"} },
-		"conj dup level":    func(s *Settings) { s.Conjugation.Levels = []string{"N5", "N5"} },
-		"conj no forms":     func(s *Settings) { s.Conjugation.Forms = []string{} },
-		"conj bad form":     func(s *Settings) { s.Conjugation.Forms = []string{"future"} },
+		"conj no levels":    func(s *Settings) { s.Conjugation.Verbs.Levels = nil },
+		"conj bad level":    func(s *Settings) { s.Conjugation.Verbs.Levels = []string{"N6"} },
+		"conj dup level":    func(s *Settings) { s.Conjugation.Verbs.Levels = []string{"N5", "N5"} },
+		"conj no forms":     func(s *Settings) { s.Conjugation.Verbs.Forms = []string{} },
+		"conj bad form":     func(s *Settings) { s.Conjugation.Verbs.Forms = []string{"future"} },
 		"conj count zero":   func(s *Settings) { s.Conjugation.Count = 0 },
 		"conj count big":    func(s *Settings) { s.Conjugation.Count = 51 },
 		"conj bad feedback": func(s *Settings) { s.Conjugation.Feedback = "never" },
-		"conj adj bad form": func(s *Settings) { s.Conjugation.AdjectiveForms = []string{"te"} },
+		"conj none enabled": func(s *Settings) { s.Conjugation.Verbs.Enabled = false },
+		// Disabled kinds still need known values.
+		"conj adj bad form": func(s *Settings) { s.Conjugation.Adjectives.Forms = []string{"te"} },
 		"conj adj no level": func(s *Settings) {
-			s.Conjugation.AdjectiveLevels, s.Conjugation.AdjectiveForms = []string{}, []string{"adj_te"}
+			s.Conjugation.Adjectives.Enabled, s.Conjugation.Adjectives.Levels = true, []string{}
 		},
 	} {
 		s := Defaults()
@@ -227,6 +249,13 @@ func TestValidate(t *testing.T) {
 		if err := s.Validate(); err == nil {
 			t.Errorf("%s: want error", name)
 		}
+	}
+
+	s := Defaults()
+	s.Conjugation.Verbs = ConjugationKind{Enabled: false, Levels: []string{}, Forms: []string{}}
+	s.Conjugation.Adjectives.Enabled = true
+	if err := s.Validate(); err != nil {
+		t.Errorf("disabled kind without levels and forms: %v", err)
 	}
 }
 

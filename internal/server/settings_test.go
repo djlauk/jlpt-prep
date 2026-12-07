@@ -42,7 +42,10 @@ const validMiniExamJSON = `{"order":["listening","reading","grammar","vocabulary
 
 const validSettingsJSON = `{"language":"de","theme":"dark","furigana":false,"sprintCount":20,"statsWindow":50,` +
 	`"miniExam":` + validMiniExamJSON + `,"audioPlays":3,` +
-	`"conjugation":{"levels":["N4"],"forms":["te","potential"],"adjectiveLevels":["N5"],"adjectiveForms":["adj_te"],"count":15,"feedback":"end"}}`
+	`"conjugation":` + validConjugationJSON + `}`
+
+const validConjugationJSON = `{"verbs":{"enabled":true,"levels":["N4"],"forms":["te","potential"]},` +
+	`"adjectives":{"enabled":false,"levels":["N5"],"forms":["adj_te"]},"count":15,"feedback":"end"}`
 
 func TestSettingsGetDefaults(t *testing.T) {
 	srv, _ := newSettingsServer(t)
@@ -70,8 +73,9 @@ func TestSettingsPutThenGet(t *testing.T) {
 		},
 		AudioPlays: 3,
 		Conjugation: settings.Conjugation{
-			Levels: []string{"N4"}, Forms: []string{"te", "potential"},
-			AdjectiveLevels: []string{"N5"}, AdjectiveForms: []string{"adj_te"}, Count: 15, Feedback: "end",
+			Verbs:      settings.ConjugationKind{Enabled: true, Levels: []string{"N4"}, Forms: []string{"te", "potential"}},
+			Adjectives: settings.ConjugationKind{Enabled: false, Levels: []string{"N5"}, Forms: []string{"adj_te"}},
+			Count:      15, Feedback: "end",
 		},
 	}
 	if st := decodeState(t, rec); !st.Exists || !reflect.DeepEqual(st.Settings, want) {
@@ -99,13 +103,17 @@ func TestSettingsPutRejects(t *testing.T) {
 	for name, body := range map[string]string{
 		"invalid JSON":         `{"language":`,
 		"unknown field":        change(`"audioPlays":3,`, `"audioPlays":3,"color":"red",`),
-		"missing conjugation":  change(`,"conjugation":{"levels":["N4"],"forms":["te","potential"],"adjectiveLevels":["N5"],"adjectiveForms":["adj_te"],"count":15,"feedback":"end"}`, ``),
+		"missing conjugation":  change(`,"conjugation":`+validConjugationJSON, ``),
+		"old flat conjugation": change(validConjugationJSON, `{"levels":["N4"],"forms":["te"],"adjectiveLevels":["N5"],"adjectiveForms":[],"count":15,"feedback":"end"}`),
 		"missing conj count":   change(`,"count":15`, ``),
-		"missing adj forms":    change(`,"adjectiveForms":["adj_te"]`, ``),
+		"missing adjectives":   change(`"adjectives":{"enabled":false,"levels":["N5"],"forms":["adj_te"]},`, ``),
+		"missing adj forms":    change(`,"forms":["adj_te"]`, ``),
+		"missing enabled":      change(`"enabled":true,`, ``),
+		"enabled not a bool":   change(`"enabled":true`, `"enabled":"yes"`),
 		"bad conj form":        change(`"potential"`, `"future"`),
 		"verb form for adj":    change(`["adj_te"]`, `["te"]`),
 		"empty conj levels":    change(`["N4"]`, `[]`),
-		"no forms at all":      change(`["te","potential"],"adjectiveLevels":["N5"],"adjectiveForms":["adj_te"]`, `[],"adjectiveLevels":["N5"],"adjectiveForms":[]`),
+		"nothing enabled":      change(`"enabled":true`, `"enabled":false`),
 		"missing field":        `{"language":"de","theme":"dark","furigana":false}`,
 		"missing audio plays":  change(`,"audioPlays":3`, ``),
 		"missing exam count":   change(`"reading":0,`, ``),

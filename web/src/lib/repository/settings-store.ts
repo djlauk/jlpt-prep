@@ -1,7 +1,7 @@
 import { DEFAULT_LOCALE, isLocale } from '../i18n/i18n.svelte';
 import { DEFAULT_THEME, isThemePreference } from '../theme/theme';
-import { VERB_FORMS, isAdjectiveFormKey, isVerbFormKey } from '../conjugation/forms';
-import { SECTIONS, type ConjugationSetup, type MiniExamSetup, type Section, type Settings } from './types';
+import { ADJECTIVE_FORMS, VERB_FORMS, isAdjectiveFormKey, isVerbFormKey } from '../conjugation/forms';
+import { SECTIONS, type ConjugationKindSetup, type ConjugationSetup, type MiniExamSetup, type Section, type Settings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
 
@@ -26,13 +26,11 @@ export const CONJUGATION_COUNT_MAX = 50;
 
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
-/** N5 verbs in the N5 forms; adjectives off. */
+/** N5 verbs in the N5 forms; adjectives off, with the N5 forms ready for switching on. */
 export function standardConjugation(): ConjugationSetup {
   return {
-    levels: ['N5'],
-    forms: VERB_FORMS.filter((f) => f.level === 'N5').map((f) => f.key),
-    adjectiveLevels: ['N5'],
-    adjectiveForms: [],
+    verbs: { enabled: true, levels: ['N5'], forms: VERB_FORMS.filter((f) => f.level === 'N5').map((f) => f.key) },
+    adjectives: { enabled: false, levels: ['N5'], forms: ADJECTIVE_FORMS.filter((f) => f.level === 'N5').map((f) => f.key) },
     count: 20,
     feedback: 'immediate',
   };
@@ -65,24 +63,22 @@ function isKnown<T extends string>(v: unknown, allowed: (s: string) => s is T): 
 
 const isLevel = (s: string): s is string => LEVELS.includes(s);
 
+/** A kind's setup with known values; an enabled kind has a level and a form. */
+function isKindSetup<K extends string>(v: unknown, isForm: (s: string) => s is K): v is ConjugationKindSetup<K> {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Record<string, unknown>;
+  if (typeof o['enabled'] !== 'boolean' || !isKnown(o['levels'], isLevel) || !isKnown(o['forms'], isForm)) return false;
+  return !o['enabled'] || (o['levels'].length > 0 && o['forms'].length > 0);
+}
+
 /** Mirrors Conjugation.Validate in internal/settings. */
 export function isConjugationSetup(v: unknown): v is ConjugationSetup {
   if (typeof v !== 'object' || v === null) return false;
   const o = v as Record<string, unknown>;
-  if (
-    !isKnown(o['levels'], isLevel) ||
-    !isKnown(o['forms'], isVerbFormKey) ||
-    !isKnown(o['adjectiveLevels'], isLevel) ||
-    !isKnown(o['adjectiveForms'], isAdjectiveFormKey)
-  ) {
-    return false;
-  }
-  const verbs = o['forms'].length > 0;
-  const adjectives = o['adjectiveForms'].length > 0;
   return (
-    (verbs || adjectives) &&
-    (!verbs || o['levels'].length > 0) &&
-    (!adjectives || o['adjectiveLevels'].length > 0) &&
+    isKindSetup(o['verbs'], isVerbFormKey) &&
+    isKindSetup(o['adjectives'], isAdjectiveFormKey) &&
+    (o['verbs'].enabled || o['adjectives'].enabled) &&
     isConjugationCount(o['count']) &&
     (o['feedback'] === 'immediate' || o['feedback'] === 'end')
   );

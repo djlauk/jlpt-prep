@@ -34,10 +34,10 @@
   // Preset: the last started drill, from settings.yaml.
   // svelte-ignore state_referenced_locally
   const last = settings.conjugation;
-  let levels = $state<string[]>([...last.levels]);
-  let forms = $state<VerbFormKey[]>([...last.forms]);
-  let adjectiveLevels = $state<string[]>([...last.adjectiveLevels]);
-  let adjectiveForms = $state<AdjectiveFormKey[]>([...last.adjectiveForms]);
+  let levels = $state<string[]>([...last.verbs.levels]);
+  let forms = $state<VerbFormKey[]>(last.verbs.enabled ? [...last.verbs.forms] : []);
+  let adjectiveLevels = $state<string[]>([...last.adjectives.levels]);
+  let adjectiveForms = $state<AdjectiveFormKey[]>(last.adjectives.enabled ? [...last.adjectives.forms] : []);
   let count = $state<number>(last.count);
   let feedback = $state(last.feedback);
 
@@ -85,13 +85,10 @@
     e.preventDefault();
     if (load.kind !== 'ready' || !canStart) return;
     const ordered = (ls: string[]) => LEVELS.filter((l) => ls.includes(l));
-    // A kind without levels drills nothing: store it without forms, so the
-    // setup stays valid (settings need levels for a kind with forms).
+    const kind = <K extends string>(ls: string[], fs: K[]) => ({ enabled: ls.length > 0 && fs.length > 0, levels: ordered(ls), forms: [...fs] });
     const setup: ConjugationSetup = {
-      levels: ordered(levels),
-      forms: levels.length > 0 ? [...forms] : [],
-      adjectiveLevels: ordered(adjectiveLevels),
-      adjectiveForms: adjectiveLevels.length > 0 ? [...adjectiveForms] : [],
+      verbs: kind(levels, forms),
+      adjectives: kind(adjectiveLevels, adjectiveForms),
       count,
       feedback,
     };
