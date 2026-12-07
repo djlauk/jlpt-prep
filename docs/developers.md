@@ -340,6 +340,7 @@ Changes sets and media (`internal/editor`). Server mode only.
 - `word.ts`: `DrillWord`, one shape for a verb or an adjective (`kind`, `id`, `text`, `class`, …); `conjugateWord` picks the rules by kind. Selection, run, and result use only this.
 - Selection (`select.ts`): pairs of word and form, verbs and adjectives each with their own levels and forms, least seen first, shuffled. Seen = any conjugation event for the pair other than `unanswered`. "Before a noun" is never paired with an い-adjective.
 - `Drill` (`drill.svelte.ts`) holds items, answers, and events; `DrillFlow` (`pages/conjugation/state.svelte.ts`) the phase, like `SessionFlow`.
+- Setup page: `pages/conjugation/setup.ts` holds the rules without DOM (Vitest): a kind is drilled when switched on and it has lists; `startReason` gives the first reason Start is disabled, as an i18n key. `SetupSection.svelte` is a `<details>` with a summary line (a plain header without content); `KindBlock.svelte` fills one with a kind's levels and forms. A disabled kind's forms stay out of the pool but are stored.
 
 ### Events
 

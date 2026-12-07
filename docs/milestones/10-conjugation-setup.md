@@ -1,6 +1,6 @@
 # Milestone 10: Conjugation setup layout
 
-**Status:** in progress
+**Status:** done (2026-12-07)
 
 Prerequisite: milestone 9 done. Read `docs/SPEC.md` section 10 (conjugation drill) and `docs/milestones/09-adjective-conjugation.md` (D5).
 
@@ -54,7 +54,7 @@ Conjugation drill
 - **D5: Inside the sections.** Today the setup nests frames three deep: the card, a framed box per kind, and framed boxes for levels and each form group. Inside a section, drop the inner frames and separate the groups by small headings (Levels, N5 forms, N4 forms). Word counts per level ("80 verbs") in smaller, lighter text. Form patterns stay.
 - **D6: Kind without lists.** Shown, not hidden: the switch is disabled and off, its section header shows "No word lists found." When no kind has lists, the same text is the reason next to the disabled Start. One i18n key for all three places: the text names no kind, so it reads correctly in every language.
 
-## SPEC changes (to apply)
+## SPEC changes (applied)
 
 - §10 conjugation drill, Setup: switches per kind with stored state; layout as above; a kind without lists shows a hint.
 - `developers.md`: settings yaml example.
@@ -72,15 +72,21 @@ Conjugation drill
 
 ## Acceptance criteria
 
-- [ ] The top bar shows switches, count, available items, and Start; the sections are closed by default.
-- [ ] A kind switched off and on again keeps its levels and forms, also after a reload.
-- [ ] Settings files with the old flat keys report a problem and use the standard setup.
-- [ ] A kind without lists is shown disabled with a hint.
-- [ ] Start is disabled with a reason while the setup is invalid; the affected section opens.
-- [ ] The whole setup works by keyboard.
-- [ ] UI texts in English and German.
-- [ ] `go tool task check` passes; docs updated.
+- [x] The top bar shows switches, count, available items, and Start; the sections are closed by default.
+- [x] A kind switched off and on again keeps its levels and forms, also after a reload.
+- [x] Settings files with the old flat keys report a problem and use the standard setup.
+- [x] A kind without lists is shown disabled with a hint.
+- [x] Start is disabled with a reason while the setup is invalid; the affected section opens.
+- [x] The whole setup works by keyboard.
+- [x] UI texts in English and German.
+- [x] `go tool task check` passes; docs updated.
 
 ## Assumptions
 
-(Filled in during the milestone.)
+- D5 in practice: the old kind blocks were separated by lines, not boxed; the nesting came from the one card holding everything. Now each section is its own frame, and groups inside have small, muted headings.
+- The count label reads "Questions" (as in the sketch), no longer "Items". Its range shows only as the Start reason when the value is out of range.
+- The old "no lists yet" text with folder instructions is gone (D6: one text, "No word lists found."). The user guide says where lists go.
+- A kind without lists keeps its stored switch and choice: it shows off, and starting a drill doesn't overwrite them. Its header doesn't open.
+- A section opens by itself on load and when its kind is switched on, not while editing, so it can be closed again.
+- Section summaries say "1 forms" for one form: i18n has no plurals (like "1 verbs" before).
+- The section header arrow is drawn in CSS: `display: flex` on `<summary>` hides the native marker.

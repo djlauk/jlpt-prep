@@ -149,10 +149,19 @@ Everything works without a mouse, in sprints and exams. Shortcuts are shown on t
 
 Drill verb and adjective forms by typing them. Open **Conjugation** in the top menu.
 
-1. Under **Verbs**, pick the levels (N5 to N1) and the forms. N5 forms: polite, negative, past, て-form, and more. N4 adds potential, volitional, imperative, conditionals, passive, causative, and others.
-2. Under **Adjectives**, do the same for い- and な-adjectives: polite, negative, past, て-form, adverb, and more; N4 adds conditionals, 〜そう, 〜すぎる, and 〜さ. Adjectives are off until you tick a form. Want adjectives only? Untick all verb forms.
-3. Set the number of **items** and the **feedback**: after each item, or at the end.
-4. Press **Start drill**.
+Your last setup is ready, so usually you just press **Start drill** (or `Enter`). At the top:
+
+- Switch **Verbs** and **Adjectives** on or off. Adjectives start off. A switched-off kind keeps its levels and forms for next time.
+- Set the number of **questions**.
+- Start is greyed out? The text below it says why, for example "Pick a form for verbs."
+
+Below are three sections. Their headers show the current choice, for example "N5, N4 · 14 forms". Click one to open it:
+
+- **Verbs**: levels (N5 to N1) and forms. N5 forms: polite, negative, past, て-form, and more. N4 adds potential, volitional, imperative, conditionals, passive, causative, and others.
+- **Adjectives**: the same for い- and な-adjectives: polite, negative, past, て-form, adverb, and more; N4 adds conditionals, 〜そう, 〜すぎる, and 〜さ.
+- **Options**: feedback after each question, or at the end.
+
+"No word lists found." means the app has no lists for that kind: see the end of this section.
 
 You see a verb or adjective, its meaning, and a form. Type the conjugated form:
 
@@ -168,7 +177,7 @@ The answer shows every accepted form, with the ending highlighted, and a note fo
 - The casual potential without ら (`たべれる`): the exam expects `たべられる`.
 - `たかいでした`: an い-adjective takes です only in the present; the past is `たかかったです`.
 
-Pairs of word and form you've practised least come first. Your setup is remembered for next time.
+Pairs of word and form you've practised least come first.
 
 Verbs come from YAML files in `data/verbs/`, adjectives from `data/adjectives/`. A small sample list of each ships with the app. Your own lists: see the [verb list format](verb-format.md) and the [adjective list format](adjective-format.md). Changed a file? Click **Reload** on **Question sets**.
 
