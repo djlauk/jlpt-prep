@@ -5,7 +5,7 @@
 
 import type { ConjugationEvent, Verb, VerbList } from '../repository/types';
 import { shuffle, type Rng } from '../session/random';
-import type { FormKey } from './forms';
+import { isVerbFormKey, type FormKey, type VerbFormKey } from './forms';
 
 export interface DrillItem {
   verb: Verb;
@@ -13,7 +13,7 @@ export interface DrillItem {
   list: string;
   /** The list's default language, for the meaning. */
   language: string;
-  form: FormKey;
+  form: VerbFormKey;
 }
 
 export interface DrillFilter {
@@ -29,7 +29,7 @@ export function drillPool(lists: readonly VerbList[], f: DrillFilter): DrillItem
     for (const verb of list.verbs) {
       if (!f.levels.includes(verb.level)) continue;
       for (const form of f.forms) {
-        if (!verb.skip.includes(form)) out.push({ verb, list: list.id, language: list.defaultLanguage, form });
+        if (isVerbFormKey(form) && !verb.skip.includes(form)) out.push({ verb, list: list.id, language: list.defaultLanguage, form });
       }
     }
   }

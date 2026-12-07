@@ -5,7 +5,7 @@
  */
 
 import { furiganaReading } from '../furigana/parse';
-import type { FormKey } from './forms';
+import type { FormKey, VerbFormKey } from './forms';
 
 export type VerbClass = 'ichidan' | 'godan' | 'suru' | 'kuru';
 
@@ -20,13 +20,16 @@ export interface Variant {
   suffix: string;
 }
 
-/** Irregularities worth pointing out after an answer. */
-export type Exception = 'suru' | 'kuru' | 'iku' | 'aru' | 'honorific' | 'kureru';
+/** Irregularities worth pointing out after an answer (verbs, then adjectives). */
+export type Exception = 'suru' | 'kuru' | 'iku' | 'aru' | 'honorific' | 'kureru' | 'ii' | 'nai' | 'onaji';
 
-/** A plausible wrong answer with an explanation (e.g. ら-less potential). */
+/**
+ * A plausible wrong answer with an explanation: the potential without ら
+ * (食べれる), the polite past of an い-adjective as 〜いでした (高いでした).
+ */
 export interface Hint {
   variant: Variant;
-  hint: 'ranuki';
+  hint: 'ranuki' | 'ideshita';
 }
 
 export interface Conjugation {
@@ -72,7 +75,7 @@ function past(te: string): string {
   return te.slice(0, -1) + (te.endsWith('で') ? 'だ' : 'た');
 }
 
-const v = (stem: string, suffix: string): Variant => ({ stem, suffix });
+export const v = (stem: string, suffix: string): Variant => ({ stem, suffix });
 
 /** Text of a variant in furigana notation. */
 export function variantText(x: Variant): string {
@@ -83,7 +86,7 @@ export function variantText(x: Variant): string {
  * Builds all accepted answers of a verb in one form. The verb must be valid
  * for its class (the server checks this on load).
  */
-export function conjugate(verb: ConjugationVerb, form: FormKey): Conjugation {
+export function conjugate(verb: ConjugationVerb, form: VerbFormKey): Conjugation {
   switch (verb.class) {
     case 'ichidan':
       return ichidan(verb.verb, form);
@@ -97,7 +100,7 @@ export function conjugate(verb: ConjugationVerb, form: FormKey): Conjugation {
 }
 
 /** Endings after the stem (the masu-stem for godan) shared by all classes. */
-function common(form: FormKey): string | null {
+function common(form: VerbFormKey): string | null {
   switch (form) {
     case 'masu':
       return 'ます';
@@ -116,11 +119,11 @@ function common(form: FormKey): string | null {
   }
 }
 
-function result(form: FormKey, variants: Variant[], exception: Exception | null = null, hints: Hint[] = []): Conjugation {
+export function result(form: FormKey, variants: Variant[], exception: Exception | null = null, hints: Hint[] = []): Conjugation {
   return { form, variants, exception, hints };
 }
 
-function ichidan(verb: string, form: FormKey): Conjugation {
+function ichidan(verb: string, form: VerbFormKey): Conjugation {
   const stem = verb.slice(0, -1); // drop る
   const kureru = /^(くれる|呉\[く\]れる)$/u.test(verb);
   const c = common(form);
@@ -152,6 +155,8 @@ function ichidan(verb: string, form: FormKey): Conjugation {
       return result(form, [v(stem, 'させられる')]);
     case 'naide':
       return result(form, [v(stem, 'ないで')]);
+    case 'nakute':
+      return result(form, [v(stem, 'なくて')]);
     default:
       throw new Error(`unhandled form ${form}`);
   }
@@ -165,7 +170,7 @@ function isAru(verb: string): boolean {
   return /^(ある|有\[あ\]る|在\[あ\]る)$/u.test(verb);
 }
 
-function godan(verb: string, form: FormKey): Conjugation {
+function godan(verb: string, form: VerbFormKey): Conjugation {
   const end = verb.slice(-1);
   const base = verb.slice(0, -1);
   const row = GODAN_ROWS[end];
@@ -193,6 +198,8 @@ function godan(verb: string, form: FormKey): Conjugation {
       return aru ? result(form, [v('', 'なかった')], 'aru') : result(form, [v(a, 'なかった')]);
     case 'naide':
       return aru ? result(form, [v('', 'ないで')], 'aru') : result(form, [v(a, 'ないで')]);
+    case 'nakute':
+      return aru ? result(form, [v('', 'なくて')], 'aru') : result(form, [v(a, 'なくて')]);
     case 'te':
       return result(form, [v(base, te)], iku ? 'iku' : null);
     case 'ta':
@@ -222,7 +229,7 @@ function godan(verb: string, form: FormKey): Conjugation {
   }
 }
 
-function suru(verb: string, form: FormKey): Conjugation {
+function suru(verb: string, form: VerbFormKey): Conjugation {
   const p = verb.slice(0, -2); // drop する
   const c = common(form);
   const r = (suffix: string) => result(form, [v(p, suffix)], 'suru');
@@ -254,12 +261,14 @@ function suru(verb: string, form: FormKey): Conjugation {
       return r('させられる');
     case 'naide':
       return r('しないで');
+    case 'nakute':
+      return r('しなくて');
     default:
       throw new Error(`unhandled form ${form}`);
   }
 }
 
-function kuru(verb: string, form: FormKey): Conjugation {
+function kuru(verb: string, form: VerbFormKey): Conjugation {
   // 来[く]る keeps the kanji and changes its reading; くる changes the kana.
   const kanji = verb.endsWith('来[く]る');
   const p = verb.slice(0, kanji ? -'来[く]る'.length : -'くる'.length);
@@ -294,6 +303,8 @@ function kuru(verb: string, form: FormKey): Conjugation {
       return r('こ', 'させられる');
     case 'naide':
       return r('こ', 'ないで');
+    case 'nakute':
+      return r('こ', 'なくて');
     default:
       throw new Error(`unhandled form ${form}`);
   }

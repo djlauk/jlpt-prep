@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, isLocale } from '../i18n/i18n.svelte';
 import { DEFAULT_THEME, isThemePreference } from '../theme/theme';
-import { FORMS, isFormKey } from '../conjugation/forms';
+import { VERB_FORMS, isVerbFormKey } from '../conjugation/forms';
 import { SECTIONS, type ConjugationSetup, type MiniExamSetup, type Section, type Settings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
@@ -28,7 +28,7 @@ const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
 /** N5 verbs in the N5 forms. */
 export function standardConjugation(): ConjugationSetup {
-  return { levels: ['N5'], forms: FORMS.filter((f) => f.level === 'N5').map((f) => f.key), count: 20, feedback: 'immediate' };
+  return { levels: ['N5'], forms: VERB_FORMS.filter((f) => f.level === 'N5').map((f) => f.key), count: 20, feedback: 'immediate' };
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -56,7 +56,7 @@ export function isConjugationSetup(v: unknown): v is ConjugationSetup {
   const o = v as Record<string, unknown>;
   return (
     isSubset(o['levels'], (s): s is string => LEVELS.includes(s)) &&
-    isSubset(o['forms'], isFormKey) &&
+    isSubset(o['forms'], isVerbFormKey) &&
     isConjugationCount(o['count']) &&
     (o['feedback'] === 'immediate' || o['feedback'] === 'end')
   );

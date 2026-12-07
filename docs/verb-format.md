@@ -81,7 +81,8 @@ Keys for `skip`, with examples. Level is when the form is learned, not the verb.
 | `passive` | N4 | passive | 書かれる | 食べられる |
 | `causative` | N4 | causative | 書かせる | 食べさせる |
 | `causative_passive` | N4 | causative-passive | 書かせられる, 書かされる | 食べさせられる |
-| `naide` | N4 | negative て-form | 書かないで | 食べないで |
+| `naide` | N4 | negative て-form (don't) | 書かないで | 食べないで |
+| `nakute` | N4 | negative て-form (not … and) | 書かなくて | 食べなくて |
 
 **Accepted answers:** the kanji spelling or all kana (食べられる, たべられる); katakana counts as hiragana. Godan causative-passive accepts the long and the short form; verbs ending in す only the long form (話させられる). The potential without ら (食べれる) counts as wrong, with a hint.
 

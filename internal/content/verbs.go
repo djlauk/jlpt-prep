@@ -22,7 +22,7 @@ var VerbClasses = []string{ClassIchidan, ClassGodan, ClassSuru, ClassKuru}
 // copy in docs/verb-format.md, a test here checks the same doc.
 var VerbForms = []string{
 	"masu", "masen", "mashita", "masen_deshita", "nai", "ta", "nakatta", "te", "tai", "mashou",
-	"potential", "volitional", "imperative", "ba", "tara", "passive", "causative", "causative_passive", "naide",
+	"potential", "volitional", "imperative", "ba", "tara", "passive", "causative", "causative_passive", "naide", "nakute",
 }
 
 var verbKind = wordKind{noun: "verb", plural: "verbs", classes: VerbClasses, forms: VerbForms, check: checkVerb}

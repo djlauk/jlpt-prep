@@ -2,7 +2,7 @@
   import Button from '../../lib/components/Button.svelte';
   import Kbd from '../../lib/components/Kbd.svelte';
   import { Drill } from '../../lib/conjugation/drill.svelte';
-  import { FORMS, type FormKey, type FormLevel } from '../../lib/conjugation/forms';
+  import { VERB_FORMS as FORMS, type FormKey, type FormLevel } from '../../lib/conjugation/forms';
   import { drillPool, drillSeen, selectDrill } from '../../lib/conjugation/select';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import { getRepository, type ConjugationEvent, type Settings, type VerbList } from '../../lib/repository';
