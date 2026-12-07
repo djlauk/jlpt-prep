@@ -262,7 +262,7 @@ Shortcuts are visible on the buttons. The furigana toggle and settings may stay 
 
 ## 16. Deferred (do not implement now)
 
-- Full exam (milestone 7), PWA and binary build (milestone 10), distribution of the binary to others.
+- Full exam (milestone 7), PWA and binary build (milestone 11), distribution of the binary to others.
 - Editing, exporting, and importing verb and adjective lists in the app.
 - Drag and drop for word ordering.
 - Furigana choice per session or question.

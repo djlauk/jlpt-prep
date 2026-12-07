@@ -40,7 +40,7 @@ Branch: `m5-tracking`.
   - Weak questions: shaky or new but answered, latest first, with the last 5 results and the wrong option picked most often.
 - D6: Not in this milestone:
   - selection weighted by state (deferred in SPEC §16);
-  - importing progress (milestone 10, PWA);
+  - importing progress (milestone 11, PWA);
   - a level filter (events carry no level);
   - response-time statistics.
 
