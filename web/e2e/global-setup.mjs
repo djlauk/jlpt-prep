@@ -1,4 +1,4 @@
-// Builds the binary, copies the sample set, media, the N4 exam, and the sample verbs into a temporary data
+// Builds the binary, copies the sample set, media, the N4 exam, and the sample verbs and adjectives into a temporary data
 // directory, and starts the server on 127.0.0.1:4797. The real data/ is
 // never touched. Returns the teardown: stop the server, delete the directory.
 import { execFileSync, spawn } from 'node:child_process';
@@ -24,6 +24,8 @@ export default async function globalSetup() {
   await cp(join(root, 'data', 'exams', 'n4.yaml'), join(data, 'exams', 'n4.yaml'));
   await mkdir(join(data, 'verbs'), { recursive: true });
   await cp(join(root, 'data', 'verbs', 'sample-verbs.yaml'), join(data, 'verbs', 'sample-verbs.yaml'));
+  await mkdir(join(data, 'adjectives'), { recursive: true });
+  await cp(join(root, 'data', 'adjectives', 'sample-adjectives.yaml'), join(data, 'adjectives', 'sample-adjectives.yaml'));
 
   const server = spawn(bin, ['--data', data, '--port', String(PORT)], { stdio: ['ignore', 'ignore', 'inherit'] });
   const exited = new Promise((resolveExit) => server.once('exit', resolveExit));

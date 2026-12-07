@@ -38,8 +38,13 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
   await expect(page.getByRole('heading', { name: 'Conjugation drill' })).toBeVisible();
 
   // N5 verbs (the default), only the て-form, 5 items, feedback after each.
-  await page.getByLabel('All N5 forms').uncheck();
-  await page.getByRole('checkbox', { name: /^て-form/ }).check();
+  // Adjectives are off by default.
+  const verbs = page.getByRole('group', { name: 'Verbs' });
+  const adjectives = page.getByRole('group', { name: 'Adjectives' });
+  await expect(adjectives.getByLabel('All N5 forms')).not.toBeChecked();
+  await expect(adjectives.getByRole('checkbox', { name: /^Before a noun/ })).not.toBeChecked();
+  await verbs.getByLabel('All N5 forms').uncheck();
+  await verbs.getByRole('checkbox', { name: /^て-form/ }).check();
   await page.getByLabel('Items').fill('5');
   await page.getByRole('button', { name: /Start drill/ }).click();
 

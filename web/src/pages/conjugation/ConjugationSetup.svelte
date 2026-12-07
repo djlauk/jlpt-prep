@@ -2,13 +2,14 @@
   import Button from '../../lib/components/Button.svelte';
   import Kbd from '../../lib/components/Kbd.svelte';
   import { Drill } from '../../lib/conjugation/drill.svelte';
-  import { VERB_FORMS as FORMS, isVerbFormKey, type FormKey, type FormLevel } from '../../lib/conjugation/forms';
+  import { ADJECTIVE_FORMS, VERB_FORMS, type AdjectiveFormKey, type VerbFormKey } from '../../lib/conjugation/forms';
   import { drillPool, drillSeen, selectDrill } from '../../lib/conjugation/select';
   import { i18n } from '../../lib/i18n/i18n.svelte';
-  import { getRepository, type ConjugationEvent, type Settings, type VerbList } from '../../lib/repository';
+  import { getRepository, type AdjectiveList, type ConjugationEvent, type ConjugationSetup, type Settings, type VerbList } from '../../lib/repository';
   import { CONJUGATION_COUNT_MAX, isConjugationCount } from '../../lib/repository/settings-store';
   import { routeHref } from '../../lib/router/router.svelte';
   import { defaultRng, newSessionId } from '../../lib/session/random';
+  import KindBlock from './KindBlock.svelte';
   import { drillFlow } from './state.svelte';
 
   interface Props {
@@ -22,12 +23,11 @@
   const id = $props.id();
 
   const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
-  const FORM_LEVELS: FormLevel[] = ['N5', 'N4'];
 
   type Load =
     | { kind: 'loading' }
     | { kind: 'error'; message: string }
-    | { kind: 'ready'; lists: VerbList[]; events: ConjugationEvent[]; problems: number };
+    | { kind: 'ready'; verbs: VerbList[]; adjectives: AdjectiveList[]; events: ConjugationEvent[]; problems: number };
 
   let load = $state<Load>({ kind: 'loading' });
 
@@ -35,7 +35,9 @@
   // svelte-ignore state_referenced_locally
   const last = settings.conjugation;
   let levels = $state<string[]>([...last.levels]);
-  let forms = $state<FormKey[]>([...last.forms]);
+  let forms = $state<VerbFormKey[]>([...last.forms]);
+  let adjectiveLevels = $state<string[]>([...last.adjectiveLevels]);
+  let adjectiveForms = $state<AdjectiveFormKey[]>([...last.adjectiveForms]);
   let count = $state<number>(last.count);
   let feedback = $state(last.feedback);
 
@@ -44,8 +46,14 @@
   async function fetchAll() {
     load = { kind: 'loading' };
     try {
-      const [verbs, log] = await Promise.all([repository.listVerbs(), repository.listEvents()]);
-      load = { kind: 'ready', lists: verbs.lists, events: log.conjugation, problems: verbs.problems.length };
+      const [verbs, adjectives, log] = await Promise.all([repository.listVerbs(), repository.listAdjectives(), repository.listEvents()]);
+      load = {
+        kind: 'ready',
+        verbs: verbs.lists,
+        adjectives: adjectives.lists,
+        events: log.conjugation,
+        problems: verbs.problems.length + adjectives.problems.length,
+      };
     } catch (err) {
       load = { kind: 'error', message: err instanceof Error ? err.message : String(err) };
     }
@@ -59,35 +67,31 @@
     if (load.kind === 'ready') startButton?.focus();
   });
 
-  const verbCount = $derived.by(() => {
+  function perLevel(words: Iterable<{ level: string }>): Record<string, number> {
     const n: Record<string, number> = {};
-    if (load.kind !== 'ready') return n;
-    for (const l of load.lists) for (const v of l.verbs) n[v.level] = (n[v.level] ?? 0) + 1;
+    for (const w of words) n[w.level] = (n[w.level] ?? 0) + 1;
     return n;
-  });
-  const totalVerbs = $derived(Object.values(verbCount).reduce((a, b) => a + b, 0));
-  const pool = $derived(load.kind === 'ready' ? drillPool(load.lists, { levels, forms }) : []);
+  }
+  const verbCount = $derived(load.kind === 'ready' ? perLevel(load.verbs.flatMap((l) => l.verbs)) : {});
+  const adjectiveCount = $derived(load.kind === 'ready' ? perLevel(load.adjectives.flatMap((l) => l.adjectives)) : {});
+  const total = (n: Record<string, number>) => Object.values(n).reduce((a, b) => a + b, 0);
+  const pool = $derived(
+    load.kind === 'ready' ? drillPool(load.verbs, load.adjectives, { levels, forms, adjectiveLevels, adjectiveForms }) : [],
+  );
   const countOk = $derived(isConjugationCount(count));
   const canStart = $derived(pool.length > 0 && countOk);
-
-  // Keep the order of FORMS, whatever order the boxes were ticked in.
-  function setForms(keys: Iterable<FormKey>) {
-    const set = new Set(keys);
-    forms = FORMS.filter((f) => set.has(f.key)).map((f) => f.key);
-  }
-
-  function toggleLevelForms(level: FormLevel, on: boolean) {
-    const these = FORMS.filter((f) => f.level === level).map((f) => f.key);
-    setForms(on ? [...forms, ...these] : forms.filter((k) => !these.includes(k)));
-  }
 
   function start(e: SubmitEvent) {
     e.preventDefault();
     if (load.kind !== 'ready' || !canStart) return;
-    const setup = {
-      ...last,
-      levels: LEVELS.filter((l) => levels.includes(l)),
-      forms: [...forms].filter(isVerbFormKey),
+    const ordered = (ls: string[]) => LEVELS.filter((l) => ls.includes(l));
+    // A kind without levels drills nothing: store it without forms, so the
+    // setup stays valid (settings need levels for a kind with forms).
+    const setup: ConjugationSetup = {
+      levels: ordered(levels),
+      forms: levels.length > 0 ? [...forms] : [],
+      adjectiveLevels: ordered(adjectiveLevels),
+      adjectiveForms: adjectiveLevels.length > 0 ? [...adjectiveForms] : [],
       count,
       feedback,
     };
@@ -115,48 +119,31 @@
     </p>
   {/if}
 
-  {#if totalVerbs === 0}
-    <p role="status">{i18n.t('conjugation.setup.noVerbs')}</p>
+  {#if total(verbCount) + total(adjectiveCount) === 0}
+    <p role="status">{i18n.t('conjugation.setup.noWords')}</p>
   {:else}
     <form class="card" onsubmit={start}>
-      <fieldset>
-        <legend>{i18n.t('conjugation.setup.levels')}</legend>
-        <div class="choices">
-          {#each LEVELS as l (l)}
-            {@const n = verbCount[l] ?? 0}
-            <label class={['choice', levels.includes(l) && 'selected']}>
-              <input type="checkbox" name="{id}-level" value={l} bind:group={levels} disabled={n === 0} />
-              <span>{l}</span>
-              <span class="muted">{i18n.t('conjugation.setup.verbs', { count: n })}</span>
-            </label>
-          {/each}
-        </div>
-      </fieldset>
-
-      {#each FORM_LEVELS as fl (fl)}
-        {@const these = FORMS.filter((f) => f.level === fl)}
-        {@const all = these.every((f) => forms.includes(f.key))}
-        <fieldset>
-          <legend>{i18n.t('conjugation.setup.forms', { level: fl })}</legend>
-          <label class="all">
-            <input type="checkbox" checked={all} onchange={(e) => toggleLevelForms(fl, e.currentTarget.checked)} />
-            <span>{i18n.t('conjugation.setup.allForms', { level: fl })}</span>
-          </label>
-          <div class="choices">
-            {#each these as f (f.key)}
-              <label class={['choice', forms.includes(f.key) && 'selected']}>
-                <input
-                  type="checkbox"
-                  checked={forms.includes(f.key)}
-                  onchange={(e) => setForms(e.currentTarget.checked ? [...forms, f.key] : forms.filter((k) => k !== f.key))}
-                />
-                <span>{i18n.t(`conjugation.form.${f.key}`)}</span>
-                <span class="muted" lang="ja">{f.pattern}</span>
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-      {/each}
+      <!-- A kind without lists is hidden; its stored setup is kept. -->
+      {#if total(verbCount) > 0}
+        <KindBlock
+          title={i18n.t('conjugation.setup.kind.verb')}
+          counts={verbCount}
+          countLabel={(n) => i18n.t('conjugation.setup.verbs', { count: n })}
+          all={VERB_FORMS}
+          bind:levels
+          bind:forms
+        />
+      {/if}
+      {#if total(adjectiveCount) > 0}
+        <KindBlock
+          title={i18n.t('conjugation.setup.kind.adjective')}
+          counts={adjectiveCount}
+          countLabel={(n) => i18n.t('conjugation.setup.adjectives', { count: n })}
+          all={ADJECTIVE_FORMS}
+          bind:levels={adjectiveLevels}
+          bind:forms={adjectiveForms}
+        />
+      {/if}
 
       <div class="field">
         <label for="{id}-count">{i18n.t('conjugation.setup.count')}</label>
@@ -243,13 +230,6 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .all {
-    display: inline-flex;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-    cursor: pointer;
-  }
-
   .choices {
     display: flex;
     flex-wrap: wrap;
@@ -269,11 +249,6 @@
   .choice.selected {
     border-color: var(--color-primary);
     box-shadow: inset 0 0 0 1px var(--color-primary);
-  }
-
-  .choice:has(input:disabled) {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   .field {

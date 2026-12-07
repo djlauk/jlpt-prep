@@ -75,7 +75,7 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">{i18n.t('conjugation.result.verb')}</th>
+          <th scope="col">{i18n.t('conjugation.result.word')}</th>
           <th scope="col">{i18n.t('conjugation.result.form')}</th>
           <th scope="col">{i18n.t('conjugation.yourAnswer')}</th>
           <th scope="col">{i18n.t('conjugation.answer')}</th>
@@ -87,7 +87,7 @@
           {@const a = drill.answers[i] ?? null}
           {@const result = a?.result ?? 'unanswered'}
           <tr>
-            <td lang="ja"><Furigana text={e.verb.verb} /></td>
+            <td lang="ja"><Furigana text={e.word.text} /></td>
             <td>{i18n.t(`conjugation.form.${e.form}`)}</td>
             <td lang="ja">{a?.typed ?? '–'}</td>
             <td lang="ja">

@@ -55,8 +55,8 @@ export type WordKind = 'verb' | 'adjective';
 
 export type FormLevel = 'N5' | 'N4';
 
-export interface FormInfo {
-  key: FormKey;
+export interface FormInfo<K extends FormKey = FormKey> {
+  key: K;
   kind: WordKind;
   level: FormLevel;
   /** Ending pattern, e.g. 〜ます; for several classes joined by ・. Language-neutral. */
@@ -105,13 +105,13 @@ const PATTERNS: Record<FormKey, string> = {
 /** The first N4 form of each kind; the forms before it are N5. */
 const N4_FROM: Record<WordKind, FormKey> = { verb: 'potential', adjective: 'adj_nakute' };
 
-function infos(kind: WordKind, keys: readonly FormKey[]): FormInfo[] {
-  const n4 = keys.indexOf(N4_FROM[kind]);
+function infos<K extends FormKey>(kind: WordKind, keys: readonly K[]): FormInfo<K>[] {
+  const n4 = keys.findIndex((k) => k === N4_FROM[kind]);
   return keys.map((key, i) => ({ key, kind, level: i < n4 ? 'N5' : 'N4', pattern: PATTERNS[key] }));
 }
 
-export const VERB_FORMS: readonly FormInfo[] = infos('verb', VERB_FORM_KEYS);
-export const ADJECTIVE_FORMS: readonly FormInfo[] = infos('adjective', ADJECTIVE_FORM_KEYS);
+export const VERB_FORMS: readonly FormInfo<VerbFormKey>[] = infos('verb', VERB_FORM_KEYS);
+export const ADJECTIVE_FORMS: readonly FormInfo<AdjectiveFormKey>[] = infos('adjective', ADJECTIVE_FORM_KEYS);
 /** All forms: verbs first. */
 export const FORMS: readonly FormInfo[] = [...VERB_FORMS, ...ADJECTIVE_FORMS];
 

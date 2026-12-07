@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Drill } from '../../lib/conjugation/drill.svelte';
+import { verbWord } from '../../lib/conjugation/word';
 import type { StoredEvent, Verb } from '../../lib/repository';
 import { DrillFlow } from './state.svelte';
 
@@ -11,8 +12,8 @@ function started(): { flow: DrillFlow; drill: Drill } {
     id: 'sess0001',
     feedback: 'immediate',
     items: [
-      { verb: kaku, list: 'a.yaml', language: 'en', form: 'te' },
-      { verb: kaku, list: 'a.yaml', language: 'en', form: 'nai' },
+      { word: verbWord(kaku), list: 'a.yaml', language: 'en', form: 'te' },
+      { word: verbWord(kaku), list: 'a.yaml', language: 'en', form: 'nai' },
     ],
   });
   flow.start(drill);

@@ -35,7 +35,7 @@
   const entry = $derived(drill.current);
   const answer = $derived(drill.currentAnswer);
   const form = $derived(entry ? FORMS.find((f) => f.key === entry.form) : undefined);
-  const meaning = $derived(entry ? pickLanguage(entry.verb.meaning, i18n.locale, entry.language) : null);
+  const meaning = $derived(entry ? pickLanguage(entry.word.meaning, i18n.locale, entry.language) : null);
   const total = $derived(drill.entries.length);
 
   // Focus follows the step: the field while answering, Next once the answer
@@ -107,7 +107,7 @@
     <p class="progress" aria-live="polite">{i18n.t('conjugation.run.progress', { n: drill.index + 1, total })}</p>
 
     <div class="card">
-      <h1 id="{id}-title" class="verb" lang="ja"><Furigana text={entry.verb.verb} /></h1>
+      <h1 id="{id}-title" class="verb" lang="ja"><Furigana text={entry.word.text} /></h1>
       {#if meaning}
         <p class="meaning" lang={meaning.lang}>{meaning.text}</p>
       {/if}

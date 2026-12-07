@@ -6,9 +6,10 @@
 import type { ConjugationEvent, FeedbackMode, Result } from '../repository/types';
 import { isoTime } from '../session/random';
 import { checkAnswer } from './answer';
-import { conjugate, type Conjugation, type Hint } from './conjugate';
+import type { Conjugation, Hint } from './conjugate';
 import { romajiToKana } from './romaji';
 import type { DrillItem } from './select';
+import { conjugateWord } from './word';
 
 export interface DrillEntry extends DrillItem {
   conjugation: Conjugation;
@@ -60,7 +61,7 @@ export class Drill {
   constructor(o: DrillOptions) {
     this.id = o.id;
     this.feedback = o.feedback;
-    this.entries = o.items.map((it) => ({ ...it, conjugation: conjugate(it.verb, it.form) }));
+    this.entries = o.items.map((it) => ({ ...it, conjugation: conjugateWord(it.word, it.form) }));
     this.answers = this.entries.map(() => null);
     this.hinted = this.entries.map(() => false);
     this.#now = o.now ?? Date.now;
@@ -145,7 +146,7 @@ export class Drill {
         session: this.id,
         mode: 'conjugation',
         feedback: this.feedback,
-        question: e.verb.id,
+        question: e.word.id,
         group: null,
         set: e.list,
         section: 'conjugation',

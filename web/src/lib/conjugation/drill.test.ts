@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { Verb } from '../repository/types';
 import { Drill } from './drill.svelte';
 import type { DrillItem } from './select';
+import { adjectiveWord, verbWord } from './word';
 
 const taberu: Verb = { id: 'v-taberu', verb: '食[た]べる', class: 'ichidan', level: 'N5', meaning: { en: 'to eat' }, tags: [], skip: [] };
 const kaku: Verb = { id: 'v-kaku', verb: '書[か]く', class: 'godan', level: 'N5', meaning: { en: 'to write' }, tags: [], skip: [] };
 
 const items: DrillItem[] = [
-  { verb: taberu, list: 'a.yaml', language: 'en', form: 'potential' },
-  { verb: kaku, list: 'a.yaml', language: 'en', form: 'te' },
-  { verb: kaku, list: 'a.yaml', language: 'en', form: 'nai' },
+  { word: verbWord(taberu), list: 'a.yaml', language: 'en', form: 'potential' },
+  { word: verbWord(kaku), list: 'a.yaml', language: 'en', form: 'te' },
+  { word: verbWord(kaku), list: 'a.yaml', language: 'en', form: 'nai' },
 ];
 
 function clock(start = 1_000_000) {
@@ -76,6 +77,14 @@ describe('Drill', () => {
     expect(ev[1]).not.toHaveProperty('typed');
     expect(ev[2]).toMatchObject({ result: 'unanswered', ms: 0 });
     expect(d.counts()).toEqual({ correct: 0, wrong: 1, unknown: 0, unanswered: 2 });
+  });
+
+  it('drills adjectives like verbs', () => {
+    const takai = adjectiveWord({ id: 'a-takai', adjective: '高[たか]い', class: 'i', level: 'N5', meaning: { en: 'high' }, tags: [], skip: [] });
+    const d = new Drill({ id: 'sess0001', feedback: 'immediate', items: [{ word: takai, list: 'adj.yaml', language: 'en', form: 'adj_polite_past' }] });
+    expect(d.submit('takaideshita')).toMatchObject({ result: 'wrong', typed: 'たかいでした', hint: 'ideshita' });
+    d.finish();
+    expect(d.events()[0]).toMatchObject({ question: 'a-takai', set: 'adj.yaml', form: 'adj_polite_past', result: 'wrong' });
   });
 
   it('records a hint only for the item it was shown on, and only before answering', () => {

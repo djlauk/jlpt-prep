@@ -30,9 +30,7 @@ const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 export function standardConjugation(): ConjugationSetup {
   return {
     levels: ['N5'],
-    forms: VERB_FORMS.filter((f) => f.level === 'N5')
-      .map((f) => f.key)
-      .filter(isVerbFormKey),
+    forms: VERB_FORMS.filter((f) => f.level === 'N5').map((f) => f.key),
     adjectiveLevels: ['N5'],
     adjectiveForms: [],
     count: 20,

@@ -175,7 +175,7 @@ web/                   frontend (Svelte 5, TypeScript, Vite)
   src/lib/components/  base components (Button, Select, Checkbox, Field, TextField, TextArea, Table, FileInput, Dialog, AudioPlayer, Kbd, AppShell, switchers)
   src/lib/admin/       admin form model (pure, Vitest), form parts, media upload, export and import
   src/lib/furigana/    central furigana parser (parse.ts) and Furigana.svelte
-  src/lib/conjugation/ verb forms, conjugation rules, answer check, romaji input, drill selection and state (pure, Vitest)
+  src/lib/conjugation/ verb and adjective forms, conjugation rules, answer check, romaji input, drill selection and state (pure, Vitest)
   src/lib/router/      hash router (#/, #/sprint, #/conjugation, #/mini-exam, #/full-exam, #/progress, #/library, #/settings; parameters after the route)
   src/lib/session/     session logic: selection, shuffling, answers, events, audio limit, flow (pure, Vitest)
   src/lib/stats/       progress calculations from raw events (pure, Vitest), section card, conjugation card, trend chart
@@ -333,7 +333,8 @@ Changes sets and media (`internal/editor`). Server mode only.
 - Form keys exist three times per kind: `content.VerbForms` / `AdjectiveForms`, `VERB_FORM_KEYS` / `ADJECTIVE_FORM_KEYS` in `src/lib/conjugation/forms.ts`, and the forms tables in `verb-format.md` / `adjective-format.md`. Tests on both sides compare them with the tables. Adjective keys start with `adj_`, so events need no kind field.
 - Conjugation runs in the frontend only (`conjugate.ts` for verbs, `adjective.ts` for adjectives), on furigana notation: each variant is a stem plus suffix; the kanji answer comes from `stripFurigana`, the kana answer from `furiganaReading`. Exceptions are code, not data.
 - Answer check (`answer.ts`): NFKC, whitespace removed, katakana to hiragana, then compared with every accepted variant. Romaji (`romaji.ts`) converts the text before the caret while typing (not during IME composition) and everything on submit.
-- Selection (`select.ts`): pairs of verb and form, least seen first, shuffled. Seen = any conjugation event for the pair other than `unanswered`.
+- `word.ts`: `DrillWord`, one shape for a verb or an adjective (`kind`, `id`, `text`, `class`, …); `conjugateWord` picks the rules by kind. Selection, run, and result use only this.
+- Selection (`select.ts`): pairs of word and form, verbs and adjectives each with their own levels and forms, least seen first, shuffled. Seen = any conjugation event for the pair other than `unanswered`. "Before a noun" is never paired with an い-adjective.
 - `Drill` (`drill.svelte.ts`) holds items, answers, and events; `DrillFlow` (`pages/conjugation/state.svelte.ts`) the phase, like `SessionFlow`.
 
 ### Events
