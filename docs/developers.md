@@ -388,7 +388,7 @@ Computed in the frontend (`src/lib/stats/stats.ts`) from all events and the curr
 - **Weak tags:** a question's tags plus its group's; share correct of the tag's last `stats_window` answers; at least 10; lowest first, top 5.
 - **Weak questions:** existing questions not solid but answered, latest first, top 10. "Picked instead": the wrong option chosen most often (choice questions; ties go to the most recent).
 - Charts are inline SVG marked `aria-hidden`; each has a visually hidden table with the same values.
-- **Conjugation** (`stats/conjugation.ts`): its own block; `listEvents` returns these events separately (`log.conjugation`), so section values never see them. Value over the last `stats_window` answers, per form, weakest forms (at least 10 answers, top 5), and verbs not solid (same rule as questions), with the forms missed last time.
+- **Conjugation** (`stats/conjugation.ts`): its own block; `listEvents` returns these events separately (`log.conjugation`), so section values never see them. Value over the last `stats_window` answers (verbs and adjectives together), per form in one table per kind, weakest forms (at least 10 answers, top 5; adjective forms marked), and words not solid (same rule as questions), with the forms missed last time.
 
 ### Frontend
 

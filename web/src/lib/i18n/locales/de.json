@@ -580,6 +580,8 @@
   "conjugation.result.status": "Ergebnis",
   "progress.conjugation.heading": "Konjugation",
   "progress.conjugation.weakest": "Schwächste Formen",
-  "progress.conjugation.forms": "Konjugation nach Form",
-  "progress.conjugation.verbs": "Verben zum Üben"
+  "progress.conjugation.forms.verb": "Verben nach Form",
+  "progress.conjugation.forms.adjective": "Adjektive nach Form",
+  "progress.conjugation.adjectiveForm": "{form} (Adjektiv)",
+  "progress.conjugation.words": "Wörter zum Üben"
 }

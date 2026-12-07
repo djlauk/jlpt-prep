@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ConjugationEvent, Verb, VerbList } from '../repository/types';
-import { conjugationStats, weakForms, weakVerbs } from './conjugation';
+import type { AdjectiveList, ConjugationEvent, Verb, VerbList } from '../repository/types';
+import { conjugationStats, weakForms, weakWords } from './conjugation';
 
 let minute = 0;
 function ev(question: string, form: ConjugationEvent['form'], result: ConjugationEvent['result']): ConjugationEvent {
@@ -26,6 +26,16 @@ function ev(question: string, form: ConjugationEvent['form'], result: Conjugatio
 
 const verb = (id: string): Verb => ({ id, verb: '書[か]く', class: 'godan', level: 'N5', meaning: { en: 'x' }, tags: [], skip: [] });
 const lists: VerbList[] = [{ id: 'a.yaml', schema: 1, title: 'A', level: 'N5', defaultLanguage: 'en', verbs: [verb('v1'), verb('v2'), verb('v3')] }];
+const adjLists: AdjectiveList[] = [
+  {
+    id: 'adj.yaml',
+    schema: 1,
+    title: 'Adj',
+    level: 'N5',
+    defaultLanguage: 'en',
+    adjectives: [{ id: 'a1', adjective: '高[たか]い', class: 'i', level: 'N5', meaning: { en: 'high' }, tags: [], skip: [] }],
+  },
+];
 
 describe('conjugationStats', () => {
   it('tallies per form in drill order, window and overall, without unanswered', () => {
@@ -42,6 +52,12 @@ describe('conjugationStats', () => {
     expect(s.forms.map((f) => f.form)).toEqual(['masu', 'te']);
     expect(s.forms[1]?.window).toEqual({ correct: 2, wrong: 0, unknown: 0, total: 2 });
   });
+
+  it('counts adjectives with verbs, their forms after the verb forms', () => {
+    const s = conjugationStats([ev('a1', 'adj_negative', 'correct'), ev('v1', 'te', 'wrong')], 50);
+    expect(s.overall.total).toBe(2);
+    expect(s.forms.map((f) => `${f.kind} ${f.form}`)).toEqual(['verb te', 'adjective adj_negative']);
+  });
 });
 
 describe('weakForms', () => {
@@ -55,7 +71,14 @@ describe('weakForms', () => {
   });
 });
 
-describe('weakVerbs', () => {
+describe('weakWords', () => {
+  it('lists verbs and adjectives not solid, latest first', () => {
+    const events = [ev('v1', 'te', 'wrong'), ev('a1', 'adj_te', 'wrong'), ev('a1', 'adj_sou', 'correct')];
+    const weak = weakWords(events, lists, adjLists);
+    expect(weak.map((w) => `${w.word.kind} ${w.word.text}`)).toEqual(['adjective 高[たか]い', 'verb 書[か]く']);
+    expect(weak[0]?.missed).toEqual(['adj_te']);
+  });
+
   it('lists verbs not solid, latest first, with the forms missed last', () => {
     const events = [
       ev('v1', 'te', 'correct'),
@@ -67,8 +90,8 @@ describe('weakVerbs', () => {
       ev('v3', 'passive', 'wrong'),
       ev('gone', 'te', 'wrong'), // not in any list
     ];
-    const weak = weakVerbs(events, lists);
-    expect(weak.map((w) => w.verb.id)).toEqual(['v3', 'v2']);
+    const weak = weakWords(events, lists, []);
+    expect(weak.map((w) => w.word.id)).toEqual(['v3', 'v2']);
     expect(weak[1]?.missed).toEqual(['nai']);
     expect(weak[1]?.recent).toEqual(['wrong', 'unknown', 'correct']);
   });

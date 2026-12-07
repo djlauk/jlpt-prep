@@ -18,6 +18,7 @@
     type QuestionSet,
     type SessionMode,
     type VerbList,
+    type AdjectiveList,
   } from '../lib/repository';
   import { routeHref } from '../lib/router/router.svelte';
   import { dateTime, percent, questionText } from '../lib/stats/format';
@@ -57,6 +58,7 @@
         problems: LoadProblem[];
         sets: QuestionSet[];
         verbLists: VerbList[];
+        adjectiveLists: AdjectiveList[];
       };
 
   let current = $state<State>({ kind: 'loading' });
@@ -73,7 +75,12 @@
       return;
     }
     try {
-      const [library, log, verbs] = await Promise.all([repository.listSets(), repository.listEvents(), repository.listVerbs()]);
+      const [library, log, verbs, adjectives] = await Promise.all([
+        repository.listSets(),
+        repository.listEvents(),
+        repository.listVerbs(),
+        repository.listAdjectives(),
+      ]);
       const sets = await Promise.all(library.sets.map((s) => repository.getSet(s.id)));
       current = {
         kind: 'ready',
@@ -82,6 +89,7 @@
         problems: log.problems,
         sets,
         verbLists: verbs.lists,
+        adjectiveLists: adjectives.lists,
       };
     } catch (err) {
       current = { kind: 'error', message: err instanceof Error ? err.message : String(err) };
@@ -268,7 +276,7 @@
   {/if}
 
   {#if current.conjugation.some((e) => e.result !== 'unanswered')}
-    <ConjugationCard events={current.conjugation} lists={current.verbLists} {statsWindow} />
+    <ConjugationCard events={current.conjugation} verbLists={current.verbLists} adjectiveLists={current.adjectiveLists} {statsWindow} />
   {/if}
 
   <section class="card" aria-labelledby="data">

@@ -1,27 +1,37 @@
-<!-- Conjugation drill progress: overall value, per form, verbs to practise. -->
+<!-- Conjugation drill progress: overall value, per form and kind, words to practise. -->
 <script lang="ts">
   import Table from '../components/Table.svelte';
+  import type { WordKind } from '../conjugation/forms';
   import Furigana from '../furigana/Furigana.svelte';
   import { i18n } from '../i18n/i18n.svelte';
-  import type { ConjugationEvent, VerbList } from '../repository';
-  import { conjugationStats, weakForms, weakVerbs } from './conjugation';
+  import type { AdjectiveList, ConjugationEvent, VerbList } from '../repository';
+  import { conjugationStats, weakForms, weakWords, type FormStats } from './conjugation';
   import { percent } from './format';
   import { MIN_ANSWERS } from './stats';
 
   interface Props {
     /** Oldest first. */
     events: ConjugationEvent[];
-    lists: VerbList[];
+    verbLists: VerbList[];
+    adjectiveLists: AdjectiveList[];
     statsWindow: number;
   }
 
-  let { events, lists, statsWindow }: Props = $props();
+  let { events, verbLists, adjectiveLists, statsWindow }: Props = $props();
   const id = $props.id();
+
+  const KINDS: WordKind[] = ['verb', 'adjective'];
 
   const stats = $derived(conjugationStats(events, statsWindow));
   const weakest = $derived(weakForms(stats));
-  const verbs = $derived(weakVerbs(events, lists));
+  const words = $derived(weakWords(events, verbLists, adjectiveLists));
   const value = $derived(percent(stats.window));
+
+  /** Form name; adjective forms marked, since verbs have forms of the same name. */
+  function formName(f: Pick<FormStats, 'form' | 'kind'>): string {
+    const name = i18n.t(`conjugation.form.${f.form}`);
+    return f.kind === 'adjective' ? i18n.t('progress.conjugation.adjectiveForm', { form: name }) : name;
+  }
 </script>
 
 <section class="card" aria-labelledby="{id}-heading">
@@ -39,35 +49,40 @@
   {#if weakest.length > 0}
     <p>
       <span class="muted">{i18n.t('progress.conjugation.weakest')}:</span>
-      {weakest.map((f) => `${i18n.t(`conjugation.form.${f.form}`)} (${percent(f.window) ?? ''})`).join(', ')}
+      {weakest.map((f) => `${formName(f)} (${percent(f.window) ?? ''})`).join(', ')}
     </p>
   {/if}
 
-  <Table label={i18n.t('progress.conjugation.forms')}>
-    {#snippet head()}
-      <tr>
-        <th scope="col">{i18n.t('conjugation.result.form')}</th>
-        <th scope="col">{i18n.t('progress.trend.rate')}</th>
-        <th scope="col">{i18n.t('progress.trend.answers')}</th>
-      </tr>
-    {/snippet}
-    {#each stats.forms as f (f.form)}
-      <tr>
-        <td>{i18n.t(`conjugation.form.${f.form}`)}</td>
-        <td>{percent(f.window) ?? '–'}</td>
-        <td>{f.overall.total}</td>
-      </tr>
-    {/each}
-  </Table>
+  {#each KINDS as kind (kind)}
+    {@const rows = stats.forms.filter((f) => f.kind === kind)}
+    {#if rows.length > 0}
+      <Table label={i18n.t(`progress.conjugation.forms.${kind}`)}>
+        {#snippet head()}
+          <tr>
+            <th scope="col">{i18n.t('conjugation.result.form')}</th>
+            <th scope="col">{i18n.t('progress.trend.rate')}</th>
+            <th scope="col">{i18n.t('progress.trend.answers')}</th>
+          </tr>
+        {/snippet}
+        {#each rows as f (f.form)}
+          <tr>
+            <td>{i18n.t(`conjugation.form.${f.form}`)}</td>
+            <td>{percent(f.window) ?? '–'}</td>
+            <td>{f.overall.total}</td>
+          </tr>
+        {/each}
+      </Table>
+    {/if}
+  {/each}
 
-  <h3>{i18n.t('progress.conjugation.verbs')}</h3>
-  {#if verbs.length === 0}
+  <h3>{i18n.t('progress.conjugation.words')}</h3>
+  {#if words.length === 0}
     <p>{i18n.t('progress.weak.none')}</p>
   {:else}
     <ul class="plain">
-      {#each verbs as w (w.verb.id)}
+      {#each words as w (w.word.id)}
         <li>
-          <span lang="ja" class="verb"><Furigana text={w.verb.verb} /></span>
+          <span lang="ja" class="word"><Furigana text={w.word.text} /></span>
           {#if w.missed.length > 0}
             <span class="muted">{w.missed.map((k) => i18n.t(`conjugation.form.${k}`)).join(', ')}</span>
           {/if}
@@ -120,7 +135,7 @@
     border-bottom: var(--border-width) solid var(--color-border);
   }
 
-  .verb {
+  .word {
     font-size: var(--font-size-lg);
   }
 

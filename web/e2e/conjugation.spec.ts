@@ -106,7 +106,7 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
   await page.goto('/#/progress');
   const card = page.getByRole('region', { name: 'Conjugation' });
   await expect(card).toBeVisible();
-  await expect(card.getByRole('table', { name: 'Conjugation by form' }).getByRole('cell', { name: 'て-form', exact: true })).toBeVisible();
+  await expect(card.getByRole('table', { name: 'Verbs by form' }).getByRole('cell', { name: 'て-form', exact: true })).toBeVisible();
 });
 
 test('with feedback at the end, Enter moves on without showing answers; a hint is logged', async ({ page }) => {
@@ -170,7 +170,13 @@ test('an adjective drill runs by keyboard and is remembered', async ({ page }) =
   const last = ((await res.json()) as { events: DrillEvent[] }).events.slice(-4);
   expect(last.every((e) => e.mode === 'conjugation' && e.form === 'adj_negative' && e.result === 'correct')).toBe(true);
 
+  // Progress shows the adjective forms in their own table.
+  await page.goto('/#/progress');
+  const card = page.getByRole('region', { name: 'Conjugation' });
+  await expect(card.getByRole('table', { name: 'Adjectives by form' }).getByRole('cell', { name: 'Negative', exact: true })).toBeVisible();
+
   // The setup is remembered: adjectives on, verbs off.
+  await page.goto('/#/conjugation');
   await page.getByRole('button', { name: 'Another drill' }).click();
   await expect(page.getByRole('group', { name: 'Adjectives' }).getByRole('checkbox', { name: /^Negative 〜くない/ })).toBeChecked();
   await expect(page.getByRole('group', { name: 'Verbs' }).getByLabel('All N5 forms')).not.toBeChecked();

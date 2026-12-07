@@ -580,6 +580,8 @@
   "conjugation.result.status": "Result",
   "progress.conjugation.heading": "Conjugation",
   "progress.conjugation.weakest": "Weakest forms",
-  "progress.conjugation.forms": "Conjugation by form",
-  "progress.conjugation.verbs": "Verbs to practise"
+  "progress.conjugation.forms.verb": "Verbs by form",
+  "progress.conjugation.forms.adjective": "Adjectives by form",
+  "progress.conjugation.adjectiveForm": "{form} (adjective)",
+  "progress.conjugation.words": "Words to practise"
 }
