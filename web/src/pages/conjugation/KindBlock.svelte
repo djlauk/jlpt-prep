@@ -1,25 +1,41 @@
 <!--
-  One kind (verbs or adjectives) of the conjugation setup: its levels and
-  its forms, grouped by form level. No forms ticked leaves the kind out.
+  One kind (verbs or adjectives) of the conjugation setup as a collapsible
+  section: its levels and its forms, grouped by form level. The header
+  summarizes the choice, so the section rarely needs opening.
 -->
 <script lang="ts" generics="K extends FormKey">
   import type { FormInfo, FormKey, FormLevel } from '../../lib/conjugation/forms';
   import { i18n } from '../../lib/i18n/i18n.svelte';
+  import SetupSection from './SetupSection.svelte';
 
   interface Props {
-    /** Heading of the block, e.g. "Verbs". */
+    /** Heading of the section, e.g. "Verbs". */
     title: string;
+    /** Whether the kind is drilled; an inactive section is dimmed. */
+    active: boolean;
     /** Words per level, for the level choices. */
     counts: Record<string, number>;
     /** Label of a level's word count. */
     countLabel: (n: number) => string;
     /** All forms of this kind, in drill order. */
     all: readonly FormInfo<K>[];
+    summary: string;
+    open: boolean;
     levels: string[];
     forms: K[];
   }
 
-  let { title, counts, countLabel, all, levels = $bindable(), forms = $bindable() }: Props = $props();
+  let {
+    title,
+    active,
+    counts,
+    countLabel,
+    all,
+    summary,
+    open = $bindable(),
+    levels = $bindable(),
+    forms = $bindable(),
+  }: Props = $props();
 
   const id = $props.id();
   const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
@@ -37,9 +53,7 @@
   }
 </script>
 
-<fieldset class="block">
-  <legend class="title">{title}</legend>
-
+<SetupSection {title} {summary} {active} bind:open>
   <fieldset>
     <legend>{i18n.t('conjugation.setup.levels')}</legend>
     <div class="choices">
@@ -48,7 +62,7 @@
         <label class={['choice', levels.includes(l) && 'selected']}>
           <input type="checkbox" name="{id}-level" value={l} bind:group={levels} disabled={n === 0} />
           <span>{l}</span>
-          <span class="muted">{countLabel(n)}</span>
+          <span class="count">{countLabel(n)}</span>
         </label>
       {/each}
     </div>
@@ -72,13 +86,13 @@
               onchange={(e) => setForms(e.currentTarget.checked ? [...forms, f.key] : forms.filter((k) => k !== f.key))}
             />
             <span>{i18n.t(`conjugation.form.${f.key}`)}</span>
-            <span class="muted" lang="ja">{f.pattern}</span>
+            <span class="pattern" lang="ja">{f.pattern}</span>
           </label>
         {/each}
       </div>
     </fieldset>
   {/each}
-</fieldset>
+</SetupSection>
 
 <style>
   fieldset {
@@ -87,28 +101,16 @@
     border: 0;
   }
 
-  .block {
-    display: grid;
-    gap: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: var(--border-width) solid var(--color-border);
-  }
-
-  .block:first-of-type {
-    padding-top: 0;
-    border-top: 0;
-  }
-
+  /* Small group headings instead of frames. */
   legend {
     margin-bottom: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
   }
 
-  .title {
-    font-size: var(--font-size-lg);
-  }
-
-  .muted {
+  .pattern,
+  .count {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }

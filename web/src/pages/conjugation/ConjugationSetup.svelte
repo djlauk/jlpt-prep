@@ -10,6 +10,8 @@
   import { routeHref } from '../../lib/router/router.svelte';
   import { defaultRng, newSessionId } from '../../lib/session/random';
   import KindBlock from './KindBlock.svelte';
+  import SetupSection from './SetupSection.svelte';
+  import { KINDS, isOn, kindProblem, levelsSummary, startReason, type Kind, type KindState } from './setup';
   import { drillFlow } from './state.svelte';
 
   interface Props {
@@ -34,12 +36,18 @@
   // Preset: the last started drill, from settings.yaml.
   // svelte-ignore state_referenced_locally
   const last = settings.conjugation;
+  let verbsEnabled = $state(last.verbs.enabled);
   let levels = $state<string[]>([...last.verbs.levels]);
-  let forms = $state<VerbFormKey[]>(last.verbs.enabled ? [...last.verbs.forms] : []);
+  let forms = $state<VerbFormKey[]>([...last.verbs.forms]);
+  let adjectivesEnabled = $state(last.adjectives.enabled);
   let adjectiveLevels = $state<string[]>([...last.adjectives.levels]);
-  let adjectiveForms = $state<AdjectiveFormKey[]>(last.adjectives.enabled ? [...last.adjectives.forms] : []);
+  let adjectiveForms = $state<AdjectiveFormKey[]>([...last.adjectives.forms]);
   let count = $state<number>(last.count);
   let feedback = $state(last.feedback);
+
+  // Sections start closed; one opens when its kind needs fixing.
+  let open = $state<Record<Kind, boolean>>({ verbs: false, adjectives: false });
+  let optionsOpen = $state(false);
 
   let startButton = $state<HTMLButtonElement>();
 
@@ -54,6 +62,7 @@
         events: log.conjugation,
         problems: verbs.problems.length + adjectives.problems.length,
       };
+      openProblems();
     } catch (err) {
       load = { kind: 'error', message: err instanceof Error ? err.message : String(err) };
     }
@@ -75,20 +84,42 @@
   const verbCount = $derived(load.kind === 'ready' ? perLevel(load.verbs.flatMap((l) => l.verbs)) : {});
   const adjectiveCount = $derived(load.kind === 'ready' ? perLevel(load.adjectives.flatMap((l) => l.adjectives)) : {});
   const total = (n: Record<string, number>) => Object.values(n).reduce((a, b) => a + b, 0);
+
+  const kinds = $derived<Record<Kind, KindState>>({
+    verbs: { enabled: verbsEnabled, hasLists: total(verbCount) > 0, levels, forms },
+    adjectives: { enabled: adjectivesEnabled, hasLists: total(adjectiveCount) > 0, levels: adjectiveLevels, forms: adjectiveForms },
+  });
+
+  function openProblems() {
+    for (const k of KINDS) if (kindProblem(kinds[k])) open[k] = true;
+  }
+
   const pool = $derived(
-    load.kind === 'ready' ? drillPool(load.verbs, load.adjectives, { levels, forms, adjectiveLevels, adjectiveForms }) : [],
+    load.kind === 'ready'
+      ? drillPool(load.verbs, load.adjectives, {
+          levels,
+          forms: isOn(kinds.verbs) ? forms : [],
+          adjectiveLevels,
+          adjectiveForms: isOn(kinds.adjectives) ? adjectiveForms : [],
+        })
+      : [],
   );
   const countOk = $derived(isConjugationCount(count));
-  const canStart = $derived(pool.length > 0 && countOk);
+  const reason = $derived(startReason(kinds, countOk, pool.length));
+
+  const summary = (k: KindState) =>
+    k.hasLists
+      ? `${levelsSummary(k.levels)} · ${i18n.t('conjugation.setup.formCount', { count: k.forms.length })}`
+      : i18n.t('conjugation.setup.noLists');
 
   function start(e: SubmitEvent) {
     e.preventDefault();
-    if (load.kind !== 'ready' || !canStart) return;
+    if (load.kind !== 'ready' || reason !== null) return;
     const ordered = (ls: string[]) => LEVELS.filter((l) => ls.includes(l));
-    const kind = <K extends string>(ls: string[], fs: K[]) => ({ enabled: ls.length > 0 && fs.length > 0, levels: ordered(ls), forms: [...fs] });
+    // A disabled kind keeps its choice for switching back on.
     const setup: ConjugationSetup = {
-      verbs: kind(levels, forms),
-      adjectives: kind(adjectiveLevels, adjectiveForms),
+      verbs: { enabled: verbsEnabled, levels: ordered(levels), forms: [...forms] },
+      adjectives: { enabled: adjectivesEnabled, levels: ordered(adjectiveLevels), forms: [...adjectiveForms] },
       count,
       feedback,
     };
@@ -116,47 +147,91 @@
     </p>
   {/if}
 
-  {#if total(verbCount) + total(adjectiveCount) === 0}
-    <p role="status">{i18n.t('conjugation.setup.noWords')}</p>
-  {:else}
-    <form class="card" onsubmit={start}>
-      <!-- A kind without lists is hidden; its stored setup is kept. -->
-      {#if total(verbCount) > 0}
+  <form class="setup" onsubmit={start}>
+    <div class="card">
+      <div class="switches" role="group" aria-label={i18n.t('conjugation.setup.kinds')}>
+        {#each KINDS as k (k)}
+          <label class={['switch', !kinds[k].hasLists && 'unavailable']}>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={isOn(kinds[k])}
+              disabled={!kinds[k].hasLists}
+              onchange={(e) => {
+                if (k === 'verbs') verbsEnabled = e.currentTarget.checked;
+                else adjectivesEnabled = e.currentTarget.checked;
+                openProblems();
+              }}
+            />
+            <span>{i18n.t(k === 'verbs' ? 'conjugation.setup.kind.verb' : 'conjugation.setup.kind.adjective')}</span>
+          </label>
+        {/each}
+      </div>
+
+      <div class="bar">
+        <label class="count">
+          <span>{i18n.t('conjugation.setup.count')}</span>
+          <input
+            type="number"
+            min="1"
+            max={CONJUGATION_COUNT_MAX}
+            step="1"
+            bind:value={count}
+            aria-invalid={!countOk}
+            aria-describedby="{id}-status"
+          />
+        </label>
+        <span class="available">
+          {#if reason === null}
+            {i18n.t('conjugation.setup.available', { count: pool.length })}
+          {/if}
+        </span>
+        <button bind:this={startButton} type="submit" class="start" disabled={reason !== null} aria-describedby="{id}-status">
+          {i18n.t('conjugation.setup.start')}
+          <Kbd key="Enter" />
+        </button>
+      </div>
+      <p id="{id}-status" class="reason" role="status">
+        {#if reason !== null}{i18n.t(`conjugation.setup.${reason}`, { max: CONJUGATION_COUNT_MAX })}{/if}
+      </p>
+    </div>
+
+    {#each KINDS as k (k)}
+      {@const title = i18n.t(k === 'verbs' ? 'conjugation.setup.kind.verb' : 'conjugation.setup.kind.adjective')}
+      {#if !kinds[k].hasLists}
+        <SetupSection {title} summary={summary(kinds[k])} active={false} />
+      {:else if k === 'verbs'}
         <KindBlock
-          title={i18n.t('conjugation.setup.kind.verb')}
+          {title}
+          active={isOn(kinds.verbs)}
+          summary={summary(kinds.verbs)}
           counts={verbCount}
           countLabel={(n) => i18n.t('conjugation.setup.verbs', { count: n })}
           all={VERB_FORMS}
+          bind:open={open.verbs}
           bind:levels
           bind:forms
         />
-      {/if}
-      {#if total(adjectiveCount) > 0}
+      {:else}
         <KindBlock
-          title={i18n.t('conjugation.setup.kind.adjective')}
+          {title}
+          active={isOn(kinds.adjectives)}
+          summary={summary(kinds.adjectives)}
           counts={adjectiveCount}
           countLabel={(n) => i18n.t('conjugation.setup.adjectives', { count: n })}
           all={ADJECTIVE_FORMS}
+          bind:open={open.adjectives}
           bind:levels={adjectiveLevels}
           bind:forms={adjectiveForms}
         />
       {/if}
+    {/each}
 
-      <div class="field">
-        <label for="{id}-count">{i18n.t('conjugation.setup.count')}</label>
-        <input
-          id="{id}-count"
-          type="number"
-          min="1"
-          max={CONJUGATION_COUNT_MAX}
-          step="1"
-          bind:value={count}
-          aria-invalid={!countOk}
-          aria-describedby="{id}-count-hint"
-        />
-        <span id="{id}-count-hint" class="muted">{i18n.t('conjugation.setup.countHint', { max: CONJUGATION_COUNT_MAX })}</span>
-      </div>
-
+    <SetupSection
+      title={i18n.t('conjugation.setup.options')}
+      summary={i18n.t('conjugation.setup.options.summary', { feedback: i18n.t(`sprint.setup.feedback.${feedback}`) })}
+      bind:open={optionsOpen}
+    >
       <fieldset>
         <legend>{i18n.t('sprint.setup.feedback')}</legend>
         <div class="choices">
@@ -170,17 +245,8 @@
           </label>
         </div>
       </fieldset>
-
-      <p class="available" role="status">
-        {pool.length === 0 ? i18n.t('conjugation.setup.empty') : i18n.t('conjugation.setup.available', { count: pool.length })}
-      </p>
-
-      <button bind:this={startButton} type="submit" class="start" disabled={!canStart}>
-        {i18n.t('conjugation.setup.start')}
-        <Kbd key="Enter" />
-      </button>
-    </form>
-  {/if}
+    </SetupSection>
+  </form>
 {/if}
 
 <style>
@@ -189,13 +255,8 @@
     font-size: var(--font-size-xl);
   }
 
-  .intro p,
-  .muted {
+  .intro p {
     color: var(--color-text-muted);
-  }
-
-  .muted {
-    font-size: var(--font-size-sm);
   }
 
   .notice {
@@ -206,14 +267,151 @@
     background: var(--color-surface);
   }
 
+  .setup {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
   .card {
     display: grid;
     gap: var(--space-4);
-    margin-top: var(--space-6);
     padding: var(--space-4) var(--space-6);
     background: var(--color-surface);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
+  }
+
+  .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  /* A checkbox drawn as a switch: track with a sliding knob. */
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
+
+  .switch input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg);
+    cursor: inherit;
+    transition: background-color 0.15s;
+  }
+
+  .switch input::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--color-text-muted);
+    transform: translateY(-50%);
+    transition: left 0.15s;
+  }
+
+  .switch input:checked {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+  }
+
+  .switch input:checked::before {
+    left: calc(100% - 1.2rem);
+    background: var(--color-on-primary);
+  }
+
+  .switch input:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .switch.unavailable {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--font-weight-bold);
+  }
+
+  input[type='number'] {
+    min-height: 2.5rem;
+    width: 5rem;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: normal;
+  }
+
+  input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
+  .available {
+    flex: 1;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .reason {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .reason:empty {
+    display: none;
+  }
+
+  .start {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-6);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font: inherit;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
+
+  .start:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+
+  .start:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   fieldset {
@@ -224,6 +422,8 @@
 
   legend {
     margin-bottom: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
   }
 
@@ -246,60 +446,6 @@
   .choice.selected {
     border-color: var(--color-primary);
     box-shadow: inset 0 0 0 1px var(--color-primary);
-  }
-
-  .field {
-    display: grid;
-    gap: var(--space-1);
-    justify-items: start;
-  }
-
-  .field label {
-    font-weight: var(--font-weight-bold);
-  }
-
-  input[type='number'] {
-    min-height: 2.5rem;
-    min-width: 8rem;
-    padding: var(--space-1) var(--space-2);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font: inherit;
-  }
-
-  input[aria-invalid='true'] {
-    border-color: var(--color-danger);
-  }
-
-  .available {
-    margin: 0;
-  }
-
-  .start {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 2.75rem;
-    padding: var(--space-2) var(--space-6);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font: inherit;
-    font-weight: var(--font-weight-bold);
-    cursor: pointer;
-  }
-
-  .start:hover:not(:disabled) {
-    background: var(--color-primary-hover);
-  }
-
-  .start:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   @media (max-width: 30rem) {

@@ -54,6 +54,13 @@ async function shownWord(page: Page): Promise<string> {
   });
 }
 
+/** A collapsible setup section by its title, opened. */
+async function openSection(page: Page, title: string) {
+  const section = page.locator('details').filter({ has: page.locator('summary', { hasText: new RegExp(`^${title}`) }) });
+  if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open))) await section.locator('summary').click();
+  return section;
+}
+
 interface DrillEvent {
   mode: string;
   result: string;
@@ -68,14 +75,17 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
   await expect(page.getByRole('heading', { name: 'Conjugation drill' })).toBeVisible();
 
   // N5 verbs (the default), only the て-form, 5 items, feedback after each.
-  // Adjectives are off by default.
-  const verbs = page.getByRole('group', { name: 'Verbs' });
-  const adjectives = page.getByRole('group', { name: 'Adjectives' });
-  await expect(adjectives.getByLabel('All N5 forms')).not.toBeChecked();
-  await expect(adjectives.getByRole('checkbox', { name: /^Before a noun/ })).not.toBeChecked();
+  // Adjectives are off by default; sections start closed.
+  await expect(page.getByRole('switch', { name: 'Verbs' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Adjectives' })).not.toBeChecked();
+  await expect(page.locator('details[open]')).toHaveCount(0);
+  await expect(page.locator('summary', { hasText: /^Verbs/ })).toContainText('N5 · 10 forms');
+  const verbs = await openSection(page, 'Verbs');
   await verbs.getByLabel('All N5 forms').uncheck();
+  await expect(page.getByRole('button', { name: /Start drill/ })).toBeDisabled();
+  await expect(page.getByText('Pick a form for verbs.')).toBeVisible();
   await verbs.getByRole('checkbox', { name: /^て-form/ }).check();
-  await page.getByLabel('Items').fill('5');
+  await page.getByLabel('Questions').fill('5');
   await page.getByRole('button', { name: /Start drill/ }).click();
 
   const field = page.getByLabel('Your answer');
@@ -111,8 +121,10 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
 
 test('with feedback at the end, Enter moves on without showing answers; a hint is logged', async ({ page }) => {
   await page.goto('/#/conjugation');
-  await page.getByLabel('At the end').check();
-  await page.getByLabel('Items').fill('3');
+  const options = await openSection(page, 'Options');
+  await options.getByLabel('At the end').check();
+  await expect(options.locator('summary')).toContainText('Feedback: At the end');
+  await page.getByLabel('Questions').fill('3');
   await page.getByRole('button', { name: /Start drill/ }).click();
 
   const field = page.getByLabel('Your answer');
@@ -138,18 +150,17 @@ test('with feedback at the end, Enter moves on without showing answers; a hint i
 
 test('an adjective drill runs by keyboard and is remembered', async ({ page }) => {
   await page.goto('/#/conjugation');
-  const verbs = page.getByRole('group', { name: 'Verbs' });
-  const adjectives = page.getByRole('group', { name: 'Adjectives' });
-  // Adjectives only: no verb forms (whatever earlier tests stored), the adjective negative.
-  for (const level of ['N5', 'N4']) {
-    const all = verbs.getByLabel(`All ${level} forms`);
-    await all.check();
-    await all.uncheck();
-  }
-  await expect(verbs.getByRole('checkbox', { checked: true }).and(page.locator(':not([name$="-level"])'))).toHaveCount(0);
+  // Adjectives only, in the negative. Verbs keep their choice while off.
+  const verbSummary = await page.locator('summary', { hasText: /^Verbs/ }).textContent();
+  await page.getByRole('switch', { name: 'Verbs' }).uncheck();
+  await expect(page.getByText('Switch on verbs or adjectives.')).toBeVisible();
+  await page.getByRole('switch', { name: 'Adjectives' }).check();
+  const adjectives = await openSection(page, 'Adjectives');
+  await adjectives.getByLabel('All N5 forms').uncheck();
   await adjectives.getByRole('checkbox', { name: /^Negative 〜くない/ }).check();
-  await page.getByLabel('Items').fill('4');
-  await page.getByLabel('After each question').check(); // an earlier test stored "at the end"
+  await page.getByLabel('Questions').fill('4');
+  const options = await openSection(page, 'Options');
+  await options.getByLabel('After each question').check(); // an earlier test stored "at the end"
   await page.getByRole('button', { name: /Start drill/ }).click();
 
   const field = page.getByLabel('Your answer');
@@ -175,11 +186,27 @@ test('an adjective drill runs by keyboard and is remembered', async ({ page }) =
   const card = page.getByRole('region', { name: 'Conjugation' });
   await expect(card.getByRole('table', { name: 'Adjectives by form' }).getByRole('cell', { name: 'Negative', exact: true })).toBeVisible();
 
-  // The setup is remembered: adjectives on, verbs off.
+  // The setup is remembered after a reload: adjectives on, verbs off with
+  // their earlier choice.
   await page.goto('/#/conjugation');
   await page.getByRole('button', { name: 'Another drill' }).click();
-  await expect(page.getByRole('group', { name: 'Adjectives' }).getByRole('checkbox', { name: /^Negative 〜くない/ })).toBeChecked();
-  await expect(page.getByRole('group', { name: 'Verbs' }).getByLabel('All N5 forms')).not.toBeChecked();
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Adjectives' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Verbs' })).not.toBeChecked();
+  await expect(page.locator('summary', { hasText: /^Adjectives/ })).toContainText('N5 · 1 forms');
+  await expect(page.locator('summary', { hasText: /^Verbs/ })).toHaveText(verbSummary ?? '');
+  await page.getByRole('switch', { name: 'Verbs' }).check();
+  await expect(page.locator('summary', { hasText: /^Verbs/ })).toHaveText(verbSummary ?? '');
+});
+
+test('a kind without word lists is shown, switched off, with a hint', async ({ page }) => {
+  await page.route('**/api/adjectives', (route) => route.fulfill({ json: { lists: [], problems: [] } }));
+  await page.goto('/#/conjugation');
+  const adjSwitch = page.getByRole('switch', { name: 'Adjectives' });
+  await expect(adjSwitch).toBeDisabled();
+  await expect(adjSwitch).not.toBeChecked();
+  await expect(page.locator('.head', { hasText: /^Adjectives/ })).toContainText('No word lists found.');
+  await expect(page.locator('details').filter({ hasText: /^Adjectives/ })).toHaveCount(0);
 });
 
 test('Esc offers to end the drill; discard writes nothing', async ({ page }) => {
