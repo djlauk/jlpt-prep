@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // て-forms of the N5 verbs in data/verbs/sample-verbs.yaml, typed as romaji.
 const TE: Record<string, string> = {
@@ -23,6 +23,36 @@ const TE: Record<string, string> = {
   来る: 'kite',
   持って来る: 'mottekite',
 };
+
+// Plain negatives of the adjectives in data/adjectives/sample-adjectives.yaml
+// (ない skips the negative), typed as romaji.
+const NEGATIVE: Record<string, string> = {
+  高い: 'takakunai',
+  大きい: 'ookikunai',
+  新しい: 'atarashikunai',
+  寒い: 'samukunai',
+  かわいい: 'kawaikunai',
+  いい: 'yokunai',
+  かっこいい: 'kakkoyokunai',
+  静か: 'shizukajanai',
+  元気: 'gennkijanai',
+  便利: 'bennrijanai',
+  ハンサム: 'hannsamujanai',
+  きれい: 'kireijanai',
+  嫌い: 'kiraijanai',
+  有名: 'yuumeijanai',
+  好き: 'sukijanai',
+  同じ: 'onajijanai',
+};
+
+/** The shown dictionary form, without furigana. */
+async function shownWord(page: Page): Promise<string> {
+  return page.locator('.word').evaluate((el) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('rt, rp').forEach((n) => n.remove());
+    return copy.textContent?.trim() ?? '';
+  });
+}
 
 interface DrillEvent {
   mode: string;
@@ -51,11 +81,7 @@ test('a conjugation drill runs by keyboard with romaji input and is logged', asy
   const field = page.getByLabel('Your answer');
   for (let i = 0; i < 5; i++) {
     await expect(field).toBeFocused();
-    const verb = await page.locator('.verb').evaluate((el) => {
-      const copy = el.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll('rt, rp').forEach((n) => n.remove());
-      return copy.textContent?.trim() ?? '';
-    });
+    const verb = await shownWord(page);
     const romaji = TE[verb];
     expect(romaji, `no て-form for ${verb}`).toBeDefined();
     await page.keyboard.type(romaji ?? '');
@@ -108,6 +134,46 @@ test('with feedback at the end, Enter moves on without showing answers; a hint i
   const last = ((await res.json()) as { events: DrillEvent[] }).events.slice(-3);
   expect(last.every((e) => e.mode === 'conjugation' && e.result === 'unknown' && e.typed === undefined)).toBe(true);
   expect(last.map((e) => e.hint)).toEqual([true, undefined, undefined]);
+});
+
+test('an adjective drill runs by keyboard and is remembered', async ({ page }) => {
+  await page.goto('/#/conjugation');
+  const verbs = page.getByRole('group', { name: 'Verbs' });
+  const adjectives = page.getByRole('group', { name: 'Adjectives' });
+  // Adjectives only: no verb forms (whatever earlier tests stored), the adjective negative.
+  for (const level of ['N5', 'N4']) {
+    const all = verbs.getByLabel(`All ${level} forms`);
+    await all.check();
+    await all.uncheck();
+  }
+  await expect(verbs.getByRole('checkbox', { checked: true }).and(page.locator(':not([name$="-level"])'))).toHaveCount(0);
+  await adjectives.getByRole('checkbox', { name: /^Negative 〜くない/ }).check();
+  await page.getByLabel('Items').fill('4');
+  await page.getByLabel('After each question').check(); // an earlier test stored "at the end"
+  await page.getByRole('button', { name: /Start drill/ }).click();
+
+  const field = page.getByLabel('Your answer');
+  for (let i = 0; i < 4; i++) {
+    await expect(field).toBeFocused();
+    const word = await shownWord(page);
+    const romaji = NEGATIVE[word];
+    expect(romaji, `no negative for ${word}`).toBeDefined();
+    await page.keyboard.type(romaji ?? '');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.reveal.correct')).toBeVisible();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByRole('heading', { name: 'Drill done!' })).toBeVisible();
+  await expect(page.getByText('Saved to your progress.')).toBeVisible();
+
+  const res = await page.request.get('/api/events');
+  const last = ((await res.json()) as { events: DrillEvent[] }).events.slice(-4);
+  expect(last.every((e) => e.mode === 'conjugation' && e.form === 'adj_negative' && e.result === 'correct')).toBe(true);
+
+  // The setup is remembered: adjectives on, verbs off.
+  await page.getByRole('button', { name: 'Another drill' }).click();
+  await expect(page.getByRole('group', { name: 'Adjectives' }).getByRole('checkbox', { name: /^Negative 〜くない/ })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'Verbs' }).getByLabel('All N5 forms')).not.toBeChecked();
 });
 
 test('Esc offers to end the drill; discard writes nothing', async ({ page }) => {

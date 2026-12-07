@@ -1,5 +1,5 @@
 <!--
-  One drill: verb, target form, answer field. The field keeps focus, so the
+  One drill: word (verb or adjective), target form, answer field. The field keeps focus, so the
   number shortcuts of the other modes are off (SPEC section 13, typed
   answers): Enter checks and continues, Enter on an empty field means
   "I don't know", Esc ends the drill.
@@ -107,7 +107,7 @@
     <p class="progress" aria-live="polite">{i18n.t('conjugation.run.progress', { n: drill.index + 1, total })}</p>
 
     <div class="card">
-      <h1 id="{id}-title" class="verb" lang="ja"><Furigana text={entry.word.text} /></h1>
+      <h1 id="{id}-title" class="word" lang="ja"><Furigana text={entry.word.text} /></h1>
       {#if meaning}
         <p class="meaning" lang={meaning.lang}>{meaning.text}</p>
       {/if}
@@ -200,7 +200,7 @@
     border-radius: var(--radius-lg);
   }
 
-  .verb {
+  .word {
     margin: 0;
     font-size: calc(var(--font-size-xl) * 1.5);
     font-weight: var(--font-weight-normal);
