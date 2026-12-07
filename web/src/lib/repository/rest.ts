@@ -27,6 +27,7 @@ import {
   type StoredEvent,
   type UploadResult,
   type VerbLists,
+  type AdjectiveLists,
 } from './types';
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -159,6 +160,18 @@ export class RestRepository implements Repository {
       isProblemList(body['problems']);
     if (!ok) throw new RepositoryError('unexpected response from api/verbs');
     return body as unknown as VerbLists;
+  }
+
+  async listAdjectives(): Promise<AdjectiveLists> {
+    const body = await this.#json('adjectives');
+    // As listVerbs: the server validated every adjective.
+    const ok =
+      isObject(body) &&
+      Array.isArray(body['lists']) &&
+      body['lists'].every((l) => isObject(l) && typeof l['id'] === 'string' && Array.isArray(l['adjectives'])) &&
+      isProblemList(body['problems']);
+    if (!ok) throw new RepositoryError('unexpected response from api/adjectives');
+    return body as unknown as AdjectiveLists;
   }
 
   // Admin (server mode). Set and media names are encoded as one path segment.

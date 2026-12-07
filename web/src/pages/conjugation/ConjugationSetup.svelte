@@ -2,7 +2,7 @@
   import Button from '../../lib/components/Button.svelte';
   import Kbd from '../../lib/components/Kbd.svelte';
   import { Drill } from '../../lib/conjugation/drill.svelte';
-  import { VERB_FORMS as FORMS, type FormKey, type FormLevel } from '../../lib/conjugation/forms';
+  import { VERB_FORMS as FORMS, isVerbFormKey, type FormKey, type FormLevel } from '../../lib/conjugation/forms';
   import { drillPool, drillSeen, selectDrill } from '../../lib/conjugation/select';
   import { i18n } from '../../lib/i18n/i18n.svelte';
   import { getRepository, type ConjugationEvent, type Settings, type VerbList } from '../../lib/repository';
@@ -84,7 +84,13 @@
   function start(e: SubmitEvent) {
     e.preventDefault();
     if (load.kind !== 'ready' || !canStart) return;
-    const setup = { levels: LEVELS.filter((l) => levels.includes(l)), forms: [...forms], count, feedback };
+    const setup = {
+      ...last,
+      levels: LEVELS.filter((l) => levels.includes(l)),
+      forms: [...forms].filter(isVerbFormKey),
+      count,
+      feedback,
+    };
     if (JSON.stringify(setup) !== JSON.stringify(settings.conjugation)) onsettings({ conjugation: setup });
     const items = selectDrill(pool, drillSeen(load.events), count, defaultRng);
     drillFlow.start(new Drill({ id: newSessionId(), feedback, items }));

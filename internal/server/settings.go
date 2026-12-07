@@ -29,10 +29,12 @@ type settingsBody struct {
 	} `json:"miniExam"`
 	AudioPlays  *int `json:"audioPlays"`
 	Conjugation *struct {
-		Levels   []string `json:"levels"`
-		Forms    []string `json:"forms"`
-		Count    *int     `json:"count"`
-		Feedback *string  `json:"feedback"`
+		Levels          []string `json:"levels"`
+		Forms           []string `json:"forms"`
+		AdjectiveLevels []string `json:"adjectiveLevels"`
+		AdjectiveForms  []string `json:"adjectiveForms"`
+		Count           *int     `json:"count"`
+		Feedback        *string  `json:"feedback"`
 	} `json:"conjugation"`
 }
 
@@ -40,9 +42,11 @@ func (b settingsBody) settings() (settings.Settings, error) {
 	m, c := b.MiniExam, b.Conjugation
 	if b.Language == nil || b.Theme == nil || b.Furigana == nil || b.SprintCount == nil || b.StatsWindow == nil ||
 		m == nil || m.Order == nil || m.Vocabulary == nil || m.Grammar == nil || m.Reading == nil || m.Listening == nil ||
-		b.AudioPlays == nil || c == nil || c.Levels == nil || c.Forms == nil || c.Count == nil || c.Feedback == nil {
+		b.AudioPlays == nil || c == nil || c.Levels == nil || c.Forms == nil || c.AdjectiveLevels == nil || c.AdjectiveForms == nil ||
+		c.Count == nil || c.Feedback == nil {
 		return settings.Settings{}, errors.New("all fields are required: language, theme, furigana, sprintCount, statsWindow, " +
-			"miniExam (order, vocabulary, grammar, reading, listening), audioPlays, conjugation (levels, forms, count, feedback)")
+			"miniExam (order, vocabulary, grammar, reading, listening), audioPlays, " +
+			"conjugation (levels, forms, adjectiveLevels, adjectiveForms, count, feedback)")
 	}
 	var order [4]string
 	if len(m.Order) != len(order) {
@@ -54,8 +58,9 @@ func (b settingsBody) settings() (settings.Settings, error) {
 		MiniExam: settings.MiniExam{
 			Order: order, Vocabulary: *m.Vocabulary, Grammar: *m.Grammar, Reading: *m.Reading, Listening: *m.Listening,
 		},
-		AudioPlays:  *b.AudioPlays,
-		Conjugation: settings.Conjugation{Levels: c.Levels, Forms: c.Forms, Count: *c.Count, Feedback: *c.Feedback},
+		AudioPlays: *b.AudioPlays,
+		Conjugation: settings.Conjugation{Levels: c.Levels, Forms: c.Forms, AdjectiveLevels: c.AdjectiveLevels,
+			AdjectiveForms: c.AdjectiveForms, Count: *c.Count, Feedback: *c.Feedback},
 	}
 	return s, s.Validate()
 }

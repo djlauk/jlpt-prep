@@ -1,7 +1,8 @@
 import type { Locale } from '../i18n/i18n.svelte';
 import type { ThemePreference } from '../theme/theme';
+import type { AdjectiveClass } from '../conjugation/adjective';
 import type { VerbClass } from '../conjugation/conjugate';
-import type { FormKey } from '../conjugation/forms';
+import type { AdjectiveFormKey, FormKey, VerbFormKey } from '../conjugation/forms';
 
 /** "server": local Go backend, full admin. "static": PWA without backend (later). */
 export type Mode = 'server' | 'static';
@@ -30,11 +31,17 @@ export interface Settings {
   conjugation: ConjugationSetup;
 }
 
+/**
+ * Conjugation drill setup. Empty forms leave that kind out, but not both;
+ * a kind with forms needs at least one level.
+ */
 export interface ConjugationSetup {
-  /** Verb levels, at least one. */
+  /** Verb levels. */
   levels: string[];
-  /** Forms, at least one. */
-  forms: FormKey[];
+  /** Verb forms. */
+  forms: VerbFormKey[];
+  adjectiveLevels: string[];
+  adjectiveForms: AdjectiveFormKey[];
   count: number;
   feedback: FeedbackMode;
 }
@@ -216,7 +223,7 @@ export interface Verb {
   meaning: LangMap;
   tags: string[];
   /** Forms not drilled for this verb. */
-  skip: FormKey[];
+  skip: VerbFormKey[];
 }
 
 export interface VerbList {
@@ -232,6 +239,37 @@ export interface VerbList {
 export interface VerbLists {
   lists: VerbList[];
   /** File is "verbs/<name>". */
+  problems: LoadProblem[];
+}
+
+// Adjective lists, the same shape (adjectives.go; docs/adjective-format.md).
+
+export interface Adjective {
+  id: string;
+  /** Dictionary form with furigana, without な: 高[たか]い, 静[しず]か. */
+  adjective: string;
+  class: AdjectiveClass;
+  /** Effective level (the list's unless set). */
+  level: string;
+  meaning: LangMap;
+  tags: string[];
+  /** Forms not drilled for this adjective. */
+  skip: AdjectiveFormKey[];
+}
+
+export interface AdjectiveList {
+  /** File name in adjectives/. */
+  id: string;
+  schema: number;
+  title: string;
+  level: string;
+  defaultLanguage: string;
+  adjectives: Adjective[];
+}
+
+export interface AdjectiveLists {
+  lists: AdjectiveList[];
+  /** File is "adjectives/<name>". */
   problems: LoadProblem[];
 }
 
@@ -344,6 +382,8 @@ export interface Repository extends AdminRepository {
   appendEvents(events: StoredEvent[]): Promise<void>;
   /** Loaded verb lists and their load problems. */
   listVerbs(): Promise<VerbLists>;
+  /** Loaded adjective lists and their load problems. */
+  listAdjectives(): Promise<AdjectiveLists>;
   /** The events file as it is (progress export). */
   exportProgress(): Promise<ExportFile>;
   /**

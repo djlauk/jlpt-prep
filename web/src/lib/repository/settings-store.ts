@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, isLocale } from '../i18n/i18n.svelte';
 import { DEFAULT_THEME, isThemePreference } from '../theme/theme';
-import { VERB_FORMS, isVerbFormKey } from '../conjugation/forms';
+import { VERB_FORMS, isAdjectiveFormKey, isVerbFormKey } from '../conjugation/forms';
 import { SECTIONS, type ConjugationSetup, type MiniExamSetup, type Section, type Settings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'jlpt.settings';
@@ -26,9 +26,18 @@ export const CONJUGATION_COUNT_MAX = 50;
 
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
 
-/** N5 verbs in the N5 forms. */
+/** N5 verbs in the N5 forms; adjectives off. */
 export function standardConjugation(): ConjugationSetup {
-  return { levels: ['N5'], forms: VERB_FORMS.filter((f) => f.level === 'N5').map((f) => f.key), count: 20, feedback: 'immediate' };
+  return {
+    levels: ['N5'],
+    forms: VERB_FORMS.filter((f) => f.level === 'N5')
+      .map((f) => f.key)
+      .filter(isVerbFormKey),
+    adjectiveLevels: ['N5'],
+    adjectiveForms: [],
+    count: 20,
+    feedback: 'immediate',
+  };
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -51,12 +60,31 @@ export function isConjugationCount(v: unknown): v is number {
   return Number.isInteger(v) && (v as number) >= 1 && (v as number) <= CONJUGATION_COUNT_MAX;
 }
 
+/** Like isSubset, but may be empty. */
+function isKnown<T extends string>(v: unknown, allowed: (s: string) => s is T): v is T[] {
+  return Array.isArray(v) && (v.length === 0 || isSubset(v, allowed));
+}
+
+const isLevel = (s: string): s is string => LEVELS.includes(s);
+
+/** Mirrors Conjugation.Validate in internal/settings. */
 export function isConjugationSetup(v: unknown): v is ConjugationSetup {
   if (typeof v !== 'object' || v === null) return false;
   const o = v as Record<string, unknown>;
+  if (
+    !isKnown(o['levels'], isLevel) ||
+    !isKnown(o['forms'], isVerbFormKey) ||
+    !isKnown(o['adjectiveLevels'], isLevel) ||
+    !isKnown(o['adjectiveForms'], isAdjectiveFormKey)
+  ) {
+    return false;
+  }
+  const verbs = o['forms'].length > 0;
+  const adjectives = o['adjectiveForms'].length > 0;
   return (
-    isSubset(o['levels'], (s): s is string => LEVELS.includes(s)) &&
-    isSubset(o['forms'], isVerbFormKey) &&
+    (verbs || adjectives) &&
+    (!verbs || o['levels'].length > 0) &&
+    (!adjectives || o['adjectiveLevels'].length > 0) &&
     isConjugationCount(o['count']) &&
     (o['feedback'] === 'immediate' || o['feedback'] === 'end')
   );

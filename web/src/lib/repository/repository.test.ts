@@ -108,7 +108,14 @@ const custom: Settings = {
   statsWindow: 100,
   miniExam: { order: ['listening', 'reading', 'grammar', 'vocabulary'], vocabulary: 5, grammar: 0, reading: 2, listening: 1 },
   audioPlays: 3,
-  conjugation: { levels: ['N4', 'N3'], forms: ['te', 'causative_passive'], count: 30, feedback: 'end' },
+  conjugation: {
+    levels: ['N4', 'N3'],
+    forms: ['te', 'causative_passive'],
+    adjectiveLevels: ['N5'],
+    adjectiveForms: ['adj_sou'],
+    count: 30,
+    feedback: 'end',
+  },
 };
 
 describe('RestRepository settings', () => {
@@ -234,14 +241,21 @@ describe('LocalSettingsStore', () => {
   });
 
   it('checks the conjugation setup', () => {
-    const ok = { levels: ['N4'], forms: ['te'], count: 5, feedback: 'end' };
+    const ok = { levels: ['N4'], forms: ['te'], adjectiveLevels: ['N5'], adjectiveForms: [], count: 5, feedback: 'end' };
     expect(isConjugationSetup(ok)).toBe(true);
+    // Adjectives only, verbs only, both.
+    expect(isConjugationSetup({ ...ok, levels: [], forms: [], adjectiveForms: ['adj_te'] })).toBe(true);
+    expect(isConjugationSetup({ ...ok, adjectiveForms: ['adj_te', 'adj_sa'] })).toBe(true);
     for (const bad of [
       { ...ok, levels: [] },
       { ...ok, levels: ['N6'] },
       { ...ok, levels: ['N4', 'N4'] },
       { ...ok, forms: ['future'] },
       { ...ok, forms: [] },
+      { ...ok, forms: ['adj_te'] },
+      { ...ok, adjectiveForms: ['te'] },
+      { ...ok, adjectiveLevels: [], adjectiveForms: ['adj_te'] },
+      { ...ok, adjectiveForms: undefined },
       { ...ok, count: 0 },
       { ...ok, count: 51 },
       { ...ok, feedback: 'later' },
@@ -401,6 +415,20 @@ describe('RestRepository events', () => {
     expect(fetchFn.mock.calls[0]?.[0]).toBe('api/verbs');
     const bad = new RestRepository(() => Promise.resolve(jsonResponse({ lists: [{}], problems: [] })), new LocalSettingsStore(null));
     await expect(bad.listVerbs()).rejects.toBeInstanceOf(RepositoryError);
+  });
+
+  it('lists adjectives', async () => {
+    const adjectives = {
+      lists: [{ id: 'n5.yaml', schema: 1, title: 'N5', level: 'N5', defaultLanguage: 'en', adjectives: [] }],
+      problems: [],
+    };
+    const fetchFn = vi.fn<FetchFn>(() => Promise.resolve(jsonResponse(adjectives)));
+    const repo = new RestRepository(fetchFn, new LocalSettingsStore(null));
+    await expect(repo.listAdjectives()).resolves.toEqual(adjectives);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe('api/adjectives');
+    const verbs = { lists: [{ id: 'n5.yaml', verbs: [] }], problems: [] };
+    const bad = new RestRepository(() => Promise.resolve(jsonResponse(verbs)), new LocalSettingsStore(null));
+    await expect(bad.listAdjectives()).rejects.toBeInstanceOf(RepositoryError);
   });
 
   it('rejects a malformed event log', async () => {

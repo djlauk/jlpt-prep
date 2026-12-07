@@ -78,6 +78,10 @@ func TestParseProblems(t *testing.T) {
 		{"conj forms not a list", "conjugation:\n  forms: te\n", "conjugation.forms must", 2},
 		{"conj count big", "conjugation:\n  count: 51\n", "conjugation.count must", 2},
 		{"conj feedback", "conjugation:\n  feedback: later\n", "conjugation.feedback must", 2},
+		{"conj adj form unknown", "conjugation:\n  adjective_forms: [te]\n", "conjugation.adjective_forms must", 2},
+		{"conj adj levels dup", "conjugation:\n  adjective_levels: [N5, N5]\n", "conjugation.adjective_levels must", 2},
+		{"conj no forms", "conjugation:\n  forms: []\n", "needs verb forms or adjective forms", 2},
+		{"conj adj without levels", "conjugation:\n  adjective_levels: []\n  adjective_forms: [adj_te]\n", "conjugation.adjective_levels must", 2},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -155,12 +159,31 @@ func TestEncodeParseRoundTrip(t *testing.T) {
 		},
 		AudioPlays: 9,
 		Conjugation: Conjugation{
-			Levels: []string{"N3", "N5"}, Forms: []string{"causative_passive", "te"}, Count: 50, Feedback: "end",
+			Levels: []string{"N3", "N5"}, Forms: []string{"causative_passive", "te"},
+			AdjectiveLevels: []string{"N4"}, AdjectiveForms: []string{"adj_sou", "adj_te"}, Count: 50, Feedback: "end",
 		},
 	}
 	got, problems := Parse(Encode(want))
 	if len(problems) != 0 || !reflect.DeepEqual(got, want) {
 		t.Fatalf("round trip = %+v %v, want %+v", got, problems, want)
+	}
+	// Adjectives only: verb forms and levels may be empty.
+	want.Conjugation.Levels, want.Conjugation.Forms = []string{}, []string{}
+	got, problems = Parse(Encode(want))
+	if len(problems) != 0 || !reflect.DeepEqual(got, want) {
+		t.Fatalf("adjectives only = %+v %v, want %+v", got, problems, want)
+	}
+}
+
+// Settings files from before adjectives keep their verb setup; adjectives are off.
+func TestParseConjugationWithoutAdjectives(t *testing.T) {
+	s, problems := Parse([]byte("conjugation:\n  levels: [N4]\n  forms: [te]\n  count: 5\n  feedback: end\n"))
+	if len(problems) != 0 {
+		t.Fatalf("problems = %v", problems)
+	}
+	want := Conjugation{Levels: []string{"N4"}, Forms: []string{"te"}, AdjectiveLevels: []string{"N5"}, AdjectiveForms: []string{}, Count: 5, Feedback: "end"}
+	if !reflect.DeepEqual(s.Conjugation, want) {
+		t.Fatalf("got %+v, want %+v", s.Conjugation, want)
 	}
 }
 
@@ -194,6 +217,10 @@ func TestValidate(t *testing.T) {
 		"conj count zero":   func(s *Settings) { s.Conjugation.Count = 0 },
 		"conj count big":    func(s *Settings) { s.Conjugation.Count = 51 },
 		"conj bad feedback": func(s *Settings) { s.Conjugation.Feedback = "never" },
+		"conj adj bad form": func(s *Settings) { s.Conjugation.AdjectiveForms = []string{"te"} },
+		"conj adj no level": func(s *Settings) {
+			s.Conjugation.AdjectiveLevels, s.Conjugation.AdjectiveForms = []string{}, []string{"adj_te"}
+		},
 	} {
 		s := Defaults()
 		change(&s)

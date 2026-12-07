@@ -213,7 +213,7 @@ docs/                  SPEC, milestones, guides
   - `GET /api/events`: `{events, problems}`. Valid events in file order; `problems` lists skipped lines (`file`, `line`, `message`).
   - `POST /api/events`: body `{"events": [...]}`, 1 to 1000 events, max 1 MiB. Requires `Content-Type: application/json`. All or nothing: one invalid event rejects the batch (400). Response `{"written": n}`.
   - `GET /api/settings`: `{settings, exists, problems}`. `exists` is false while there is no `settings.yaml`.
-  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`, `statsWindow`, `miniExam` with `order`, `vocabulary`, `grammar`, `reading`, `listening`, `audioPlays`, `conjugation` with `levels`, `forms`, `count`, `feedback`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
+  - `PUT /api/settings`: body is the full settings object (`language`, `theme`, `furigana`, `sprintCount`, `statsWindow`, `miniExam` with `order`, `vocabulary`, `grammar`, `reading`, `listening`, `audioPlays`, `conjugation` with `levels`, `forms`, `adjectiveLevels`, `adjectiveForms`, `count`, `feedback`). Requires `Content-Type: application/json`. Unknown or missing fields and invalid values: 400. If the file has problems: 409 with the current state, unless `?overwrite=true`. Response like `GET`.
   - Admin endpoints under `/api/admin/`: see [Admin API](#admin-api).
 - Static files get explicit MIME types (`internal/server`), because the Windows registry can report wrong ones. Hashed files under `assets/` are cached for a year, everything else is revalidated.
 - The frontend uses hash routing (`#/...`), so there is no `index.html` fallback for unknown paths.
@@ -240,11 +240,15 @@ Missing subfields keep their standard value; an invalid one is a problem and kee
 
 ```yaml
 conjugation:
-  levels: [N5]            # verb levels, N5 to N1, at least one
-  forms: [masu, te, nai]  # form keys (verb-format.md), at least one
+  levels: [N5]            # verb levels, N5 to N1
+  forms: [masu, te, nai]  # verb form keys (verb-format.md); [] leaves verbs out
+  adjective_levels: [N5]  # adjective levels
+  adjective_forms: []     # adjective form keys (adjective-format.md); [] leaves adjectives out (default)
   count: 20               # items, 1 to 50
   feedback: immediate     # or end
 ```
+
+Verb or adjective forms must be set (or both); a kind with forms needs at least one level. If not, the whole `conjugation` setup falls back to the standard one.
 
 - Missing file or missing keys: defaults. Invalid values and unknown keys are problems; that field uses its default, the others still apply.
 - A file with problems is never overwritten without `?overwrite=true`.
